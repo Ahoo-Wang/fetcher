@@ -45,12 +45,13 @@ export const REQUEST_BODY_INTERCEPTOR_ORDER =
  * to ensure request bodies are properly formatted before other interceptors process them.
  *
  * @remarks
- * This interceptor runs after URL resolution (UrlResolveInterceptor) but before
- * the actual HTTP request is made (FetchInterceptor). The order is set to
- * REQUEST_BODY_INTERCEPTOR_ORDER to ensure it executes in the correct position
- * in the interceptor chain, allowing for other interceptors to run between URL resolution
- * and request body processing. This positioning ensures that URL parameters are resolved
- * first, then request bodies are properly formatted, and finally the HTTP request is executed.
+ * This interceptor runs first among the built-in request interceptors, before
+ * URL resolution (UrlResolveInterceptor) and the actual HTTP request
+ * (FetchInterceptor). The order is set to REQUEST_BODY_INTERCEPTOR_ORDER
+ * (`Number.MIN_SAFE_INTEGER + BUILT_IN_INTERCEPTOR_ORDER_STEP`) so that request
+ * bodies are serialized and Content-Type headers are normalized early, while
+ * still allowing custom interceptors to run either before it or between body
+ * processing and URL resolution.
  */
 export class RequestBodyInterceptor implements RequestInterceptor {
   /**
@@ -59,14 +60,14 @@ export class RequestBodyInterceptor implements RequestInterceptor {
   readonly name = REQUEST_BODY_INTERCEPTOR_NAME;
 
   /**
-   * Interceptor execution order, set to run after UrlResolveInterceptor but before FetchInterceptor.
+   * Interceptor execution order, set to run first among built-in request
+   * interceptors (before UrlResolveInterceptor and FetchInterceptor).
    *
-   * This interceptor should run after URL resolution (UrlResolveInterceptor) but before
-   * the actual HTTP request is made (FetchInterceptor). The order is set to
-   * REQUEST_BODY_INTERCEPTOR_ORDER to ensure it executes in the correct position
-   * in the interceptor chain, allowing for other interceptors to run between URL resolution
-   * and request body processing. This positioning ensures that URL parameters are resolved
-   * first, then request bodies are properly formatted, and finally the HTTP request is executed.
+   * The order is set to REQUEST_BODY_INTERCEPTOR_ORDER
+   * (`Number.MIN_SAFE_INTEGER + BUILT_IN_INTERCEPTOR_ORDER_STEP`), ensuring
+   * request bodies are formatted early in the pipeline while allowing custom
+   * interceptors to run before it or after it prior to URL resolution and
+   * network execution.
    */
   readonly order = REQUEST_BODY_INTERCEPTOR_ORDER;
 
@@ -101,10 +102,11 @@ export class RequestBodyInterceptor implements RequestInterceptor {
    *
    * This method follows a specific processing order to handle different types of request bodies:
    * 1. Check if the body is null or undefined and return early if so
-   * 2. Check if the body is a non-object type and return early if so
-   * 3. Check if the body is a type that automatically appends Content-Type header
-   * 4. Check if the body is a supported complex type that doesn't require JSON serialization
-   * 5. For plain objects, convert to JSON string and set Content-Type header to application/json
+   * 2. For string bodies, keep the body as is and default Content-Type to application/json if unset
+   * 3. For any other non-object type, return early and leave it to fetch
+   * 4. Check if the body is a type that automatically appends Content-Type header and remove any explicit Content-Type
+   * 5. Check if the body is a supported complex type that doesn't require JSON serialization (setting `duplex: 'half'` for ReadableStream)
+   * 6. For plain objects, convert to JSON string and set Content-Type header to application/json if unset
    *
    * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#setting_a_body}
    *

@@ -352,7 +352,7 @@ describe('toJsonServerSentEventStream', () => {
 });
 
 describe('JsonServerSentEventTransform terminated guard', () => {
-  it('should drop all chunks after termination', () => {
+  it('should drop all chunks after termination', async () => {
     const terminateDetector: TerminateDetector = event =>
       event.event === 'terminate';
 
@@ -366,14 +366,14 @@ describe('JsonServerSentEventTransform terminated guard', () => {
     };
 
     // Normal event
-    transformer.transform(
+    await transformer.transform(
       { data: '{"msg":"before"}', event: 'message' },
       controller as any,
     );
     expect(controller.enqueue).toHaveBeenCalledTimes(1);
 
     // Terminate event
-    transformer.transform(
+    await transformer.transform(
       { data: '{"msg":"end"}', event: 'terminate' },
       controller as any,
     );
@@ -381,7 +381,7 @@ describe('JsonServerSentEventTransform terminated guard', () => {
     expect(controller.enqueue).toHaveBeenCalledTimes(1);
 
     // After termination: normal chunk is silently dropped
-    transformer.transform(
+    await transformer.transform(
       { data: '{"msg":"after"}', event: 'message' },
       controller as any,
     );
@@ -391,7 +391,7 @@ describe('JsonServerSentEventTransform terminated guard', () => {
     expect(controller.error).not.toHaveBeenCalled();
   });
 
-  it('should drop chunks after JSON parse error', () => {
+  it('should drop chunks after JSON parse error', async () => {
     const transformer = new JsonServerSentEventTransform<any>();
     const controller = {
       enqueue: vi.fn(),
@@ -400,14 +400,14 @@ describe('JsonServerSentEventTransform terminated guard', () => {
     };
 
     // Invalid JSON triggers catch → safeError → terminated
-    transformer.transform(
+    await transformer.transform(
       { data: '{invalid json}', event: 'message' },
       controller as any,
     );
     expect(controller.error).toHaveBeenCalledTimes(1);
 
     // Second chunk: silently dropped because terminated=true
-    transformer.transform(
+    await transformer.transform(
       { data: '{"msg":"after"}', event: 'message' },
       controller as any,
     );
@@ -415,7 +415,7 @@ describe('JsonServerSentEventTransform terminated guard', () => {
     expect(controller.enqueue).not.toHaveBeenCalled();
   });
 
-  it('should not throw when enqueue fails on already-closed stream', () => {
+  it('should not throw when enqueue fails on already-closed stream', async () => {
     const transformer = new JsonServerSentEventTransform<any>();
     const controller = {
       enqueue: vi.fn(() => {
@@ -426,18 +426,18 @@ describe('JsonServerSentEventTransform terminated guard', () => {
     };
 
     // safeEnqueue suppresses the TypeError — no error propagation, no terminated flag
-    expect(() => {
+    await expect(
       transformer.transform(
         { data: '{"msg":"test"}', event: 'message' },
         controller as any,
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
     expect(controller.error).not.toHaveBeenCalled();
     expect(controller.enqueue).toHaveBeenCalledTimes(1);
 
     // Stream is NOT terminated (safeEnqueue handled it), next chunk still processes
     // But enqueue keeps failing with TypeError, so safeEnqueue keeps suppressing
-    transformer.transform(
+    await transformer.transform(
       { data: '{"msg":"after"}', event: 'message' },
       controller as any,
     );
@@ -445,7 +445,7 @@ describe('JsonServerSentEventTransform terminated guard', () => {
     expect(controller.error).not.toHaveBeenCalled();
   });
 
-  it('should not throw when controller.error also fails on already-closed stream', () => {
+  it('should not throw when controller.error also fails on already-closed stream', async () => {
     const transformer = new JsonServerSentEventTransform<any>();
     const controller = {
       enqueue: vi.fn(),
@@ -456,24 +456,24 @@ describe('JsonServerSentEventTransform terminated guard', () => {
     };
 
     // Invalid JSON → catch → safeError → TypeError suppressed by safeError
-    expect(() => {
+    await expect(
       transformer.transform(
         { data: '{invalid}', event: 'message' },
         controller as any,
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
     // safeError was called (and its TypeError was suppressed)
     expect(controller.error).toHaveBeenCalledTimes(1);
 
     // After terminated: chunks are dropped, controller.error is never called again
-    transformer.transform(
+    await transformer.transform(
       { data: '{"msg":"after"}', event: 'message' },
       controller as any,
     );
     expect(controller.error).toHaveBeenCalledTimes(1);
   });
 
-  it('should handle terminateDetector that throws', () => {
+  it('should handle terminateDetector that throws', async () => {
     const terminateDetector: TerminateDetector = () => {
       throw new Error('detector broken');
     };
@@ -488,14 +488,14 @@ describe('JsonServerSentEventTransform terminated guard', () => {
     };
 
     // Detector throws → catch → controller.error → terminated
-    transformer.transform(
+    await transformer.transform(
       { data: '{"msg":"test"}', event: 'message' },
       controller as any,
     );
     expect(controller.error).toHaveBeenCalledTimes(1);
 
     // Subsequent chunks are dropped
-    transformer.transform(
+    await transformer.transform(
       { data: '{"msg":"after"}', event: 'message' },
       controller as any,
     );

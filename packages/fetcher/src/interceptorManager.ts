@@ -1,3 +1,16 @@
+/*
+ * Copyright [2021-present] [ahoo wang <ahoowang@qq.com> (https://github.com/Ahoo-Wang)].
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 import { UrlResolveInterceptor } from './urlResolveInterceptor.js';
 import { RequestBodyInterceptor } from './requestBodyInterceptor.js';
 import { FetchInterceptor } from './fetchInterceptor.js';
@@ -39,13 +52,12 @@ function toExchangeFailure(reason: unknown): unknown {
  * const customRequestInterceptor: Interceptor = {
  *   name: 'CustomRequestInterceptor',
  *   order: 100,
- *   async intercept(exchange: FetchExchange): Promise<FetchExchange> {
+ *   async intercept(exchange: FetchExchange): Promise<void> {
  *     // Modify request headers
  *     exchange.request.headers = {
  *       ...exchange.request.headers,
  *       'X-Custom-Header': 'custom-value'
  *     };
- *     return exchange;
  *   }
  * };
  *
@@ -54,9 +66,10 @@ function toExchangeFailure(reason: unknown): unknown {
  * fetcher.interceptors.request.use(customRequestInterceptor);
  *
  * @remarks
- * By default, the request interceptor registry has three built-in interceptors registered:
- * 1. UrlResolveInterceptor - Resolves the final URL with parameters
- * 2. RequestBodyInterceptor - Automatically converts object-type request bodies to JSON strings
+ * By default, the request interceptor registry has three built-in interceptors registered
+ * (in ascending execution order):
+ * 1. RequestBodyInterceptor - Automatically converts object-type request bodies to JSON strings
+ * 2. UrlResolveInterceptor - Resolves the final URL with parameters
  * 3. FetchInterceptor - Executes actual HTTP requests and handles timeouts
  */
 export class InterceptorManager {
@@ -64,13 +77,13 @@ export class InterceptorManager {
    * Registry for request-phase interceptors.
    *
    * Executed before HTTP requests are sent. Contains three built-in interceptors by default:
-   * UrlResolveInterceptor, RequestBodyInterceptor, and FetchInterceptor.
+   * RequestBodyInterceptor, UrlResolveInterceptor, and FetchInterceptor.
    *
    * @remarks
    * Request interceptors are executed in ascending order of their order values, with smaller
    * values having higher priority. The default interceptors are:
    * 1. RequestBodyInterceptor (order: Number.MIN_SAFE_INTEGER + BUILT_IN_INTERCEPTOR_ORDER_STEP) - Converts object bodies to JSON
-   * 2. UrlResolveInterceptor (order: near Number.MAX_SAFE_INTEGER) - Resolves the final URL
+   * 2. UrlResolveInterceptor (order: FETCH_INTERCEPTOR_ORDER - BUILT_IN_INTERCEPTOR_ORDER_STEP) - Resolves the final URL
    * 3. FetchInterceptor (order: Number.MAX_SAFE_INTEGER - BUILT_IN_INTERCEPTOR_ORDER_STEP) - Executes the actual HTTP request
    */
   readonly request: InterceptorRegistry;
@@ -147,7 +160,7 @@ export class InterceptorManager {
    * The method handles three distinct phases:
    *
    * 1. Request Phase: Executes request interceptors which can modify headers, URL, body, etc.
-   *    Built-in interceptors handle URL resolution, body serialization, and actual HTTP execution.
+   *    Built-in interceptors handle body serialization, URL resolution, and actual HTTP execution.
    *
    * 2. Response Phase: Executes response interceptors which can transform or validate responses.
    *    These interceptors only run if the request phase completed without throwing.

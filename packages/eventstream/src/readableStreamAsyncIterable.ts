@@ -55,6 +55,10 @@ export class ReadableStreamAsyncIterable<T> implements AsyncIterable<T> {
   readonly preventCancel: boolean;
   /** @internal */
   _locked: boolean = true;
+  /** @internal */
+  _finishing: boolean = false;
+  /** @internal */
+  _finishPromise?: Promise<void>;
 
   /**
    * Creates a new ReadableStreamAsyncIterable instance.
@@ -112,19 +116,27 @@ export class ReadableStreamAsyncIterable<T> implements AsyncIterable<T> {
    * @throws If an error occurs while reading from the stream.
    */
   async next(): Promise<IteratorResult<T>> {
-    // Released (finished, cancelled or released by hand): iteration is over.
-    if (!this._locked) {
+    // Finishing or released (finished, cancelled or released by hand): iteration is over.
+    if (this._finishPromise) {
+      await this._finishPromise;
+      return { done: true, value: undefined };
+    }
+    if (!this._locked || this._finishing) {
       return { done: true, value: undefined };
     }
     try {
       const { done, value } = await this.reader.read();
       if (done) {
-        this.releaseLock();
+        if (!this._finishing) {
+          this.releaseLock();
+        }
         return { done: true, value: undefined };
       }
       return { done: false, value };
     } catch (error) {
-      this.releaseLock();
+      if (!this._finishing) {
+        this.releaseLock();
+      }
       throw error;
     }
   }
@@ -133,11 +145,12 @@ export class ReadableStreamAsyncIterable<T> implements AsyncIterable<T> {
    * Implements the return method of the async iterator: cancels the stream,
    * so its source stops producing, and releases the lock. `break` out of a
    * for-await loop calls it. With `preventCancel`, it only releases the lock.
+   * @param value - Optional value to return in the done IteratorResult.
    * @returns A promise that resolves to a done IteratorResult.
    */
-  async return(): Promise<IteratorResult<T>> {
-    await this.finish();
-    return { done: true, value: undefined };
+  async return(value?: any): Promise<IteratorResult<T>> {
+    await this.finish(value);
+    return { done: true, value };
   }
 
   /**
@@ -153,16 +166,26 @@ export class ReadableStreamAsyncIterable<T> implements AsyncIterable<T> {
   }
 
   /** @internal */
-  async finish(reason?: any) {
-    if (!this._locked) return;
-    try {
-      if (!this.preventCancel) {
-        await this.reader.cancel(reason);
-      }
-    } catch {
-      // Already errored: nothing left to cancel.
-    } finally {
-      this.releaseLock();
+  finish(reason?: any): Promise<void> {
+    if (this._finishPromise) {
+      return this._finishPromise;
     }
+    if (!this._locked || this._finishing) {
+      return Promise.resolve();
+    }
+    this._finishing = true;
+    const finishing = (async () => {
+      try {
+        if (!this.preventCancel) {
+          await this.reader.cancel(reason);
+        }
+      } catch {
+        // Already errored: nothing left to cancel.
+      } finally {
+        this.releaseLock();
+      }
+    })();
+    this._finishPromise = finishing;
+    return finishing;
   }
 }

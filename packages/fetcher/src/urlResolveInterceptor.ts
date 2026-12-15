@@ -37,15 +37,15 @@ const resolvedUrls = new WeakMap<FetchRequest, string>();
  * Interceptor responsible for resolving the final URL for a request.
  *
  * This interceptor combines the base URL, path parameters, and query parameters
- * to create the final URL for a request. It should be executed earliest in
- * the interceptor chain to ensure the URL is properly resolved before other interceptors
- * process the request.
+ * to create the final URL for a request. It executes late in the request
+ * interceptor chain, after RequestBodyInterceptor and typical custom request
+ * interceptors, and immediately before FetchInterceptor.
  *
  * @remarks
- * This interceptor runs at the very beginning of the request interceptor chain to ensure
- * URL resolution happens before any other request processing. The order is set to
- * URL_RESOLVE_INTERCEPTOR_ORDER to ensure it executes before all other request interceptors,
- * establishing the foundation for subsequent processing.
+ * The order is set to URL_RESOLVE_INTERCEPTOR_ORDER
+ * (`FETCH_INTERCEPTOR_ORDER - BUILT_IN_INTERCEPTOR_ORDER_STEP`) so custom
+ * request interceptors can still modify `url` or `urlParams` before URL
+ * resolution runs right before the HTTP request is dispatched by FetchInterceptor.
  *
  * @example
  * // With baseURL: 'https://api.example.com'
@@ -61,12 +61,12 @@ export class UrlResolveInterceptor implements RequestInterceptor {
   readonly name = URL_RESOLVE_INTERCEPTOR_NAME;
 
   /**
-   * The order of this interceptor (executed earliest).
+   * The order of this interceptor (executed immediately before FetchInterceptor).
    *
-   * This interceptor should run at the very beginning of the request interceptor chain to ensure
-   * URL resolution happens before any other request processing. The order is set to
-   * URL_RESOLVE_INTERCEPTOR_ORDER to ensure it executes before all other request interceptors,
-   * establishing the foundation for subsequent processing.
+   * The order is set to URL_RESOLVE_INTERCEPTOR_ORDER
+   * (`FETCH_INTERCEPTOR_ORDER - BUILT_IN_INTERCEPTOR_ORDER_STEP`), allowing
+   * earlier request interceptors to modify `url` or `urlParams` before the final
+   * URL is resolved prior to executing the HTTP request.
    */
   readonly order = URL_RESOLVE_INTERCEPTOR_ORDER;
 
