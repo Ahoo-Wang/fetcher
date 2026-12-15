@@ -1,6 +1,6 @@
 ---
 title: 'Interceptor pipeline'
-description: 'Interceptor pipeline — @ahoo-wang/fetcher 5.0.0'
+description: 'Interceptor pipeline — @ahoo-wang/fetcher 8.0.0'
 ---
 
 # Interceptor pipeline

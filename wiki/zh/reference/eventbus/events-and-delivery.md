@@ -1,6 +1,6 @@
 ---
 title: '事件与本地投递'
-description: '事件与本地投递 — @ahoo-wang/fetcher-eventbus 5.0.0'
+description: '事件与本地投递 — @ahoo-wang/fetcher-eventbus 8.0.0'
 ---
 
 # 事件与本地投递

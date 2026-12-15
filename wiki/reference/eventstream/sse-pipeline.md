@@ -1,6 +1,6 @@
 ---
 title: 'The SSE parsing pipeline'
-description: 'The SSE parsing pipeline — @ahoo-wang/fetcher-eventstream 5.0.0'
+description: 'The SSE parsing pipeline — @ahoo-wang/fetcher-eventstream 8.0.0'
 ---
 
 # The SSE parsing pipeline

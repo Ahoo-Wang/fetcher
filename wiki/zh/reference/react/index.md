@@ -37,7 +37,7 @@ React Hook 将异步操作连接到一个挂载组件：状态、执行、查询
 pnpm add @ahoo-wang/fetcher @ahoo-wang/fetcher-eventbus @ahoo-wang/fetcher-react @ahoo-wang/fetcher-storage react react-dom
 ```
 
-库包声明 Node >=18.20.8；仓库开发要求 Node >=22.12.0、pnpm 10.34.5。命令包含全部递归内部 peer（React → 存储 → 事件总线）；直接运行依赖（`dequal`、`immer`）自动安装。外部 peer 为 React ^19.0.0；渲染器按应用需要安装（浏览器用 `react-dom`）。即使不使用某项功能，peer 仍是安装前提。消费者无需复制仓库的 React Compiler 工具链。
+库包声明 Node >=18.20.8；仓库开发要求 Node >=22.12.0、pnpm 10.34.9。命令包含全部递归内部 peer（React → 存储 → 事件总线）；直接运行依赖（`dequal`、`immer`）自动安装。外部 peer 为 React ^19.0.0；渲染器按应用需要安装（浏览器用 `react-dom`）。即使不使用某项功能，peer 仍是安装前提。消费者无需复制仓库的 React Compiler 工具链。
 
 ::: info 6.0 变更
 这些 Hook 已按上述模型重构（破坏性变更）。移除了全屏 Hook、`useRefs`、`useForceUpdate`、`useMounted`、`useRequestId`、`useQueryState`、`propagateError` 选项、`initialQuery`/`setQuery`/`getQuery` 和 `onBeforeExecute`。各专题页说明其 Hook 的变化；[最新值与稳定值](./utilities#removed-in-6-0)列出被移除工具的替代方案。

@@ -1,6 +1,6 @@
 ---
 title: '错误、超时与取消'
-description: '错误、超时与取消 — @ahoo-wang/fetcher 5.0.0'
+description: '错误、超时与取消 — @ahoo-wang/fetcher 8.0.0'
 ---
 
 # 错误、超时与取消

@@ -17,7 +17,7 @@ description: 选择验证边界 — Fetcher
 | 文档           | `pnpm --dir wiki build`                        | 构建和内部链接                 |
 | 参考覆盖       | `node --test wiki/test/documentation.test.mjs` | 双语页面元数据与生成语料       |
 
-测试遵循各包已有布局。React 和 Viewer 使用 jsdom，Viewer 加载 test/setup.ts。Storybook 浏览器测试独立于 test:unit。
+测试遵循各包已有布局。React 使用 jsdom。Storybook 浏览器测试独立于 test:unit。
 
 ## 在浏览器检查 Mermaid
 

@@ -3,8 +3,9 @@
 Fetcher 核心 HTTP 客户端：在平台 `fetch` 之上提供 URL 模板、请求头、JSON 请求体、
 拦截器、超时、状态校验和结果提取。
 
-普通 HTTP API 只需使用该包。只有需要装饰器、流式响应、React、认证、Wow 或 Viewer
-能力时，才添加集成包。
+普通 HTTP API 只需使用该包。只有需要装饰器、流式响应、React、存储、事件总线、
+OpenAI 或 OpenAPI 类型时，才添加本仓库的集成包；CoSec（`@ahoo-wang/cosec-fetcher`）
+与 Wow（`@ahoo-wang/wow-*`）集成由各自独立仓库维护。
 
 ## 安装
 

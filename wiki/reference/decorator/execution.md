@@ -1,6 +1,6 @@
 ---
 title: 'Metadata and execution lifecycle'
-description: 'Metadata and execution lifecycle — @ahoo-wang/fetcher-decorator 5.0.0'
+description: 'Metadata and execution lifecycle — @ahoo-wang/fetcher-decorator 8.0.0'
 ---
 
 # Metadata and execution lifecycle

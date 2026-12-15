@@ -1,6 +1,6 @@
 ---
 title: 'Broadcast buses and messengers'
-description: 'Broadcast buses and messengers — @ahoo-wang/fetcher-eventbus 5.0.0'
+description: 'Broadcast buses and messengers — @ahoo-wang/fetcher-eventbus 8.0.0'
 ---
 
 # Broadcast buses and messengers

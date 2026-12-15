@@ -1,6 +1,6 @@
 ---
 title: 'JSON 事件、Response 辅助方法与提取器'
-description: 'JSON 事件、Response 辅助方法与提取器 — @ahoo-wang/fetcher-eventstream 5.0.0'
+description: 'JSON 事件、Response 辅助方法与提取器 — @ahoo-wang/fetcher-eventstream 8.0.0'
 ---
 
 # JSON 事件、Response 辅助方法与提取器

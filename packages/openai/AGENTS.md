@@ -34,7 +34,6 @@ src/
   openai.ts          — OpenAI API client (decorator-based service)
   index.ts            — Barrel export
   chat/               — Chat completion types and API
-  stories/            — Storybook stories
 ```
 
 ### Key Concepts

@@ -39,12 +39,18 @@ src/
   fetcherRegistrar.ts         — FetcherRegistrar registry for named instances
   namedFetcher.ts             — NamedFetcher pattern
   fetcherCapable.ts           — FetcherCapable interface
+  fetcherConfigurer.ts        — FetcherConfigurer functional configuration helper
   fetchInterceptor.ts         — Request/response interceptor interfaces
   interceptor.ts              — Interceptor type definitions
   interceptorManager.ts       — InterceptorManager (ordered interceptor chain)
   orderedCapable.ts           — Ordered capability interface
   mergeRequest.ts             — Request merging utility
+  problemDetails.ts           — RFC 9457 application/problem+json parsing
+  realm.ts                    — Cross-realm type guards (AbortSignal, AbortController, etc.)
   requestBodyInterceptor.ts   — Request body handling interceptor
+  requestHeaders.ts           — Case-insensitive request header helpers
+  requestOptions.ts           — RequestOptions defaults and merging
+  responseJson.ts             — Response JSON helpers
   resultExtractor.ts          — Response result extraction utilities
   timeout.ts                  — Timeout handling
   types.ts                    — Shared type definitions
@@ -55,7 +61,6 @@ src/
   utils.ts                    — General utilities
   validateStatusInterceptor.ts — HTTP status validation interceptor
   index.ts                    — Barrel export
-  stories/                    — Storybook stories
 ```
 
 ### Key Concepts
@@ -71,7 +76,7 @@ src/
 - TypeScript strict mode
 - Apache 2.0 license headers on all files
 - Prettier: single quotes, trailing commas, semicolons, 80 char width
-- No `any` restrictions (`no-explicit-any` is OFF)
+- ESLint: `@typescript-eslint/no-explicit-any` is `'warn'` (`consistent-type-imports` is `'error'`)
 
 ## Git Workflow
 

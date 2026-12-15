@@ -1,6 +1,6 @@
 ---
 title: '客户端与注册'
-description: '客户端与注册 — @ahoo-wang/fetcher 5.0.0'
+description: '客户端与注册 — @ahoo-wang/fetcher 8.0.0'
 ---
 
 # 客户端与注册

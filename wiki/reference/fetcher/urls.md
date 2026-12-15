@@ -1,6 +1,6 @@
 ---
 title: 'URL construction and templates'
-description: 'URL construction and templates — @ahoo-wang/fetcher 5.0.0'
+description: 'URL construction and templates — @ahoo-wang/fetcher 8.0.0'
 ---
 
 # URL construction and templates

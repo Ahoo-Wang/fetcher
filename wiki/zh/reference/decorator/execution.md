@@ -1,6 +1,6 @@
 ---
 title: '元数据与执行生命周期'
-description: '元数据与执行生命周期 — @ahoo-wang/fetcher-decorator 5.0.0'
+description: '元数据与执行生命周期 — @ahoo-wang/fetcher-decorator 8.0.0'
 ---
 
 # 元数据与执行生命周期

@@ -41,7 +41,6 @@ src/
   nameGenerator.ts                — Unique name generation for channels
   messengers/                     — Internal messenger implementations
   index.ts                        — Barrel export
-  stories/                        — Storybook stories
 ```
 
 ### Key Concepts

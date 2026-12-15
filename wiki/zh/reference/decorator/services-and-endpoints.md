@@ -1,6 +1,6 @@
 ---
 title: '服务与端点'
-description: '服务与端点 — @ahoo-wang/fetcher-decorator 5.0.0'
+description: '服务与端点 — @ahoo-wang/fetcher-decorator 8.0.0'
 ---
 
 # 服务与端点

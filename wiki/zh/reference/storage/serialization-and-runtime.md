@@ -1,6 +1,6 @@
 ---
 title: '序列化与运行时存储'
-description: '序列化与运行时存储 — @ahoo-wang/fetcher-storage 5.0.0'
+description: '序列化与运行时存储 — @ahoo-wang/fetcher-storage 8.0.0'
 ---
 
 # 序列化与运行时存储
@@ -9,7 +9,7 @@ description: '序列化与运行时存储 — @ahoo-wang/fetcher-storage 5.0.0'
 
 ## 后端选择 {#runtime}
 
-`isBrowser(): boolean` 只检查 `typeof window !== 'undefined'`。`getStorage(): Storage` 在浏览器返回 `window.localStorage`，否则每次返回**新的** `InMemoryStorage`。它不捕获安全/访问错误，也不会在 localStorage 被阻止时回退。SSR 请求隔离或需要共享时，应显式构造并注入存储。浏览器会话存储通过 `storage: window.sessionStorage` 选择，没有独立的自动会话选择器。
+`isBrowser(): boolean` 只检查 `typeof window !== 'undefined'`。`getStorage(): Storage` 在浏览器环境且 `window.localStorage` 可访问时返回 `window.localStorage`，否则（包括在受限环境中访问 `localStorage` 抛错时）每次返回**新的** `InMemoryStorage`。SSR 请求隔离或需要共享时，应显式构造并注入存储。浏览器会话存储通过 `storage: window.sessionStorage` 选择，没有独立的自动会话选择器。
 
 `InMemoryStorage` 使用 `Map<string, string>` 实现 `Storage`：
 
@@ -80,7 +80,7 @@ token.destroy();
 | 符号                                                          | 实现                                                                                                                |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | <a id="isbrowser"></a>`isBrowser`                             | [env.ts:20](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L20)                         |
-| <a id="getstorage"></a>`getStorage`                           | [env.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L29)                         |
+| <a id="getstorage"></a>`getStorage`                           | [env.ts:42](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L42)                         |
 | <a id="inmemorystorage"></a>`InMemoryStorage`                 | [inMemoryStorage.ts:14](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/inMemoryStorage.ts#L14) |
 | <a id="serializer"></a>`Serializer`                           | [serializer.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L19)           |
 | <a id="jsonserializer"></a>`JsonSerializer`                   | [serializer.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L41)           |

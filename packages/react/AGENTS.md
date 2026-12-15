@@ -110,7 +110,6 @@ src/
 - ✅ Adding new React hooks
 - ✅ Writing new tests and stories
 - ⚠️ Changing hook return types — consumers depend on these
-- ⚠️ Modifying SecurityContext/RouteGuard — affects app-level auth flows
 - 🚫 Breaking existing hook APIs (useQuery, useFetcher, etc.)
 - 🚫 Removing React Compiler integration without team discussion
-- 🚫 Loading security, storage or event-bus integration from the `/core` or `/fetcher` subpaths
+- 🚫 Loading storage or event-bus integration from the `/core` or `/fetcher` subpaths

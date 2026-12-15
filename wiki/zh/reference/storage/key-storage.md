@@ -1,6 +1,6 @@
 ---
 title: 'KeyStorage 与变更监听'
-description: 'KeyStorage 与变更监听 — @ahoo-wang/fetcher-storage 5.0.0'
+description: 'KeyStorage 与变更监听 — @ahoo-wang/fetcher-storage 8.0.0'
 ---
 
 # KeyStorage 与变更监听

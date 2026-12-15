@@ -1,6 +1,6 @@
 ---
 title: '广播总线与消息传输'
-description: '广播总线与消息传输 — @ahoo-wang/fetcher-eventbus 5.0.0'
+description: '广播总线与消息传输 — @ahoo-wang/fetcher-eventbus 8.0.0'
 ---
 
 # 广播总线与消息传输

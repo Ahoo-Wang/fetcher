@@ -1,6 +1,6 @@
 ---
 title: 'Requests, headers, and bodies'
-description: 'Requests, headers, and bodies — @ahoo-wang/fetcher 5.0.0'
+description: 'Requests, headers, and bodies — @ahoo-wang/fetcher 8.0.0'
 ---
 
 # Requests, headers, and bodies

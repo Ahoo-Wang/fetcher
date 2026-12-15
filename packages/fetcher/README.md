@@ -4,8 +4,11 @@ The core Fetcher HTTP client: URL templates, headers, JSON bodies,
 interceptors, timeouts, status validation, and result extraction on top of the
 platform `fetch` API.
 
-Use it alone for ordinary HTTP APIs. Add an integration package only when you
-need decorators, streaming, React, authentication, Wow, or Viewer behavior.
+Use it alone for ordinary HTTP APIs. Add an integration package from this
+repository only when you need decorators, streaming, React, storage, event bus,
+OpenAI, or OpenAPI types. Companion integrations for CoSec
+(`@ahoo-wang/cosec-fetcher`) and Wow (`@ahoo-wang/wow-*`) live in their own
+repositories.
 
 ## Install
 

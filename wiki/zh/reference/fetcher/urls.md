@@ -1,6 +1,6 @@
 ---
 title: 'URL 构建与模板'
-description: 'URL 构建与模板 — @ahoo-wang/fetcher 5.0.0'
+description: 'URL 构建与模板 — @ahoo-wang/fetcher 8.0.0'
 ---
 
 # URL 构建与模板
