@@ -21,6 +21,19 @@ export function isBrowser(): boolean {
   return typeof window !== 'undefined';
 }
 
+function isStorage(value: unknown): value is Storage {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as Storage).getItem === 'function' &&
+    typeof (value as Storage).setItem === 'function' &&
+    typeof (value as Storage).removeItem === 'function' &&
+    typeof (value as Storage).clear === 'function' &&
+    typeof (value as Storage).key === 'function' &&
+    typeof (value as Storage).length === 'number'
+  );
+}
+
 /**
  * Gets the appropriate storage implementation based on the environment.
  * Returns localStorage in browser environments if available, InMemoryStorage otherwise.
@@ -28,7 +41,14 @@ export function isBrowser(): boolean {
  */
 export const getStorage = (): Storage => {
   if (isBrowser()) {
-    return window.localStorage;
+    try {
+      const storage = window.localStorage;
+      if (isStorage(storage)) {
+        return storage;
+      }
+    } catch {
+      // localStorage is unavailable (e.g. sandboxed iframe or restricted privacy mode)
+    }
   }
   return new InMemoryStorage();
 };

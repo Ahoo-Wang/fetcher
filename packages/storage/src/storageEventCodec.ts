@@ -55,9 +55,16 @@ function deserializeStorageEvent<T>(
   message: unknown,
   serializer: Serializer<string, T>,
 ): StorageEvent<T> {
-  const snapshot = (message as SerializedStorageEvent)[
+  if (typeof message !== 'object' || message === null) {
+    return message as StorageEvent<T>;
+  }
+  const rawSnapshot = (message as SerializedStorageEvent)[
     SERIALIZED_STORAGE_EVENT
   ];
+  const snapshot =
+    typeof rawSnapshot === 'object' && rawSnapshot !== null
+      ? rawSnapshot
+      : undefined;
   if (!snapshot && !serializer.deserializeLegacy) {
     return message as StorageEvent<T>;
   }

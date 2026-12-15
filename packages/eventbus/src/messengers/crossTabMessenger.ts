@@ -58,13 +58,17 @@ export function isBroadcastChannelSupported(): boolean {
 }
 
 export function isStorageEventSupported(): boolean {
-  return (
-    typeof StorageEvent !== 'undefined' &&
-    typeof window !== 'undefined' &&
-    typeof window.addEventListener === 'function' &&
-    (typeof localStorage !== 'undefined' ||
-      typeof sessionStorage !== 'undefined')
-  );
+  try {
+    return (
+      typeof StorageEvent !== 'undefined' &&
+      typeof window !== 'undefined' &&
+      typeof window.addEventListener === 'function' &&
+      typeof localStorage !== 'undefined' &&
+      localStorage !== null
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function createCrossTabMessenger(

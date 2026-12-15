@@ -32,6 +32,17 @@ export interface StorageMessage {
 const DEFAULT_TTL = 1000;
 const DEFAULT_CLEANUP_INTERVAL = 60000;
 
+function resolveDefaultStorage(): Storage | undefined {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage !== null) {
+      return localStorage;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
 export class StorageMessenger implements CrossTabMessenger {
   /** @internal */
   readonly channelName: string;
@@ -48,32 +59,46 @@ export class StorageMessenger implements CrossTabMessenger {
   /** @internal */
   cleanupTimer?: number;
   /** @internal */
+  closed = false;
+  /** @internal */
   pendingTimeouts = new Map<string, number>();
   /** @internal */
   readonly storageEventHandler = (event: StorageEvent) => {
     if (
+      this.closed ||
       event.storageArea !== this.storage ||
       !this.matchesMessageKey(event.key) ||
       !event.newValue
     ) {
       return;
     }
+    let storageMessage: StorageMessage;
     try {
-      const storageMessage = JSON.parse(event.newValue) as StorageMessage;
-      this.messageHandler?.(storageMessage.data);
+      storageMessage = JSON.parse(event.newValue) as StorageMessage;
     } catch (error) {
       console.warn('Failed to parse storage message:', error);
+      return;
     }
+    if (typeof storageMessage !== 'object' || storageMessage === null) {
+      return;
+    }
+    this.messageHandler?.(storageMessage.data);
   };
 
   constructor(options: StorageMessengerOptions) {
-    if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+    if (typeof window === 'undefined') {
+      throw new Error(
+        'StorageMessenger requires a browser environment with window and localStorage support.',
+      );
+    }
+    const storage = options.storage ?? resolveDefaultStorage();
+    if (!storage) {
       throw new Error(
         'StorageMessenger requires a browser environment with window and localStorage support.',
       );
     }
     this.channelName = options.channelName;
-    this.storage = options.storage ?? localStorage;
+    this.storage = storage;
     this.messageKeyPrefix = `_storage_msg_${this.channelName}`;
     this.ttl = options.ttl ?? DEFAULT_TTL;
     this.cleanupInterval = options.cleanupInterval ?? DEFAULT_CLEANUP_INTERVAL;
@@ -102,6 +127,9 @@ export class StorageMessenger implements CrossTabMessenger {
    * Send a message to other tabs/windows via localStorage
    */
   postMessage(message: any): void {
+    if (this.closed) {
+      return;
+    }
     const key = this.generateMessageKey();
     const storageMessage: StorageMessage = {
       data: message,
@@ -119,6 +147,9 @@ export class StorageMessenger implements CrossTabMessenger {
    * Set the message handler for incoming messages
    */
   set onmessage(handler: CrossTabMessageHandler) {
+    if (this.closed) {
+      return;
+    }
     this.messageHandler = handler;
   }
 
@@ -135,11 +166,19 @@ export class StorageMessenger implements CrossTabMessenger {
       if (key !== null && this.matchesMessageKey(key)) {
         try {
           const value = this.storage.getItem(key);
-          if (value) {
-            const message: StorageMessage = JSON.parse(value);
-            if (now > message.timestamp + this.ttl) {
-              keysToRemove.push(key);
-            }
+          if (!value) {
+            keysToRemove.push(key);
+            continue;
+          }
+          const message = JSON.parse(value) as Partial<StorageMessage> | null;
+          if (
+            typeof message !== 'object' ||
+            message === null ||
+            typeof message.timestamp !== 'number' ||
+            !Number.isFinite(message.timestamp) ||
+            now > message.timestamp + this.ttl
+          ) {
+            keysToRemove.push(key);
           }
         } catch {
           // Invalid data, remove it
@@ -154,8 +193,13 @@ export class StorageMessenger implements CrossTabMessenger {
    * Close the messenger and clean up resources
    */
   close(): void {
-    if (this.cleanupTimer) {
+    if (this.closed) {
+      return;
+    }
+    this.closed = true;
+    if (this.cleanupTimer !== undefined) {
       clearInterval(this.cleanupTimer);
+      this.cleanupTimer = undefined;
     }
     // The messages this messenger wrote are removed now, since their timers
     // no longer will.
@@ -164,6 +208,7 @@ export class StorageMessenger implements CrossTabMessenger {
       this.storage.removeItem(key);
     }
     this.pendingTimeouts.clear();
+    this.messageHandler = undefined;
     window.removeEventListener('storage', this.storageEventHandler);
   }
 }

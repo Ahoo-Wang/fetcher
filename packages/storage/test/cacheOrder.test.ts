@@ -288,4 +288,63 @@ describe('caches sharing a bus whose handlers ignore order (#2029)', () => {
     await eventBus.emit({ newValue: 2, oldValue: 1 });
     expect(first.get()).toBe(2);
   });
+
+  it('does not advance cacheStamp when storage.setItem throws QuotaExceededError', async () => {
+    const backend = new InMemoryStorage();
+    backend.setItem('value', '"initial"');
+    const channel = `storage-quota-${crypto.randomUUID()}`;
+    const writer = storage<string>(backend, broadcastBus(channel));
+    const failed = storage<string>(backend, broadcastBus(channel));
+    expect(failed.get()).toBe('initial');
+
+    const slow = gate();
+    writer.addListener({
+      name: 'delay-broadcast',
+      handle: () => slow.promise,
+    });
+
+    // Writer commits first, but its broadcast to `failed` is delayed.
+    writer.set('from-other-tab');
+    const previousStamp = failed.cacheStamp;
+
+    const originalSetItem = backend.setItem.bind(backend);
+    backend.setItem = () => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    };
+    try {
+      expect(() => failed.set('too-large')).toThrow('Quota exceeded');
+    } finally {
+      backend.setItem = originalSetItem;
+    }
+
+    // Failed write must not advance cacheStamp or mutate cacheValue.
+    expect(failed.cacheStamp).toBe(previousStamp);
+    expect(failed.cacheValue).toBe('initial');
+
+    // The earlier cross-tab event must still be accepted when it arrives.
+    slow.release();
+    await until(() => failed.get() === 'from-other-tab');
+    expect(failed.get()).toBe('from-other-tab');
+  });
+
+  it('does not advance cacheStamp when storage.removeItem throws', () => {
+    const backend = new InMemoryStorage();
+    const eventBus = bus('serial');
+    const instance = storage<string>(backend, eventBus);
+    instance.set('initial');
+    const stampAfterSet = instance.cacheStamp;
+
+    const originalRemoveItem = backend.removeItem.bind(backend);
+    backend.removeItem = () => {
+      throw new DOMException('Storage locked', 'SecurityError');
+    };
+    try {
+      expect(() => instance.remove()).toThrow('Storage locked');
+    } finally {
+      backend.removeItem = originalRemoveItem;
+    }
+
+    expect(instance.cacheStamp).toBe(stampAfterSet);
+    expect(instance.get()).toBe('initial');
+  });
 });

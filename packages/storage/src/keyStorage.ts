@@ -374,9 +374,9 @@ export class KeyStorage<
     }
     const oldValue = this.get();
     const serialized = this.serializer.serialize(value);
-    const event = this.stampEvent({ newValue: value, oldValue }, serialized);
     this.storage.setItem(this.key, serialized);
     this.cacheValue = value;
+    const event = this.stampEvent({ newValue: value, oldValue }, serialized);
     this.eventBus.emit(event).catch(error => {
       console.warn(`Storage event error for ${this.key}:`, error);
     });
@@ -396,9 +396,9 @@ export class KeyStorage<
    */
   remove(): void {
     const oldValue = this.get();
-    const event = this.stampEvent({ newValue: null, oldValue }, null);
     this.storage.removeItem(this.key);
     this.cacheValue = null;
+    const event = this.stampEvent({ newValue: null, oldValue }, null);
     this.eventBus.emit(event).catch(error => {
       console.warn(`Storage event error for ${this.key}:`, error);
     });
