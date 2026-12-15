@@ -55,7 +55,7 @@ import type { ValidateStatus } from './validateStatusInterceptor.js';
  * ```
  */
 export interface FetcherOptions
-  extends BaseURLCapable, RequestHeadersCapable, TimeoutCapable {
+  extends Partial<BaseURLCapable>, RequestHeadersCapable, TimeoutCapable {
   /**
    * The style of URL template to use for URL parameter interpolation.
    * @default UrlTemplateStyle.UriTemplate
@@ -159,7 +159,10 @@ export class Fetcher
    * @param options.interceptors - Interceptor manager for processing requests and responses.
    */
   constructor(options: FetcherOptions = DEFAULT_OPTIONS) {
-    this.urlBuilder = new UrlBuilder(options.baseURL, options.urlTemplateStyle);
+    this.urlBuilder = new UrlBuilder(
+      options.baseURL ?? '',
+      options.urlTemplateStyle,
+    );
     // Each instance owns its headers: mutating one never reaches another.
     this.headers = mergeHeaders(options.headers ?? DEFAULT_HEADERS);
     this.timeout = options.timeout;

@@ -172,6 +172,28 @@ function readPathParam(
 }
 
 /**
+ * Splits a URL template into its path portion and any trailing query/fragment
+ * (`?...` or `#...`), so path placeholder extraction and replacement never
+ * touch query parameters or fragments.
+ */
+function splitUrlPathAndSuffix(urlTemplate: string): [string, string] {
+  const queryIndex = urlTemplate.indexOf('?');
+  const fragmentIndex = urlTemplate.indexOf('#');
+  let suffixIndex = -1;
+  if (queryIndex >= 0 && fragmentIndex >= 0) {
+    suffixIndex = Math.min(queryIndex, fragmentIndex);
+  } else if (queryIndex >= 0) {
+    suffixIndex = queryIndex;
+  } else if (fragmentIndex >= 0) {
+    suffixIndex = fragmentIndex;
+  }
+  if (suffixIndex < 0) {
+    return [urlTemplate, ''];
+  }
+  return [urlTemplate.slice(0, suffixIndex), urlTemplate.slice(suffixIndex)];
+}
+
+/**
  * Replaces placeholders in a URL template with actual parameter values.
  *
  * Every placeholder must have a value: a template sent with its placeholder
@@ -188,13 +210,15 @@ export function urlTemplateRegexResolve(
   pathParamRegex: RegExp,
   pathParams?: Record<string, any> | null,
 ) {
-  return urlTemplate.replace(pathParamRegex, (_, key) => {
+  const [pathPart, suffix] = splitUrlPathAndSuffix(urlTemplate);
+  const resolvedPath = pathPart.replace(pathParamRegex, (_, key) => {
     const value = readPathParam(pathParams, key);
     if (value === undefined || value === null) {
       throw new Error(`Missing required path parameter: ${key}`);
     }
     return encodeURIComponent(formatUrlParam(value));
   });
+  return resolvedPath + suffix;
 }
 
 /**
@@ -208,9 +232,10 @@ export function urlTemplateRegexExtract(
   urlTemplate: string,
   pathParamRegex: RegExp,
 ): string[] {
+  const [pathPart] = splitUrlPathAndSuffix(urlTemplate);
   // matchAll iterates a copy of the regex, so the shared global regexes keep
   // no `lastIndex` state between calls.
-  return Array.from(urlTemplate.matchAll(pathParamRegex), match => match[1]);
+  return Array.from(pathPart.matchAll(pathParamRegex), match => match[1]);
 }
 
 /**

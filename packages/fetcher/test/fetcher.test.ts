@@ -13,7 +13,13 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import type { FetchRequest } from '../src';
-import { DEFAULT_OPTIONS, Fetcher, FetcherError, HttpMethod } from '../src';
+import {
+  DEFAULT_OPTIONS,
+  Fetcher,
+  FetcherError,
+  HttpMethod,
+  UrlTemplateStyle,
+} from '../src';
 
 describe('Fetcher', () => {
   it('should create Fetcher with default options', () => {
@@ -171,6 +177,17 @@ describe('Fetcher', () => {
     const headers = new Headers(calls[0].headers as HeadersInit);
     expect(headers.get('Content-Type')).toBe('application/json');
     expect(headers.get('Authorization')).toBe('Bearer token');
+  });
+
+  it('should default baseURL to empty string when omitted in options', async () => {
+    const fetcher = new Fetcher({
+      urlTemplateStyle: UrlTemplateStyle.Express,
+      timeout: 5000,
+    });
+    expect(fetcher.urlBuilder.baseURL).toBe('');
+    const { calls } = stubFetchReturning();
+    await fetcher.get('/users/:id', { urlParams: { path: { id: 42 } } });
+    expect(calls[0].url).toBe('/users/42');
   });
 
   it('should resolve request timeout over fetcher timeout and wire AbortSignal to fetch', async () => {

@@ -88,6 +88,8 @@ export function resolveTimeout(
   return optionsTimeout;
 }
 
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
 /**
  * Combines abort signals: the result aborts, with that signal's reason, as
  * soon as any of them does.
@@ -97,24 +99,29 @@ export function resolveTimeout(
  * the rest keep forwarding, and `dispose` removes them all; both are no-ops
  * with `AbortSignal.any`. Once any input aborts, every listener is removed.
  */
-function anySignal(signals: AbortSignal[]): {
+function anySignal(inputSignals: AbortSignal[]): {
   signal?: AbortSignal;
   detach: (signals: AbortSignal[]) => void;
   dispose: () => void;
 } {
   const noop = () => {};
-  if (signals.length <= 1) {
-    return { signal: signals[0], detach: noop, dispose: noop };
+  if (inputSignals.length <= 1) {
+    return { signal: inputSignals[0], detach: noop, dispose: noop };
   }
   if (typeof AbortSignal.any === 'function') {
-    return { signal: AbortSignal.any(signals), detach: noop, dispose: noop };
+    return {
+      signal: AbortSignal.any(inputSignals),
+      detach: noop,
+      dispose: noop,
+    };
   }
   const controller = new AbortController();
-  const aborted = signals.find(signal => signal.aborted);
+  const aborted = inputSignals.find(signal => signal.aborted);
   if (aborted) {
     controller.abort(aborted.reason);
     return { signal: controller.signal, detach: noop, dispose: noop };
   }
+  const activeSignals = new Set(inputSignals);
   const onAbort = (event: Event) => {
     controller.abort((event.target as AbortSignal).reason);
     dispose();
@@ -122,10 +129,16 @@ function anySignal(signals: AbortSignal[]): {
   const detach = (detached: AbortSignal[]) => {
     for (const signal of detached) {
       signal.removeEventListener('abort', onAbort);
+      activeSignals.delete(signal);
     }
   };
-  const dispose = () => detach(signals);
-  for (const signal of signals) {
+  const dispose = () => {
+    for (const signal of activeSignals) {
+      signal.removeEventListener('abort', onAbort);
+    }
+    activeSignals.clear();
+  };
+  for (const signal of activeSignals) {
     signal.addEventListener('abort', onAbort);
   }
   return { signal: controller.signal, detach, dispose };
@@ -201,7 +214,7 @@ export async function timeoutFetch(
 
   // On success the caller's signals keep forwarding to the combined signal:
   // the body is still being read with it. On failure nothing reads it.
-  if (!timeout || timeout <= 0) {
+  if (!timeout || timeout <= 0 || !Number.isFinite(timeout)) {
     const { signal, dispose } = anySignal(signals);
     try {
       return await send(url, toRequestInit(request, signal));
@@ -217,15 +230,34 @@ export async function timeoutFetch(
     timeoutController.signal,
   ]);
   let timerId: ReturnType<typeof setTimeout> | undefined;
+  let cleared = false;
+  const clearTimer = () => {
+    cleared = true;
+    if (timerId !== undefined) {
+      clearTimeout(timerId);
+      timerId = undefined;
+    }
+  };
   // Rejects even if a fetch implementation ignores the signal.
   const timeoutPromise = new Promise<never>((_, reject) => {
-    timerId = setTimeout(() => {
+    const onTimeout = () => {
       const error = new FetchTimeoutError(request);
       // Rejected before the abort: a fetch implementation that rejects
       // synchronously on abort must not win the race with its own error.
       reject(error);
       timeoutController.abort(error);
-    }, timeout);
+    };
+    const schedule = (remaining: number) => {
+      if (cleared) return;
+      if (remaining <= MAX_TIMEOUT_MS) {
+        timerId = setTimeout(onTimeout, remaining);
+        return;
+      }
+      timerId = setTimeout(() => {
+        schedule(remaining - MAX_TIMEOUT_MS);
+      }, MAX_TIMEOUT_MS);
+    };
+    schedule(timeout);
   });
   try {
     const response = await Promise.race([
@@ -239,6 +271,6 @@ export async function timeoutFetch(
     dispose();
     throw error;
   } finally {
-    clearTimeout(timerId);
+    clearTimer();
   }
 }

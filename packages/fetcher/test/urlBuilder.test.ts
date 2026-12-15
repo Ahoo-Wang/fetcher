@@ -12,13 +12,27 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { UrlBuilder } from '../src';
+import { mergeQuery, UrlBuilder, UrlTemplateStyle } from '../src';
 
 describe('UrlBuilder', () => {
   describe('constructor', () => {
     it('should create UrlBuilder with baseURL', () => {
       const urlBuilder = new UrlBuilder('https://api.example.com');
       expect(urlBuilder.baseURL).toBe('https://api.example.com');
+    });
+
+    it('should default baseURL to empty string when omitted', () => {
+      const urlBuilder = new UrlBuilder();
+      expect(urlBuilder.baseURL).toBe('');
+      expect(urlBuilder.build('/users/{id}', { path: { id: 1 } })).toBe(
+        '/users/1',
+      );
+    });
+
+    it('should fall back to empty string when baseURL is nullish at runtime', () => {
+      const urlBuilder = new UrlBuilder(undefined as any);
+      expect(urlBuilder.baseURL).toBe('');
+      expect(urlBuilder.build('/users')).toBe('/users');
     });
   });
 
@@ -138,8 +152,32 @@ describe('UrlBuilder', () => {
         ['a', '1'],
         ['a', '2'],
       ]);
-      const url = urlBuilder.build('/users', { query: query as any });
+      const url = urlBuilder.build('/users', { query });
       expect(url).toBe('https://api.example.com/users?a=1&a=2');
+    });
+
+    it('should preserve JSON braces and Express :word in query and fragment when building URLs', () => {
+      const uriBuilder = new UrlBuilder('https://api.example.com');
+      expect(
+        uriBuilder.build('/search?filter={"status":"open"}#{section}', {
+          query: { page: 2 },
+        }),
+      ).toBe(
+        'https://api.example.com/search?filter={"status":"open"}&page=2#{section}',
+      );
+
+      const expressBuilder = new UrlBuilder(
+        'https://api.example.com',
+        UrlTemplateStyle.Express,
+      );
+      expect(
+        expressBuilder.build('/auth/:id?redirect=https://a.com/:next#/:frag', {
+          path: { id: 9 },
+          query: { state: 'ok' },
+        }),
+      ).toBe(
+        'https://api.example.com/auth/9?redirect=https://a.com/:next&state=ok#/:frag',
+      );
     });
 
     it('should handle URL with numeric query parameters', () => {
@@ -254,5 +292,43 @@ describe('UrlBuilder', () => {
       const url = urlBuilder.resolveRequestUrl(request);
       expect(url).toBe('https://api.example.com/users?filter=active');
     });
+  });
+});
+
+describe('mergeQuery', () => {
+  it('deletes matching keys from URLSearchParams when overridden with undefined, null, or empty array in a record', () => {
+    const first = new URLSearchParams([
+      ['a', '1'],
+      ['a', '2'],
+      ['b', '3'],
+      ['c', '4'],
+      ['keep', 'yes'],
+    ]);
+    const merged = mergeQuery(first, {
+      a: undefined,
+      b: null,
+      c: [],
+      added: 'new',
+    });
+    expect(merged).toBeInstanceOf(URLSearchParams);
+    expect(String(merged)).toBe('keep=yes&added=new');
+    // Does not mutate first
+    expect(String(first)).toBe('a=1&a=2&b=3&c=4&keep=yes');
+  });
+
+  it('replaces repeated keys in URLSearchParams with a record value', () => {
+    const first = new URLSearchParams('tag=a&tag=b&page=1');
+    const merged = mergeQuery(first, { tag: 'c' });
+    expect(merged).toBeInstanceOf(URLSearchParams);
+    expect(String(merged)).toBe('page=1&tag=c');
+  });
+
+  it('replaces keys in a record with URLSearchParams repeated values', () => {
+    const merged = mergeQuery(
+      { a: 'old', b: 'keep' },
+      new URLSearchParams('a=1&a=2'),
+    );
+    expect(merged).toBeInstanceOf(URLSearchParams);
+    expect(String(merged)).toBe('b=keep&a=1&a=2');
   });
 });

@@ -142,6 +142,28 @@ describe('FunctionMetadata', () => {
       const path = functionMetadata.resolvePath();
       expect(path).toBe('/api/v2/users');
     });
+
+    it('should allow empty endpoint basePath to clear api basePath', () => {
+      const functionMetadata = new FunctionMetadata(
+        'health',
+        { basePath: '/api/v1' },
+        { basePath: '', path: '/health' },
+        new Map(),
+      );
+
+      expect(functionMetadata.resolvePath()).toBe('/health');
+    });
+
+    it('should allow empty parameterPath to override endpoint path', () => {
+      const functionMetadata = new FunctionMetadata(
+        'root',
+        { basePath: '/api/v1' },
+        { path: '/users' },
+        new Map(),
+      );
+
+      expect(functionMetadata.resolvePath('')).toBe('/api/v1');
+    });
   });
 
   describe('resolveTimeout', () => {
@@ -289,6 +311,36 @@ describe('FunctionMetadata', () => {
 
       const result = functionMetadata.resolveExchangeInit(['active']);
       expect(result.request.urlParams?.query).toEqual({ filter: 'active' });
+    });
+
+    it('should merge URLSearchParams query parameter with repeated keys and other @query params', () => {
+      const functionMetadata = new FunctionMetadata(
+        'search',
+        {},
+        { method: HttpMethod.GET, path: '/items' },
+        new Map([
+          [0, { type: ParameterType.QUERY, name: 'page', index: 0 }],
+          [1, { type: ParameterType.QUERY, name: 'params', index: 1 }],
+          [2, { type: ParameterType.QUERY, name: 'sort', index: 2 }],
+        ]),
+      );
+
+      const searchParams = new URLSearchParams([
+        ['tag', 'a'],
+        ['tag', 'b'],
+        ['page', '2'],
+      ]);
+      const result = functionMetadata.resolveExchangeInit([
+        1,
+        searchParams,
+        'asc',
+      ]);
+      expect(result.request.urlParams?.query).toBeInstanceOf(URLSearchParams);
+      expect(String(result.request.urlParams?.query)).toBe(
+        'tag=a&tag=b&page=2&sort=asc',
+      );
+      // Caller's URLSearchParams is never mutated.
+      expect(String(searchParams)).toBe('tag=a&tag=b&page=2');
     });
 
     it('should process header parameters correctly', () => {
@@ -678,6 +730,38 @@ describe('FunctionMetadata', () => {
 
     expect(warnSpy).not.toHaveBeenCalled();
     expect(request).not.toHaveProperty('path');
+    warnSpy.mockRestore();
+  });
+
+  it('should not warn when inferred @path() matches a placeholder in class basePath', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    new FunctionMetadata(
+      'getUser',
+      { basePath: '/tenants/{tenantId}/users' },
+      { method: HttpMethod.GET, path: '/{id}' },
+      new Map([
+        [0, { type: ParameterType.PATH, name: 'tenantId', index: 0 }],
+        [1, { type: ParameterType.PATH, name: 'id', index: 1 }],
+      ]),
+    ).resolveExchangeInit(['t-1', 'u-1']);
+
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  it('should warn when endpoint path is empty and inferred @path() mismatches class basePath placeholder', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    new FunctionMetadata(
+      'getTenant',
+      { basePath: '/tenants/{tenantId}' },
+      { method: HttpMethod.GET, path: '' },
+      new Map([[0, { type: ParameterType.PATH, name: 'e', index: 0 }]]),
+    ).resolveExchangeInit(['t-1']);
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0][0]).toContain('/tenants/{tenantId}');
     warnSpy.mockRestore();
   });
 });

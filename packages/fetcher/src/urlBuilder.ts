@@ -57,7 +57,7 @@ export interface UrlParams {
    * // Results in query string: ?filter=active&page=1&tag=a&tag=b
    * ```
    */
-  query?: Record<string, any>;
+  query?: Record<string, any> | URLSearchParams;
 }
 
 function appendSearchParam(
@@ -116,7 +116,10 @@ export function mergeQuery(
   }
   const merged = toSearchParams(first);
   const overrides = toSearchParams(second);
-  for (const name of new Set(overrides.keys())) {
+  const keysToReplace = isURLSearchParams(second)
+    ? new Set(overrides.keys())
+    : Object.keys(second);
+  for (const name of keysToReplace) {
     merged.delete(name);
   }
   for (const [name, value] of overrides) {
@@ -168,8 +171,8 @@ export class UrlBuilder implements BaseURLCapable {
    * const expressUrlBuilder = new UrlBuilder('https://api.example.com', UrlTemplateStyle.Express);
    * ```
    */
-  constructor(baseURL: string, urlTemplateStyle?: UrlTemplateStyle) {
-    this.baseURL = baseURL;
+  constructor(baseURL: string = '', urlTemplateStyle?: UrlTemplateStyle) {
+    this.baseURL = baseURL ?? '';
     this.urlTemplateResolver = getUrlTemplateResolver(urlTemplateStyle);
   }
 

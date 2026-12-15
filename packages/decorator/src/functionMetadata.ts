@@ -96,6 +96,27 @@ function warnInferredPathNameMismatch(
 }
 
 /**
+ * Whether `value` is a `URLSearchParams`, from any realm (e.g. a same-origin
+ * iframe or a Node `vm` context). Falls back to the built-in prototype brand
+ * check so spoofed plain objects fail.
+ */
+function isURLSearchParams(value: unknown): value is URLSearchParams {
+  if (value === null || typeof value !== 'object') return false;
+  if (typeof URLSearchParams !== 'function') return false;
+  try {
+    if (value instanceof URLSearchParams) return true;
+  } catch {
+    // A constructor with a throwing Symbol.hasInstance; try the brand check.
+  }
+  try {
+    URLSearchParams.prototype.has.call(value, '');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Sets `key` as an own data field: assigning `__proto__` would replace the
  * record's prototype instead and the value would be lost.
  */
@@ -184,10 +205,10 @@ export class FunctionMetadata implements NamedCapable {
    */
   resolvePath(parameterPath?: string): string {
     // Get the base path from endpoint, API, or default to empty string
-    const basePath = this.endpoint.basePath || this.api.basePath || '';
+    const basePath = this.endpoint.basePath ?? this.api.basePath ?? '';
 
     // Use provided parameter path or fallback to endpoint path
-    const endpointPath = parameterPath || this.endpoint.path || '';
+    const endpointPath = parameterPath ?? this.endpoint.path ?? '';
 
     // Combine the base path and endpoint path into a complete URL
     return combineURLs(basePath, endpointPath);
@@ -305,7 +326,7 @@ export class FunctionMetadata implements NamedCapable {
     };
     // Query arguments; merged over the metadata query (a record or a
     // URLSearchParams) once all are bound.
-    const queryParams: Record<string, any> = {};
+    let queryParams: Record<string, any> | URLSearchParams = {};
     // Removals (`undefined` entries) are kept until the Fetcher's own merge,
     // so they remove its default headers too.
     let headers = mergeHeaderOverrides(this.api.headers, this.endpoint.headers);
@@ -334,7 +355,11 @@ export class FunctionMetadata implements NamedCapable {
           this.processPathParam(funParameter, value, pathParams);
           break;
         case ParameterType.QUERY:
-          this.processQueryParam(funParameter, value, queryParams);
+          queryParams = this.processQueryParam(
+            funParameter,
+            value,
+            queryParams,
+          );
           break;
         case ParameterType.HEADER:
           headers = this.processHeaderParam(funParameter, value, headers);
@@ -375,11 +400,7 @@ export class FunctionMetadata implements NamedCapable {
     delete mergedRequest.path;
     mergedRequest.url = this.resolvePath(parameterPath);
 
-    warnInferredPathNameMismatch(
-      this,
-      args,
-      parameterPath || this.endpoint.path || '',
-    );
+    warnInferredPathNameMismatch(this, args, mergedRequest.url);
 
     return {
       request: mergedRequest,
@@ -427,9 +448,21 @@ export class FunctionMetadata implements NamedCapable {
   processQueryParam(
     param: ParameterMetadata,
     value: any,
-    query: Record<string, any>,
-  ) {
+    query: Record<string, any> | URLSearchParams,
+  ): Record<string, any> | URLSearchParams {
+    if (value === undefined || value === null) {
+      return query;
+    }
+    if (isURLSearchParams(value)) {
+      return mergeQuery(query, value)!;
+    }
+    if (isURLSearchParams(query)) {
+      const next: Record<string, any> = {};
+      this.processHttpParam(param, value, next);
+      return mergeQuery(query, next)!;
+    }
     this.processHttpParam(param, value, query);
+    return query;
   }
 
   /**
