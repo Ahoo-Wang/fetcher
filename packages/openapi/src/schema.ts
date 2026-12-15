@@ -116,7 +116,9 @@ export interface Schema extends Extensible {
   pattern?: string;
 
   // Array constraints
-  items?: Schema | Reference | boolean;
+  // Kept as `Schema | Reference` (excluding boolean schemas) for downstream
+  // compatibility with `wow-generator`.
+  items?: Schema | Reference;
   minItems?: number;
   maxItems?: number;
   uniqueItems?: boolean;
