@@ -12,6 +12,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { resolve } from 'node:path';
+import ts from 'typescript';
 import type { CrossTabMessageHandler, TypeEventBusSupplier } from '../src';
 import { BroadcastTypedEventBus, EventBus } from '../src';
 import { SerialTypedEventBus } from '../src';
@@ -110,4 +112,71 @@ describe('EventBus', () => {
     expect(bus.off('test', 'missing')).toBe(false);
     expect(supplier).not.toHaveBeenCalled();
   });
+
+  it('returns a Promise from emit', async () => {
+    const bus = new EventBus<{ test: string }>(supplier);
+    const result = bus.emit('test', 'event');
+    expect(result).toBeInstanceOf(Promise);
+    await expect(result).resolves.toBeUndefined();
+  });
+
+  it('enforces declared event keys and Promise<void> return type at compile time', () => {
+    const fileName = resolve('test/event-bus-contract.ts');
+    const source = `import type { EventBus } from '../src';
+type Equal<T, U> =
+  (<V>() => V extends T ? 1 : 2) extends <V>() => V extends U ? 1 : 2
+    ? true
+    : false;
+type Assert<T extends true> = T;
+
+type AppEvents = { 'user-login': string; 'order-update': number };
+declare const bus: EventBus<AppEvents>;
+declare const openBus: EventBus<Record<string, unknown>>;
+
+bus.on('user-login', {
+  name: 'login',
+  handle(user) {
+    const label: string = user;
+    void label;
+  },
+});
+bus.off('order-update', 'handler');
+const emitted = bus.emit('order-update', 42);
+type EmitIsPromise = Assert<Equal<typeof emitted, Promise<void>>>;
+void emitted.catch(() => {});
+
+// Record<string, unknown> remains open to any string event type.
+openBus.on('any-event', { name: 'any', handle: () => {} });
+openBus.off('any-event', 'any');
+void openBus.emit('any-event', { ok: true });
+
+// @ts-expect-error undeclared event key on on()
+bus.on('typo', { name: 'bad', handle: () => {} });
+// @ts-expect-error undeclared event key on off()
+bus.off('typo', 'bad');
+// @ts-expect-error undeclared event key on emit()
+void bus.emit('typo', 'data');
+// @ts-expect-error payload type mismatch on emit()
+void bus.emit('order-update', 'not-a-number');
+`;
+    const options: ts.CompilerOptions = {
+      strict: true,
+      noEmit: true,
+      skipLibCheck: true,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      types: [],
+    };
+    const host = ts.createCompilerHost(options);
+    const getSourceFile = host.getSourceFile.bind(host);
+    host.getSourceFile = (name, version, onError, shouldCreateNewSourceFile) =>
+      name === fileName
+        ? ts.createSourceFile(name, source, version)
+        : getSourceFile(name, version, onError, shouldCreateNewSourceFile);
+    const program = ts.createProgram([fileName], options, host);
+    const diagnostics = ts
+      .getPreEmitDiagnostics(program)
+      .map(d => ts.flattenDiagnosticMessageText(d.messageText, '\n'));
+    expect(diagnostics).toEqual([]);
+  }, 30_000);
 });

@@ -27,6 +27,7 @@ import {
 import type { StorageEventStamp } from './storageEventOrder.js';
 import {
   compareStamps,
+  nextStorageStamp,
   stampStorageEvent,
   storageEventStamp,
 } from './storageEventOrder.js';
@@ -323,6 +324,7 @@ export class KeyStorage<
     const value = this.storage.getItem(this.key);
     if (value === null || value === undefined) {
       this.cacheValue = null;
+      this.cacheStamp = nextStorageStamp();
       return this.defaultValue;
     }
     const cached = this.cacheValue;
@@ -333,7 +335,10 @@ export class KeyStorage<
       } catch {
         // Read the stored text below.
       }
-      if (cachedText === value) return cached;
+      if (cachedText === value) {
+        this.cacheStamp = nextStorageStamp();
+        return cached;
+      }
     }
     this.cacheValue = null;
     const stored = this.get();
@@ -343,12 +348,14 @@ export class KeyStorage<
       try {
         if (this.serializer.serialize(read) === cachedText) {
           this.cacheValue = cached;
+          this.cacheStamp = nextStorageStamp();
           return cached;
         }
       } catch {
         // Keep the value just read.
       }
     }
+    this.cacheStamp = nextStorageStamp();
     return stored;
   }
 

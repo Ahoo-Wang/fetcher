@@ -27,6 +27,27 @@ const toolCall: Message = {
 export const followUp: ChatRequest = {
   model: 'local-fixture',
   messages: [{ role: 'user', content: 'Look it up' }, toolCall],
+  max_completion_tokens: 256,
+  tool_choice: 'required',
+  tools: [
+    {
+      type: 'function',
+      function: {
+        name: 'lookup',
+        parameters: { type: 'object', properties: {} },
+        strict: true,
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'fallback',
+        strict: null,
+      },
+    },
+  ],
+  reasoning_effort: 'medium',
+  parallel_tool_calls: false,
 };
 export const choice: Choice = {
   index: 0,

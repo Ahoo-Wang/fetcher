@@ -77,18 +77,24 @@ export interface Responses extends Extensible {
 }
 
 /**
- * The runtime expression that keys a {@link Callback} map: an expression such
- * as `$request.body#/url`, or a string embedding one in braces, such as
- * `{$request.query.callbackUrl}` or `https://example.com?id={$request.body#/id}`.
+ * The URL or runtime expression that keys a {@link Callback} map: a runtime
+ * expression such as `$request.body#/url`, a string embedding one in braces
+ * such as `{$request.query.callbackUrl}` or
+ * `https://example.com?id={$request.body#/id}`, or a static callback URL such
+ * as `https://example.com/webhook` or `/webhooks/order-created`.
  */
-export type CallbackExpression = `$${string}` | `${string}{$${string}`;
+export type CallbackExpression =
+  | `$${string}`
+  | `${string}{$${string}`
+  | `${string}://${string}`
+  | `/${string}`;
 
 /**
  * A map of possible out-of-band callbacks related to the parent operation.
  *
- * Its keys are runtime expressions, which keeps them apart from the `x-*`
- * extensions the map may also carry: a `string` index signature would
- * require every extension value to be a {@link PathItem}.
+ * Its keys are runtime expressions or callback URLs, which keeps them apart
+ * from the `x-*` extensions the map may also carry: a `string` index signature
+ * would require every extension value to be a {@link PathItem}.
  */
 export interface Callback extends Extensible {
   [expression: CallbackExpression]: PathItem;

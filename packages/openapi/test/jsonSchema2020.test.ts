@@ -18,15 +18,27 @@ import type { OpenAPI, Reference, Schema } from '../src';
 // that it type-checks; at run time it only confirms the shape survives.
 const cursorPage: Schema = {
   $id: 'https://example.test/schemas/cursor-page',
+  $dynamicAnchor: 'page',
   $comment: 'A page of rows and the cursor of the next one.',
   type: 'object',
-  $defs: { row: { type: 'object', additionalProperties: true } },
+  $defs: {
+    row: { type: 'object', additionalProperties: true },
+    recursive: { $dynamicRef: '#page' },
+  },
   properties: {
-    rows: { type: 'array', items: { $ref: '#/$defs/row' } },
+    rows: {
+      type: 'array',
+      items: {
+        $ref: '#/$defs/row',
+        summary: 'Row entry',
+        description: 'A single row in the cursor page.',
+      },
+    },
     cursor: { type: 'string', contentEncoding: 'base64' },
     range: {
       type: 'array',
       prefixItems: [{ type: 'integer' }, { type: 'integer' }],
+      items: false,
       unevaluatedItems: false,
     },
   },

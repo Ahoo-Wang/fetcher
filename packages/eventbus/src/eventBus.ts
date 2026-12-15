@@ -51,7 +51,7 @@ export class EventBus<Events extends Record<EventType, unknown>> {
    * @param handler - The event handler to add
    * @returns true if the handler was added, false if a handler with the same name already exists
    */
-  on<Key extends EventType>(
+  on<Key extends Extract<keyof Events, EventType>>(
     type: Key,
     handler: EventHandler<Events[Key]>,
   ): boolean {
@@ -66,7 +66,10 @@ export class EventBus<Events extends Record<EventType, unknown>> {
    * @param name - The name of the event handler to remove
    * @returns true if a handler was removed, false otherwise
    */
-  off<Key extends EventType>(type: Key, name: string): boolean {
+  off<Key extends Extract<keyof Events, EventType>>(
+    type: Key,
+    name: string,
+  ): boolean {
     return this.buses.get(type)?.off(name) ?? false;
   }
 
@@ -82,10 +85,10 @@ export class EventBus<Events extends Record<EventType, unknown>> {
    * @param event - The event data
    * @returns Promise that resolves when the type's bus has handled the event
    */
-  emit<Key extends EventType>(
+  emit<Key extends Extract<keyof Events, EventType>>(
     type: Key,
     event: Events[Key],
-  ): void | Promise<void> {
+  ): Promise<void> {
     return this.bus(type).emit(event);
   }
 

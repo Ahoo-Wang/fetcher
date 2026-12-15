@@ -1,5 +1,18 @@
 import { describe, it, expectTypeOf } from 'vitest';
-import type { ChatRequest, ChatTool, ChatToolChoice, Choice, Message } from '../src';
+import type {
+  ChatRequest,
+  ChatTool,
+  ChatToolChoice,
+  ChatToolFunction,
+  Choice,
+  Message,
+} from '../src';
+
+type KnownKeys<T> = {
+  [
+    K in keyof T as string extends K ? never : number extends K ? never : K
+  ]: T[K];
+};
 
 /**
  * Type-level contract tests for the OpenAI Chat Completions request.
@@ -13,13 +26,12 @@ import type { ChatRequest, ChatTool, ChatToolChoice, Choice, Message } from '../
  * - `stop` only accepted a single string instead of string | string[]
  * - `tools` was typed as string[] instead of tool objects
  * - `model` was optional although the API requires it
- * - `tool_choice` was an object map although the API also accepts 'none' | 'auto'
+ * - `tool_choice` was an object map although the API also accepts 'none' | 'auto' | 'required'
  */
 describe('ChatRequest types', () => {
   it('should use the OpenAI `seed` parameter name', () => {
     expectTypeOf<ChatRequest['seed']>().toEqualTypeOf<number | undefined>();
-    // @ts-expect-error - the old typo `seen` must no longer exist
-    expectTypeOf<ChatRequest['seen']>().toBeUnknown();
+    expectTypeOf<KnownKeys<ChatRequest>>().not.toHaveProperty('seen');
   });
 
   it('should type logit_bias as a token-id to bias map', () => {
@@ -30,6 +42,13 @@ describe('ChatRequest types', () => {
 
   it('should require the model parameter', () => {
     expectTypeOf<ChatRequest['model']>().toEqualTypeOf<string>();
+  });
+
+  it('should support max_completion_tokens and provider extension properties', () => {
+    expectTypeOf<ChatRequest['max_completion_tokens']>().toEqualTypeOf<
+      number | undefined
+    >();
+    expectTypeOf<ChatRequest['reasoning_effort']>().toBeAny();
   });
 
   it('should accept a string or an array of strings for stop', () => {
@@ -44,14 +63,18 @@ describe('ChatRequest types', () => {
     >();
     expectTypeOf<ChatTool['type']>().toEqualTypeOf<'function'>();
     expectTypeOf<ChatTool['function']['name']>().toEqualTypeOf<string>();
+    expectTypeOf<ChatToolFunction['strict']>().toEqualTypeOf<
+      boolean | null | undefined
+    >();
   });
 
-  it('should accept none/auto literals or a function specifier for tool_choice', () => {
+  it('should accept none/auto/required literals or a function specifier for tool_choice', () => {
     expectTypeOf<ChatRequest['tool_choice']>().toEqualTypeOf<
       ChatToolChoice | undefined
     >();
     expectTypeOf<'none'>().toMatchTypeOf<ChatToolChoice>();
     expectTypeOf<'auto'>().toMatchTypeOf<ChatToolChoice>();
+    expectTypeOf<'required'>().toMatchTypeOf<ChatToolChoice>();
     expectTypeOf<{
       type: 'function';
       function: { name: string };

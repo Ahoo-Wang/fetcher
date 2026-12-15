@@ -90,7 +90,7 @@ export interface ChatClientOptions extends Omit<
  * });
  *
  * for await (const chunk of stream) {
- *   console.log(chunk.choices[0]?.delta?.content || '');
+ *   console.log(chunk.data.choices[0]?.delta?.content || '');
  * }
  * ```
  */
@@ -158,8 +158,8 @@ export class ChatClient implements ApiMetadataCapable, ExecuteLifeCycle {
    * ```
    */
   beforeExecute(exchange: FetchExchange): void {
-    const chatRequest = exchange.request.body as ChatRequest;
-    if (chatRequest.stream) {
+    const chatRequest = exchange.request.body as ChatRequest | undefined;
+    if (chatRequest?.stream) {
       exchange.resultExtractor = CompletionStreamResultExtractor;
     }
   }
@@ -226,7 +226,7 @@ export class ChatClient implements ApiMetadataCapable, ExecuteLifeCycle {
    * });
    *
    * for await (const chunk of stream) {
-   *   const content = chunk.choices[0]?.delta?.content;
+   *   const content = chunk.data.choices[0]?.delta?.content;
    *   if (content) {
    *     process.stdout.write(content); // Real-time streaming output
    *   }

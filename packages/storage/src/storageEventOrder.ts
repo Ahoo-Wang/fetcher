@@ -61,8 +61,8 @@ export function compareStamps(
   return a.source < b.source ? -1 : a.source > b.source ? 1 : 0;
 }
 
-/** Stamps a change this realm is about to emit. */
-export function stampStorageEvent(event: object): StorageEventStamp {
+/** Advances this realm's logical clock and returns the new stamp. */
+export function nextStorageStamp(): StorageEventStamp {
   const clock = state.clock;
   const time = now();
   if (time > clock.time) {
@@ -71,7 +71,12 @@ export function stampStorageEvent(event: object): StorageEventStamp {
   } else {
     clock.counter++;
   }
-  const stamp = { ...clock };
+  return { ...clock };
+}
+
+/** Stamps a change this realm is about to emit. */
+export function stampStorageEvent(event: object): StorageEventStamp {
+  const stamp = nextStorageStamp();
   state.stamps.set(event, stamp);
   return stamp;
 }

@@ -194,6 +194,72 @@ describe('remote caches behind a slow sender listener (#1994)', () => {
     expect(receiver.get()).toBe('second');
     expect(other.get()).toBe('second');
   });
+
+  it('keeps the value observed by reload() when an older broadcast arrives later', async () => {
+    const { backend, sender, receiver, received } = tabs();
+    const slow = gate();
+    sender.addListener({
+      name: 'async-work',
+      handle: event => (event.newValue === 'older' ? slow.promise : undefined),
+    });
+
+    sender.set('older');
+    backend.setItem('value', '"newer"');
+    expect(receiver.reload()).toBe('newer');
+
+    slow.release();
+    await until(() => received.includes('older'));
+    await flush();
+
+    expect(receiver.get()).toBe('newer');
+    expect(backend.getItem('value')).toBe('"newer"');
+
+    // Changes emitted after reload() are still accepted.
+    sender.set('newest');
+    await until(() => received.includes('newest'));
+    expect(receiver.get()).toBe('newest');
+  });
+
+  it('keeps removal observed by reload() when an older broadcast arrives later', async () => {
+    const { backend, sender, receiver, received } = tabs();
+    const slow = gate();
+    sender.addListener({
+      name: 'async-work',
+      handle: event => (event.newValue === 'older' ? slow.promise : undefined),
+    });
+
+    sender.set('older');
+    backend.removeItem('value');
+    expect(receiver.reload()).toBeNull();
+
+    slow.release();
+    await until(() => received.includes('older'));
+    await flush();
+
+    expect(receiver.get()).toBeNull();
+    expect(backend.getItem('value')).toBeNull();
+  });
+
+  it('keeps an unchanged cached value verified by reload() when an older broadcast arrives later', async () => {
+    const { backend, sender, receiver, received } = tabs();
+    const slow = gate();
+    sender.addListener({
+      name: 'async-work',
+      handle: event => (event.newValue === 'older' ? slow.promise : undefined),
+    });
+
+    sender.set('older');
+    backend.setItem('value', '"current"');
+    // Initial get() caches "current" without setting cacheStamp; reload() confirms it.
+    expect(receiver.get()).toBe('current');
+    expect(receiver.reload()).toBe('current');
+
+    slow.release();
+    await until(() => received.includes('older'));
+    await flush();
+
+    expect(receiver.get()).toBe('current');
+  });
 });
 
 describe('caches sharing a bus whose handlers ignore order (#2029)', () => {

@@ -54,6 +54,9 @@ export const callback: Callback = {
   '{$request.body#/callbackUrl}': {},
   '$request.body#/url': {},
   'https://example.com/hook?id={$request.body#/id}': {},
+  'https://example.com/webhook': { post: { responses: { '200': { description: 'OK' } } } },
+  'http://example.com/webhook': { $ref: '#/components/pathItems/Hook', summary: 'Static HTTP hook' },
+  '/webhooks/order-created': {},
   ...extensions,
 };
 const operation: Operation = {
@@ -75,6 +78,10 @@ export const badResponse: Responses = { '200': {} };
 export const badDefault: Responses = { default: 'OK' };
 // @ts-expect-error A callback path item is an object.
 export const badCallback: Callback = { '{$request.body#/url}': 1 };
+// @ts-expect-error A static callback URL value is still a PathItem.
+export const badStaticCallback: Callback = { 'https://example.com/webhook': 1 };
+// @ts-expect-error Plain keys are neither callback expressions/URLs nor x-* extensions.
+export const badCallbackKey: Callback = { plainKey: {} };
 // @ts-expect-error A path starts with a slash.
 export const relativePath: Paths = { widgets: {} };
 
@@ -82,11 +89,12 @@ export const relativePath: Paths = { widgets: {} };
 const item: PathItem = paths['/widgets'];
 const ok: Responses[\`2\${string}\`] = responses['200'];
 const hook: PathItem = callback['{$request.body#/callbackUrl}'];
+const staticHook: PathItem = callback['https://example.com/webhook'];
 for (const [path, pathItem] of Object.entries(document.paths)) {
   void path.length;
   void pathItem;
 }
-void [item, ok, hook];
+void [item, ok, hook, staticHook];
 `;
   expect(compile(source)).toEqual([]);
 }, 30_000);

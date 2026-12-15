@@ -34,9 +34,13 @@ export class BroadcastChannelMessenger implements CrossTabMessenger {
   /**
    * Set the message handler for incoming messages
    *
-   * @param handler - Function to handle incoming messages, or undefined to remove handler
+   * @param handler - Function to handle incoming messages, or null/undefined to remove handler
    */
-  set onmessage(handler: CrossTabMessageHandler) {
+  set onmessage(handler: CrossTabMessageHandler | null | undefined) {
+    if (!handler) {
+      this.broadcastChannel.onmessage = null;
+      return;
+    }
     this.broadcastChannel.onmessage = (event: MessageEvent) => {
       handler(event.data);
     };
