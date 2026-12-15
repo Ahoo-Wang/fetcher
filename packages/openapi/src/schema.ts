@@ -116,7 +116,7 @@ export interface Schema extends Extensible {
   pattern?: string;
 
   // Array constraints
-  items?: Schema | Reference;
+  items?: Schema | Reference | boolean;
   minItems?: number;
   maxItems?: number;
   uniqueItems?: boolean;
@@ -154,6 +154,7 @@ export interface Schema extends Extensible {
   $id?: string;
   $anchor?: string;
   $dynamicAnchor?: string;
+  $dynamicRef?: string;
   $comment?: string;
   $defs?: Record<string, Schema | Reference>;
   /** Replaces the deprecated `example` in 3.1. */

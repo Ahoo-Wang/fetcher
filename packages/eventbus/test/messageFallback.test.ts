@@ -160,3 +160,89 @@ it('rejects a failed post without a fallback after local handlers ran', async ()
   expect(handle).toHaveBeenCalledExactlyOnceWith(event);
   bus.destroy();
 });
+
+it('runs local handlers before rejecting when serializeBeforeDispatch serialization throws', async () => {
+  const failure = new Error('serialize failed');
+  const order: string[] = [];
+  const postMessage = vi.fn();
+  const fallbackSerialize = vi.fn(() => 'fallback');
+  const bus = new BroadcastTypedEventBus<string>({
+    delegate: new SerialTypedEventBus('early-serialize-error'),
+    messenger: {
+      postMessage,
+      close() {},
+      set onmessage(_: CrossTabMessageHandler) {},
+    },
+    messageTransformer: {
+      serializeBeforeDispatch: true,
+      serialize() {
+        order.push('serialize');
+        throw failure;
+      },
+      fallbackSerialize,
+      deserialize: String,
+    },
+  });
+  bus.on({
+    name: 'local',
+    handle(event) {
+      order.push(`local:${event}`);
+    },
+  });
+  await expect(bus.emit('payload')).rejects.toBe(failure);
+  expect(order).toEqual(['serialize', 'local:payload']);
+  expect(postMessage).not.toHaveBeenCalled();
+  expect(fallbackSerialize).not.toHaveBeenCalled();
+  bus.destroy();
+});
+
+it('rethrows falsy serialization errors after local handlers run with serializeBeforeDispatch', async () => {
+  const handle = vi.fn();
+  const postMessage = vi.fn();
+  const bus = new BroadcastTypedEventBus<string>({
+    delegate: new SerialTypedEventBus('early-falsy-error'),
+    messenger: {
+      postMessage,
+      close() {},
+      set onmessage(_: CrossTabMessageHandler) {},
+    },
+    messageTransformer: {
+      serializeBeforeDispatch: true,
+      serialize() {
+        throw undefined;
+      },
+      deserialize: String,
+    },
+  });
+  bus.on({ name: 'local', handle });
+  await expect(bus.emit('payload')).rejects.toBeUndefined();
+  expect(handle).toHaveBeenCalledExactlyOnceWith('payload');
+  expect(postMessage).not.toHaveBeenCalled();
+  bus.destroy();
+});
+
+it('does not rethrow a serializeBeforeDispatch error when a local handler destroys the bus', async () => {
+  const postMessage = vi.fn();
+  const bus = new BroadcastTypedEventBus<string>({
+    delegate: new SerialTypedEventBus('destroy-during-early-error'),
+    messenger: {
+      postMessage,
+      close() {},
+      set onmessage(_: CrossTabMessageHandler) {},
+    },
+    messageTransformer: {
+      serializeBeforeDispatch: true,
+      serialize() {
+        throw new Error('serialize failed');
+      },
+      deserialize: String,
+    },
+  });
+  const handle = vi.fn(() => {
+    bus.destroy();
+  });
+  bus.on({ name: 'destroyer', handle });
+  await expect(bus.emit('payload')).resolves.toBeUndefined();
+  expect(handle).toHaveBeenCalledExactlyOnceWith('payload');
+  expect(postMessage).not.toHaveBeenCalled();
+});

@@ -22,6 +22,7 @@ import {
 } from 'vitest';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
+import type { FetchExchange } from '@ahoo-wang/fetcher';
 import { EventStreamIncompleteError } from '@ahoo-wang/fetcher-eventstream';
 import { OpenAI } from '../src';
 
@@ -313,5 +314,112 @@ describe('OpenAI Test', () => {
         controller.signal,
       ),
     ).rejects.toMatchObject({ cause: reason });
+  });
+
+  it('should handle missing request body in beforeExecute safely', () => {
+    const exchange = {
+      request: { body: undefined },
+      resultExtractor: undefined,
+    } as unknown as FetchExchange;
+    expect(() => openAI.chat.beforeExecute(exchange)).not.toThrow();
+    expect(exchange.resultExtractor).toBeUndefined();
+
+    const nullExchange = {
+      request: { body: null },
+      resultExtractor: undefined,
+    } as unknown as FetchExchange;
+    expect(() => openAI.chat.beforeExecute(nullExchange)).not.toThrow();
+    expect(nullExchange.resultExtractor).toBeUndefined();
+  });
+
+  it('should reject streaming requests on HTTP error responses', async () => {
+    server.use(
+      http.post('https://api.openai.com/v1/chat/completions', () =>
+        HttpResponse.json(
+          { error: { message: 'Rate limited', type: 'rate_limit_error' } },
+          { status: 429 },
+        ),
+      ),
+    );
+
+    await expect(
+      openAI.chat.completions({
+        model: 'gpt-4o-mini',
+        messages: [{ role: 'user', content: 'Hello' }],
+        stream: true,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('should abort an in-flight streaming response mid-stream', async () => {
+    const controller = new AbortController();
+    const encoder = new TextEncoder();
+    const reason = new Error('stopped by user');
+    server.use(
+      http.post('https://api.openai.com/v1/chat/completions', ({ request }) => {
+        const stream = new ReadableStream({
+          start(streamController) {
+            streamController.enqueue(
+              encoder.encode(
+                'data: {"id":"c1","object":"chat.completion.chunk","created":1,"choices":[{"index":0,"delta":{"content":"part1"},"finish_reason":null}]}\n\n',
+              ),
+            );
+            request.signal.addEventListener('abort', () => {
+              streamController.error(request.signal.reason ?? reason);
+            });
+          },
+        });
+        return new HttpResponse(stream, {
+          headers: { 'Content-Type': 'text/event-stream' },
+        });
+      }),
+    );
+
+    const stream = await openAI.chat.completions(
+      {
+        model: 'gpt-4o-mini',
+        messages: [{ role: 'user', content: 'Long answer' }],
+        stream: true,
+      },
+      controller.signal,
+    );
+
+    const received: string[] = [];
+    await expect(
+      (async () => {
+        for await (const chunk of stream) {
+          const text = chunk.data.choices[0]?.delta?.content;
+          if (text) received.push(text);
+          controller.abort(reason);
+        }
+      })(),
+    ).rejects.toThrow();
+    expect(received).toEqual(['part1']);
+  });
+
+  it('should error when a streaming chunk contains malformed JSON', async () => {
+    server.use(
+      http.post(
+        'https://api.openai.com/v1/chat/completions',
+        () =>
+          new HttpResponse('data: {not-valid-json\n\ndata: [DONE]\n\n', {
+            headers: { 'Content-Type': 'text/event-stream' },
+          }),
+      ),
+    );
+
+    const stream = await openAI.chat.completions({
+      model: 'gpt-4o-mini',
+      messages: [{ role: 'user', content: 'Hello' }],
+      stream: true,
+    });
+
+    await expect(
+      (async () => {
+        for await (const chunk of stream) {
+          void chunk;
+        }
+      })(),
+    ).rejects.toThrow();
   });
 });

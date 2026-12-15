@@ -19,9 +19,15 @@
  * Reference object to allow referencing components in the document
  *
  * @property $ref - JSON Pointer to the target component
+ * @property summary - A short summary which by default SHOULD override that of the referenced component (3.1)
+ * @property description - A description which by default SHOULD override that of the referenced component (3.1)
  */
 export interface Reference {
   $ref: string;
+  /** Short summary overriding the referenced component (3.1). */
+  summary?: string;
+  /** Description overriding the referenced component (3.1). */
+  description?: string;
 }
 
 /**

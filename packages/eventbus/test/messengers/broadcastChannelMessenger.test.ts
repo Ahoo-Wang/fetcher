@@ -117,4 +117,26 @@ describe('BroadcastChannelMessenger', () => {
     expect(handler1).not.toHaveBeenCalled();
     expect(handler2).toHaveBeenCalledWith('test');
   });
+
+  it('should clear BroadcastChannel.onmessage when assigned undefined or null', () => {
+    const messenger = new BroadcastChannelMessenger('test-channel');
+    const handler = vi.fn();
+
+    messenger.onmessage = handler;
+    expect(typeof lastInstance.onmessage).toBe('function');
+
+    messenger.onmessage = undefined;
+    expect(lastInstance.onmessage).toBeNull();
+
+    messenger.onmessage = handler;
+    expect(typeof lastInstance.onmessage).toBe('function');
+
+    messenger.onmessage = null;
+    expect(lastInstance.onmessage).toBeNull();
+
+    // Can re-register a handler after clearing.
+    messenger.onmessage = handler;
+    lastInstance.onmessage({ data: 'after-clear' });
+    expect(handler).toHaveBeenCalledExactlyOnceWith('after-clear');
+  });
 });

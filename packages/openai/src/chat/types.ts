@@ -24,6 +24,11 @@ export interface ChatRequest {
    */
   logit_bias?: Record<string, number> | null;
   /**
+   * An upper bound for the number of tokens that can be generated for a
+   * completion, including visible output tokens and reasoning tokens.
+   */
+  max_completion_tokens?: number;
+  /**
    * 默认为 inf
    * 在聊天补全中生成的最大标记数。
    *
@@ -99,6 +104,8 @@ export interface ChatRequest {
    * 监控和检测滥用行为。[了解更多](https://platform.openai.com/docs/guides/safety-best-practices/end-user-ids)。
    */
   user?: string;
+
+  [property: string]: any;
 }
 
 export interface ChatToolFunction {
@@ -116,6 +123,10 @@ export interface ChatToolFunction {
    * The parameters the function accepts, described as a JSON Schema object.
    */
   parameters?: Record<string, unknown>;
+  /**
+   * Whether to enable strict schema adherence when generating the function call.
+   */
+  strict?: boolean | null;
 }
 
 export interface ChatTool {
@@ -130,11 +141,15 @@ export interface ChatTool {
  * Controls which (if any) function is called by the model.
  * `none` means the model will not call a function and instead generates a message.
  * `auto` means the model can pick between generating a message or calling a function.
+ * `required` means the model must call one or more tools.
  * Specifying `{ type: 'function', function: { name: 'my_function' } }` forces the
  * model to call that function.
  */
 export type ChatToolChoice =
-  'none' | 'auto' | { type: 'function'; function: { name: string } };
+  | 'none'
+  | 'auto'
+  | 'required'
+  | { type: 'function'; function: { name: string } };
 
 export interface Message {
   /**

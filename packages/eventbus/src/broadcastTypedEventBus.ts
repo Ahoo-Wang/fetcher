@@ -203,12 +203,22 @@ export class BroadcastTypedEventBus<EVENT> implements TypedEventBus<EVENT> {
   async emit(event: EVENT): Promise<void> {
     const transformer = this.messageTransformer;
     const beforeDispatch = transformer?.serializeBeforeDispatch === true;
-    const preparedMessage =
-      transformer && beforeDispatch && !closedBuses.has(this)
-        ? transformer.serialize(event)
-        : undefined;
+    let preparedMessage: unknown;
+    let hasSerializationError = false;
+    let serializationError: unknown;
+    if (transformer && beforeDispatch && !closedBuses.has(this)) {
+      try {
+        preparedMessage = transformer.serialize(event);
+      } catch (error) {
+        hasSerializationError = true;
+        serializationError = error;
+      }
+    }
     await this.delegate.emit(event);
     if (closedBuses.has(this)) return;
+    if (hasSerializationError) {
+      throw serializationError;
+    }
     const message = beforeDispatch
       ? preparedMessage
       : transformer

@@ -42,6 +42,7 @@ export interface CrossTabMessenger {
    *
    * @param handler - Function to handle incoming messages
    */
+  get onmessage(): CrossTabMessageHandler | null | undefined;
   set onmessage(handler: CrossTabMessageHandler);
 
   /**
