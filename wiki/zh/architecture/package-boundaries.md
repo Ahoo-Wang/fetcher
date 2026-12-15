@@ -9,12 +9,11 @@ description: 区分安装依赖声明与运行时请求路径，并了解哪些�
 
 ## 声明的内部 peer
 
-下图每条箭头表示**起点包声明终点包为内部 peer 依赖**。这是安装图，不是请求调用图。名称省略 `@ahoo-wang/fetcher-*` 前缀；`fetcher` 表示 `@ahoo-wang/fetcher`。OpenAPI 只提供类型，没有内部 peer。
+下图每条箭头表示**起点包声明终点包为内部 peer 依赖**。这是安装图，不是请求调用图。名称省略 `@ahoo-wang/fetcher-*` 前缀；`fetcher` 表示 `@ahoo-wang/fetcher`。EventBus 与 OpenAPI 没有内部 peer（OpenAPI 只提供类型）。
 
 ```mermaid
 flowchart LR
   decorator --> fetcher
-  eventbus --> fetcher
   eventstream --> fetcher
   storage --> eventbus
   openai --> fetcher & eventstream & decorator
@@ -23,15 +22,15 @@ flowchart LR
   classDef default fill:#2d333b,stroke:#6d5dfc,color:#e6edf3
 ```
 
-| 层                     | 责任与成本                                                                                          | 清单依据                                                                                                                                                                                                                                             |
-| ---------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| fetcher                | HTTP 默认配置、拦截、结果提取；无内部依赖                                                           | [packages/fetcher/package.json:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/package.json#L31)                                                                                                                                 |
-| decorator              | 声明式服务；需要 metadata 配置及运行依赖 `reflect-metadata`                                         | [packages/decorator/package.json:54](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/package.json#L54)                                                                                                                             |
-| eventbus / eventstream | 事件分发 / SSE 处理；各自以核心包为 peer                                                            | [packages/eventbus/package.json:52](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/package.json#L52), [packages/eventstream/package.json:53](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/package.json#L53) |
-| storage                | 存储事件；需要额外管理状态生命周期                                                                  | [packages/storage/package.json:56](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/package.json#L56)                                                                                                                                 |
-| openai                 | 基于核心、装饰器与流的服务专用运行客户端                                                            | [packages/openai/package.json:59](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/package.json#L59)                                                                                                                                   |
-| react                  | 请求与集成 Hook；React/ReactDOM peer，直接依赖 `dequal` 与 `immer`；提供 `/core`、`/fetcher` 子路径 | [packages/react/package.json:74](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/package.json#L74)                                                                                                                                     |
-| openapi                | OpenAPI 3 类型词汇；既不发送请求，也不验证输入                                                      | [packages/openapi/src/index.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/index.ts#L19)                                                                                                                                 |
+| 层                     | 责任与成本                                                                                              | 清单依据                                                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| fetcher                | HTTP 默认配置、拦截、结果提取；无内部依赖                                                               | [packages/fetcher/package.json:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/package.json#L31)                                                                                                                                 |
+| decorator              | 声明式服务；需要 metadata 配置及运行依赖 `reflect-metadata`                                             | [packages/decorator/package.json:60](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/package.json#L60)                                                                                                                             |
+| eventbus / eventstream | 事件分发（无内部 peer）/ SSE 处理（以核心包为 peer）                                                    | [packages/eventbus/package.json:26](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/package.json#L26), [packages/eventstream/package.json:59](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/package.json#L59) |
+| storage                | 存储事件；需要额外管理状态生命周期                                                                      | [packages/storage/package.json:62](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/package.json#L62)                                                                                                                                 |
+| openai                 | 基于核心、装饰器与流的服务专用运行客户端                                                                | [packages/openai/package.json:65](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/package.json#L65)                                                                                                                                   |
+| react                  | 请求与集成 Hook；React peer（`^19.0.0`），直接依赖 `dequal` 与 `immer`；提供 `/core`、`/fetcher` 子路径 | [packages/react/package.json:74](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/package.json#L74)                                                                                                                                     |
+| openapi                | OpenAPI 3 类型词汇；既不发送请求，也不验证输入                                                          | [packages/openapi/src/index.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/index.ts#L19)                                                                                                                                 |
 
 ## 安装不等于执行
 

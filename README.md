@@ -16,7 +16,7 @@
 
 Fetcher is a TypeScript HTTP-client ecosystem built around the platform
 `fetch` API. Start with typed requests, interceptors, timeouts, and streaming;
-add React, OpenAPI types, authentication, or storage packages only when the
+add React, OpenAPI types, or storage packages only when the
 application needs them.
 
 ## Install
@@ -25,7 +25,7 @@ application needs them.
 pnpm add @ahoo-wang/fetcher
 ```
 
-Node.js 18.20.8 or newer is required.
+Node.js 18.20.8 or newer is required (developing in this repository requires Node.js `>=22.12.0`).
 
 ## Your first request
 
@@ -116,7 +116,7 @@ Fetcher 8 ships no CoSec package: with fetcher 8, use `@ahoo-wang/cosec-fetcher`
 ```bash
 pnpm install --frozen-lockfile
 pnpm build
-VITEST_MAX_WORKERS=4 pnpm test:unit
+pnpm test:unit
 pnpm lint
 ```
 

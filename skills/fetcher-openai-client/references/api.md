@@ -39,6 +39,7 @@ import {
   CompletionStreamResultExtractor,
   DoneDetector,
   type OpenAIOptions,
+  type ChatClientOptions,
   type ChatRequest,
   type ChatResponse,
   type ChatTool,
@@ -78,9 +79,9 @@ export class OpenAI {
 ```
 
 - Requests go to `${baseURL}/chat/completions`, so include the version segment (e.g. `https://api.openai.com/v1`).
-- The other `FetcherOptions` fields pass through to the Fetcher: `headers` (default headers on every request), `timeout` (ms), `fetch` (a custom `FetchImplementation`), `validateStatus`, `urlTemplateStyle`, `interceptors`.
+- The other `FetcherOptions` fields pass through to the Fetcher: `headers` (default headers on every request), `timeout` (ms), `fetch` (a custom `FetchImplementation`), `validateStatus`, `problemDetails`, `urlTemplateStyle`, `interceptors`.
 - `apiKey` is sent as `Authorization: Bearer <apiKey>` and replaces any `Authorization` (any case) in `headers`.
-- `interceptors` replaces the whole `InterceptorManager`; the Fetcher then ignores `validateStatus` and `fetch` (they configure the default manager). To add one interceptor, use `openai.fetcher.interceptors.request.use(...)` instead.
+- `interceptors` replaces the whole `InterceptorManager`; the Fetcher then ignores `validateStatus`, `fetch`, and `problemDetails` (they configure the default manager). To add one interceptor, use `openai.fetcher.interceptors.request.use(...)` instead.
 - Options are not validated; a wrong key or URL surfaces on the first request.
 
 **`fetcher` is `readonly`** -- do NOT reassign it. Use interceptors on the existing instance instead.
@@ -90,9 +91,17 @@ export class OpenAI {
 Decorated with `@api('chat')`, implements `ApiMetadataCapable` and `ExecuteLifeCycle`:
 
 ```typescript
+export interface ChatClientOptions extends Omit<
+  ApiMetadata,
+  'resultExtractor' | 'returnType'
+> {
+  resultExtractor?: never;
+  returnType?: never;
+}
+
 @api('chat')
 export class ChatClient implements ApiMetadataCapable, ExecuteLifeCycle {
-  constructor(public readonly apiMetadata?: ApiMetadata) {}
+  constructor(public readonly apiMetadata?: ChatClientOptions) {}
 
   beforeExecute(exchange: FetchExchange): void {
     const chatRequest = exchange.request.body as ChatRequest;
@@ -124,7 +133,7 @@ export class ChatClient implements ApiMetadataCapable, ExecuteLifeCycle {
 Key behaviors:
 
 - `beforeExecute` swaps in `CompletionStreamResultExtractor` when the request body's `stream` is truthy at runtime; otherwise the decorator default `JsonResultExtractor` returns the parsed `ChatResponse`
-- The constructor takes optional `ApiMetadata`, so `new ChatClient({ fetcher })` accepts a `Fetcher` instance or a registered fetcher name; omitting it uses the default registered fetcher
+- The constructor takes optional `ChatClientOptions` (`ApiMetadata` without `resultExtractor` or `returnType`, since `ChatClient` controls its return shape), so `new ChatClient({ fetcher })` accepts a `Fetcher` instance or a registered fetcher name; omitting it uses the default registered fetcher
 - Conditional return type: literal `stream: true` yields `JsonServerSentEventStream<ChatResponse>`; literal `false`, `undefined`, or an omitted flag yields `ChatResponse`. A broad `boolean` flag, `ChatRequest`, or a union of streaming and non-streaming requests yields their union; narrow with `result instanceof ReadableStream` before consuming it.
 - The optional `signal` cancels the request and, for a stream, the connection when it aborts
 - Stream terminates when `DoneDetector` detects `event.data === '[DONE]'`; that event is not yielded. A stream that ends before `[DONE]` errors during iteration with `EventStreamIncompleteError` (from `@ahoo-wang/fetcher-eventstream`)
@@ -200,7 +209,7 @@ type ChatToolChoice =
   'none' | 'auto' | { type: 'function'; function: { name: string } };
 
 interface Message {
-  content?: string;
+  content?: string | null;
   role?: string;
   [property: string]: any; // extensible: add name, tool_call_id, etc.
 }
@@ -210,12 +219,12 @@ interface ChatResponse {
   created: number;
   id: string;
   object: string;
-  usage?: Usage; // absent on streamed chunks unless stream_options.include_usage (last chunk)
+  usage?: Usage | null; // absent or null on streamed chunks unless stream_options.include_usage (last chunk)
   [property: string]: any;
 }
 
 interface Choice {
-  finish_reason?: string;
+  finish_reason?: string | null;
   index?: number;
   message?: Message;
   delta?: Message; // streaming chunks only: partial message deltas

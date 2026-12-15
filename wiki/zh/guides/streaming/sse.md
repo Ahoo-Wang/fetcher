@@ -9,7 +9,7 @@ SSE 响应在事件到达期间保持打开。HTTP 获取、帧解析、JSON 转
 
 ## 前提与端点
 
-在已有的浏览器 TypeScript 应用中安装 `@ahoo-wang/fetcher-eventstream@^5.0.0` 及其 peer `@ahoo-wang/fetcher@^5.0.0`。应用打包器需要能够从 HTML 加载 `src/main.ts`；运行环境需要 Fetch、Response body 和 ReadableStream。以下提供完整消费函数与浏览器入口。导入模块不会启动长流，入口显式调用函数后继续执行。
+在已有的浏览器 TypeScript 应用中安装 `@ahoo-wang/fetcher-eventstream@^8.0.0` 及其 peer `@ahoo-wang/fetcher@^8.0.0`。应用打包器需要能够从 HTML 加载 `src/main.ts`；运行环境需要 Fetch、Response body 和 ReadableStream。以下提供完整消费函数与浏览器入口。导入模块不会启动长流，入口显式调用函数后继续执行。
 
 应用必须提供 `GET /events`，返回 HTTP 200、`Content-Type: text/event-stream`，随后输出这些完整帧（包括空行）：
 

@@ -5,7 +5,7 @@ description: '元数据与执行生命周期 — @ahoo-wang/fetcher-decorator 5.
 
 # 元数据与执行生命周期
 
-每次装饰方法调用解析新的 exchange，同时复用实例级、方法级执行器。钩子运行在服务实例上；并发调用可能重叠时，不要把请求专属可变状态存在该实例上。
+每次调用装饰方法都会新建 `RequestExecutor` 并解析新的 exchange（不做执行器缓存）。钩子运行在服务实例上；并发调用可能重叠时，不要把请求专属可变状态存在该实例上。
 
 逐次添加 exchange 属性或选择提取器时使用 `beforeExecute`；检查已通过校验的响应而不消费响应体时使用 `afterExecute`。两者都可省略，没有默认动作。只有构建运行时扩展才直接调用 `RequestExecutor` 或操作 `FunctionMetadata`，普通服务无需使用它们。
 
@@ -32,7 +32,7 @@ description: '元数据与执行生命周期 — @ahoo-wang/fetcher-decorator 5.
 | 成员                          | 返回值 / 优先级                                                                                                  |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `fetcher`                     | 从端点、API、全局注册表解析所需 Fetcher，缺失注册时抛错。                                                        |
-| `resolvePath(parameterPath?)` | 按真值回退选择端点/API basePath 与参数/端点 path，再拼接；绝对端点地址覆盖基础路径。                             |
+| `resolvePath(parameterPath?)` | 按空值合并（`??`）回退选择端点/API basePath 与参数/端点 path，再拼接；绝对端点地址覆盖基础路径。                 |
 | `resolveTimeout()`            | 端点已定义值，再 API；客户端回退随后应用。                                                                       |
 | `resolveResultExtractor()`    | 端点、API、默认 JSON。                                                                                           |
 | `resolveAttributes()`         | 新 Map，API 条目后写入端点条目。                                                                                 |
@@ -98,7 +98,7 @@ console.assert((await new Health().check()).ok);
 | <a id="endpointreturntype"></a>`EndpointReturnType`                             | [endpointReturnTypeCapable.ts:14](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointReturnTypeCapable.ts#L14) |
 | <a id="endpointreturntypecapable"></a>`EndpointReturnTypeCapable`               | [endpointReturnTypeCapable.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointReturnTypeCapable.ts#L19) |
 | <a id="executelifecycle"></a>`ExecuteLifeCycle`                                 | [executeLifeCycle.ts:23](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/executeLifeCycle.ts#L23)                   |
-| <a id="functionmetadata"></a>`FunctionMetadata`                                 | [functionMetadata.ts:118](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/functionMetadata.ts#L118)                 |
+| <a id="functionmetadata"></a>`FunctionMetadata`                                 | [functionMetadata.ts:139](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/functionMetadata.ts#L139)                 |
 | <a id="decorator_target_attribute_key"></a>`DECORATOR_TARGET_ATTRIBUTE_KEY`     | [requestExecutor.ts:17](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/requestExecutor.ts#L17)                     |
 | <a id="decorator_metadata_attribute_key"></a>`DECORATOR_METADATA_ATTRIBUTE_KEY` | [requestExecutor.ts:18](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/requestExecutor.ts#L18)                     |
 | <a id="requestexecutor"></a>`RequestExecutor`                                   | [requestExecutor.ts:61](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/requestExecutor.ts#L61)                     |

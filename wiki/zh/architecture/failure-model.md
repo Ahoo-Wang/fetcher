@@ -7,15 +7,15 @@ description: 在失败实际发生的边界处理传输、HTTP、提取、Hook �
 
 在操作完成的边界处理失败。收到 HTTP 响应、解码 JSON 和消费事件流是不同操作；前一阶段成功不保证下一阶段成功。
 
-| 失败               | 出现位置                                                                                  | 应用决策                                          |
-| ------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| 网络拒绝           | 请求拦截管线，通常包装为 `ExchangeError`                                                  | 检查底层原因，决定重放是否安全                    |
-| 非 2xx HTTP 状态   | 默认状态验证以 `HttpStatusValidationError` 本身拒绝，它是携带 exchange 的 `ExchangeError` | 处理服务错误响应和状态；HTTP 2xx 仍需业务结果检查 |
-| JSON 或自定义提取  | exchange 管线之后，直接拒绝给 `request()` 调用方                                          | 在消费结果处捕获，并验证使用的字段                |
-| 错误拦截器自身抛错 | 从错误处理直接传播                                                                        | 不假设所有拒绝都是 `ExchangeError`                |
-| SSE 读取/转换失败  | 异步迭代流期间                                                                            | 处理部分输出并释放 reader                         |
+| 失败               | 出现位置                                                                                  | 应用决策                                           |
+| ------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| 网络拒绝           | 请求拦截管线，通常包装为 `ExchangeError`                                                  | 检查底层原因，决定重放是否安全                     |
+| 非 2xx HTTP 状态   | 默认状态验证以 `HttpStatusValidationError` 本身拒绝，它是携带 exchange 的 `ExchangeError` | 处理服务错误响应和状态；HTTP 2xx 仍需业务结果检查  |
+| JSON 或自定义提取  | exchange 管线之后，直接拒绝给 `request()` 调用方                                          | 在消费结果处捕获，并验证使用的字段                 |
+| 错误拦截器自身抛错 | 中止错误阶段；替换 `exchange.error` 并仍以 `ExchangeError` 拒绝（抛出值在 `cause`）       | 捕获错误拦截器或回调抛出的异常时检查 `error.cause` |
+| SSE 读取/转换失败  | 异步迭代流期间                                                                            | 处理部分输出并释放 reader                          |
 
-默认状态验证见 [packages/fetcher/src/validateStatusInterceptor.ts:169](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L169)；包装、原样抛出与恢复见 [packages/fetcher/src/interceptorManager.ts:204](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L204)；提取见 [packages/fetcher/src/fetcher.ts:246](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L246) 和 [packages/fetcher/src/resultExtractor.ts:69](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L69)。状态失败直接满足 `instanceof HttpStatusValidationError`。超时或网络失败会被包装，仅在外层检查 `instanceof FetchTimeoutError` 会遗漏；应检查 `ExchangeError` 的 cause，见[失败指南](../guides/http/failures.md)和[错误参考](../reference/fetcher/errors-and-cancellation.md)。
+默认状态验证见 [packages/fetcher/src/validateStatusInterceptor.ts:209](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L209)；包装、原样抛出与恢复见 [packages/fetcher/src/interceptorManager.ts:220](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L220)；提取见 [packages/fetcher/src/fetcher.ts:258](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L258) 和 [packages/fetcher/src/resultExtractor.ts:71](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L71)。状态失败直接满足 `instanceof HttpStatusValidationError`。超时或网络失败会被包装，仅在外层检查 `instanceof FetchTimeoutError` 会遗漏；应检查 `ExchangeError` 的 cause，见[失败指南](../guides/http/failures.md)和[错误参考](../reference/fetcher/errors-and-cancellation.md)。
 
 ## 超时与取消是不同控制
 
@@ -25,7 +25,7 @@ description: 在失败实际发生的边界处理传输、HTTP、提取、Hook �
 | 两者都未提供，开启超时                       | 库用自己的 timer 取消 Fetch                                   | 库清理 timer；不写入请求对象                                |
 | 关闭超时                                     | 原生 Fetch，若提供 `signal` 或 `abortController` 则由它们取消 | 调用方                                                      |
 
-组合实现见 [packages/fetcher/src/timeout.ts:184](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L184)。timer 在 Fetch 竞争结束时清除，不等待后续 `response.json()` 或整个 SSE 流完成。超时以 `FetchTimeoutError` 拒绝；调用方取消以调用方的 abort reason 拒绝。需要完整操作截止时间时，应自行管理 signal 和完整消费生命周期。步骤见[取消指南](../guides/http/cancellation.md)。
+组合实现见 [packages/fetcher/src/timeout.ts:205](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L205)。timer 在 Fetch 竞争结束时清除，不等待后续 `response.json()` 或整个 SSE 流完成。超时以 `FetchTimeoutError` 拒绝；调用方取消以调用方的 abort reason 拒绝。需要完整操作截止时间时，应自行管理 signal 和完整消费生命周期。步骤见[取消指南](../guides/http/cancellation.md)。
 
 取消不会回滚服务端已接收的写操作。超时或丢失响应后重试前，应依据端点的幂等与结果核对契约。
 
@@ -37,4 +37,4 @@ description: 在失败实际发生的边界处理传输、HTTP、提取、Hook �
 
 SSE JSON 转换调用 `JSON.parse`，未处理的转换错误成为流错误，读取失败在迭代时传播。提前 return 或 `break` 会取消 reader 并释放锁；正常结束也释放锁。初始 exchange 成功不代表剩余流成功；没有自动重连、去重或 exactly-once 投递保证。见 [packages/eventstream/src/jsonServerSentEventTransformStream.ts:80](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/jsonServerSentEventTransformStream.ts#L80)、[packages/eventstream/src/safeTransformer.ts:58](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/safeTransformer.ts#L58)、[packages/eventstream/src/readableStreamAsyncIterable.ts:102](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/readableStreamAsyncIterable.ts#L102) 和 [SSE 消费参考](../reference/eventstream/consumption-and-cancellation.md)。
 
-核心默认管线不提供通用重试策略。刷新凭据并重放请求的拦截器自行负责该协议，这不是任意错误重试。请求体可重放性、写幂等与服务端结果仍由应用负责。CoSec 认证已迁到 CoSec 仓库：改用 `@ahoo-wang/cosec-fetcher`（原 `@ahoo-wang/fetcher-cosec`）与 `@ahoo-wang/cosec-react`（原 `@ahoo-wang/fetcher-react` 中的安全 Hook），CoSec 8.0 GA 之前在 npm 的 `beta` 标签上。见 [cosec.ahoo.me](https://cosec.ahoo.me/integration/clients)。
+核心默认管线不提供通用重试策略。刷新凭据并重放请求的拦截器自行负责该协议，这不是任意错误重试。请求体可重放性、写幂等与服务端结果仍由应用负责。CoSec 认证已迁到 CoSec 仓库：改用 `@ahoo-wang/cosec-fetcher`（原 `@ahoo-wang/fetcher-cosec`）与 `@ahoo-wang/cosec-react`（原 `@ahoo-wang/fetcher-react` 中的安全 Hook）。见 [CoSec 迁移指南](../guides/integrations/cosec.md)与 [cosec.ahoo.me](https://cosec.ahoo.me/integration/clients)。

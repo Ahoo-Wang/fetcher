@@ -15,7 +15,7 @@
 [npm](https://www.npmjs.com/package/@ahoo-wang/fetcher)
 
 Fetcher 是围绕平台 `fetch` 构建的 TypeScript HTTP 客户端生态。先使用类型化请求、
-拦截器、超时和流式响应；只有应用需要时，再添加 React、OpenAPI 类型、认证或存储包。
+拦截器、超时和流式响应；只有应用需要时，再添加 React、OpenAPI 类型或存储包。
 
 ## 安装
 
@@ -23,7 +23,7 @@ Fetcher 是围绕平台 `fetch` 构建的 TypeScript HTTP 客户端生态。先�
 pnpm add @ahoo-wang/fetcher
 ```
 
-需要 Node.js 18.20.8 或更高版本。
+需要 Node.js 18.20.8 或更高版本（本仓库开发需要 Node.js `>=22.12.0`）。
 
 ## 第一个请求
 

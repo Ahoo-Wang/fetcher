@@ -7,7 +7,7 @@ description: '客户端与聊天补全 — Fetcher 8.0.0'
 
 本包实现 Chat Completions，没有 Responses、embeddings、images、files、audio 或 realtime 客户端。以下契约描述 SDK 当前实现，不保证供应商当前模型可用性或限制。
 
-`OpenAI` 始终创建自己的 Fetcher 和 Authorization 头。复用已有认证代理时，应构造 `ChatClient({ fetcher })`，这样也会保留该 Fetcher 的请求头、超时和拦截器。`ChatClientOptions`（去掉 `resultExtractor` 与 `returnType` 的 ApiMetadata；这两项会让 `completions` 返回声明的 ChatResponse 或流以外的值，需要原始 Response 或 FetchExchange 时直接调用 Fetcher）应通过构造器传入：装饰器执行器按方法缓存元数据，只在 `apiMetadata` 对象被替换时重建，原地修改不会生效。
+`OpenAI` 始终创建自己的 Fetcher 和 Authorization 头。复用已有认证代理时，应构造 `ChatClient({ fetcher })`，这样也会保留该 Fetcher 的请求头、超时和拦截器。`ChatClientOptions`（去掉 `resultExtractor` 与 `returnType` 的 ApiMetadata；这两项会让 `completions` 返回声明的 ChatResponse 或流以外的值，需要原始 Response 或 FetchExchange 时直接调用 Fetcher）通过构造器传入，并以 `readonly` 属性保存在客户端上，每次调用都会重新读取。
 
 ## 客户端契约
 
@@ -61,7 +61,7 @@ export async function answer(options: OpenAIOptions, model: string) {
 
 <span id="openai"></span>
 
-**`OpenAI`** — [packages/openai/src/openai.ts:63](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/openai.ts#L63)
+**`OpenAI`** — [packages/openai/src/openai.ts:64](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/openai.ts#L64)
 
 <span id="chatclient"></span>
 

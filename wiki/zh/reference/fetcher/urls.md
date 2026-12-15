@@ -9,11 +9,11 @@ description: 'URL 构建与模板 — @ahoo-wang/fetcher 5.0.0'
 
 ## 构建器 {#builder}
 
-`new UrlBuilder(baseURL: string, urlTemplateStyle?)` 提供可修改的 `baseURL` 和 `urlTemplateResolver`。`build(url: string, params?: UrlParams): string` 解析路径与查询；`applyParams(url: string, params?: UrlParams): string` 对已拼接基础地址的 URL 做同样处理，不再次添加前缀；`resolveRequestUrl(request: FetchRequest)` 委托给 `build`。`UrlBuilderCapable` 要求 `urlBuilder` 字段。`UrlParams.path`、`.query` 均为可选 `Record<string, any>`。
+`new UrlBuilder(baseURL?: string, urlTemplateStyle?)`（`baseURL` 默认为 `''`）提供可修改的 `baseURL` 和 `urlTemplateResolver`。`build(url: string, params?: UrlParams): string` 解析路径与查询；`applyParams(url: string, params?: UrlParams): string` 对已拼接基础地址的 URL 做同样处理，不再次添加前缀；`resolveRequestUrl(request: FetchRequest)` 委托给 `build`。`UrlBuilderCapable` 要求 `urlBuilder` 字段。`UrlParams.path` 为可选 `Record<string, any>`，`UrlParams.query` 为可选 `Record<string, any> | URLSearchParams`。
 
 `combineURLs(baseURL, relativeURL)` 去掉拼接处前后多余斜杠。相对 URL 为空时原样返回基础地址；第二个 URL 是绝对地址或协议相对地址时覆盖基础地址。`isAbsoluteURL` 识别可选 scheme 后跟 `//` 的形式，并不识别所有 URI scheme，例如不会把 `data:` 当作绝对地址。
 
-查询值由 `toSearchParams(query)` 序列化：`undefined`/`null` 值被省略，数组按每项生成一个参数（`ids=1&ids=2`，跳过 null/undefined 项），`Date` 转为 ISO 8601 文本，其余值转为 `String(value)`（对象为其字符串表示）。作为 `query` 传入的 `URLSearchParams` 原样使用，保留重复键；`Fetcher` 复制时仍为 `URLSearchParams`，`mergeRequest` 用 `mergeQuery` 合并，后一层中的参数名替换前一层该名称的全部值。另一 realm（同源 iframe、Node `vm` 上下文）创建的 `Date` 或 `URLSearchParams` 与本 realm 创建的同等处理。`formatUrlParam(value)` 是共用的值转文本规则（`Date` → `toISOString()`，其余 `String(value)`）。已有查询保留，新参数追加在 fragment 前；根据已有 `?`、结尾 `?`/`&` 选择分隔符。
+查询值由 `toSearchParams(query)` 序列化：`undefined`/`null` 值被省略，数组按每项生成一个参数（`ids=1&ids=2`，跳过 null/undefined 项），`Date` 转为 ISO 8601 文本，其余值转为 `String(value)`（对象为其字符串表示）。作为 `query` 传入的 `URLSearchParams` 原样使用，保留重复键；`Fetcher` 通过 `copyQuery` 复制它（保持为 `URLSearchParams` 而非展开为空对象），`mergeRequest` 用 `mergeQuery` 合并，后一层中的参数名替换前一层该名称的全部值。另一 realm（同源 iframe、Node `vm` 上下文）创建的 `Date` 或 `URLSearchParams` 与本 realm 创建的同等处理。`formatUrlParam(value)` 是共用的值转文本规则（`Date` → `toISOString()`，其余 `String(value)`）。已有查询保留，新参数追加在 fragment 前；根据已有 `?`、结尾 `?`/`&` 选择分隔符。
 
 ## 模板解析器 {#templates}
 
@@ -55,19 +55,21 @@ console.assert(
 | 符号                                                                         | 实现                                                                                                                          |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | <a id="urlparams"></a>`UrlParams`                                            | [urlBuilder.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L29)                     |
-| <a id="urlbuilder"></a>`UrlBuilder`                                          | [urlBuilder.ts:145](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L145)                   |
+| <a id="urlbuilder"></a>`UrlBuilder`                                          | [urlBuilder.ts:148](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L148)                   |
 | <a id="tosearchparams"></a>`toSearchParams`                                  | [urlBuilder.ts:80](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L80)                     |
-| <a id="urlbuildercapable"></a>`UrlBuilderCapable`                            | [urlBuilder.ts:251](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L251)                   |
+| <a id="copyquery"></a>`copyQuery`                                            | [urlBuilder.ts:95](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L95)                     |
+| <a id="mergequery"></a>`mergeQuery`                                          | [urlBuilder.ts:108](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L108)                   |
+| <a id="urlbuildercapable"></a>`UrlBuilderCapable`                            | [urlBuilder.ts:254](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L254)                   |
 | <a id="urltemplatestyle"></a>`UrlTemplateStyle`                              | [urlTemplateResolver.ts:22](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L22)   |
 | <a id="geturltemplateresolver"></a>`getUrlTemplateResolver`                  | [urlTemplateResolver.ts:65](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L65)   |
 | <a id="urltemplateresolver"></a>`UrlTemplateResolver`                        | [urlTemplateResolver.ts:94](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L94)   |
 | <a id="formaturlparam"></a>`formatUrlParam`                                  | [urlTemplateResolver.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L151) |
-| <a id="urltemplateregexresolve"></a>`urlTemplateRegexResolve`                | [urlTemplateResolver.ts:186](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L186) |
-| <a id="urltemplateregexextract"></a>`urlTemplateRegexExtract`                | [urlTemplateResolver.ts:207](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L207) |
-| <a id="uritemplateresolver"></a>`UriTemplateResolver`                        | [urlTemplateResolver.ts:235](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L235) |
-| <a id="uritemplateresolver-instance"></a>`uriTemplateResolver`               | [urlTemplateResolver.ts:327](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L327) |
-| <a id="expressurltemplateresolver"></a>`ExpressUrlTemplateResolver`          | [urlTemplateResolver.ts:346](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L346) |
-| <a id="expressurltemplateresolver-instance"></a>`expressUrlTemplateResolver` | [urlTemplateResolver.ts:429](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L429) |
+| <a id="urltemplateregexresolve"></a>`urlTemplateRegexResolve`                | [urlTemplateResolver.ts:208](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L208) |
+| <a id="urltemplateregexextract"></a>`urlTemplateRegexExtract`                | [urlTemplateResolver.ts:231](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L231) |
+| <a id="uritemplateresolver"></a>`UriTemplateResolver`                        | [urlTemplateResolver.ts:260](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L260) |
+| <a id="uritemplateresolver-instance"></a>`uriTemplateResolver`               | [urlTemplateResolver.ts:352](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L352) |
+| <a id="expressurltemplateresolver"></a>`ExpressUrlTemplateResolver`          | [urlTemplateResolver.ts:371](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L371) |
+| <a id="expressurltemplateresolver-instance"></a>`expressUrlTemplateResolver` | [urlTemplateResolver.ts:454](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L454) |
 | <a id="isabsoluteurl"></a>`isAbsoluteURL`                                    | [urls.ts:27](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urls.ts#L27)                                 |
 | <a id="combineurls"></a>`combineURLs`                                        | [urls.ts:49](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urls.ts#L49)                                 |
 

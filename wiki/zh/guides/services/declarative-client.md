@@ -10,7 +10,7 @@ description: 定义、调用并验证带显式请求绑定的装饰器服务。
 ## 1. 准备编译器和服务端
 
 ```bash
-pnpm add @ahoo-wang/fetcher@^5.0.0 @ahoo-wang/fetcher-decorator@^5.0.0
+pnpm add @ahoo-wang/fetcher@^8.0.0 @ahoo-wang/fetcher-decorator@^8.0.0
 pnpm add -D typescript@6.0.3
 ```
 
@@ -94,6 +94,6 @@ export async function runUsers() {
 
 继续查阅[服务与端点元数据](../../reference/decorator/services-and-endpoints)、[参数绑定](../../reference/decorator/parameters)及[执行与取消](../../reference/decorator/execution)。
 
-[apiDecorator.ts:154](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/apiDecorator.ts#L154) 实现了方法替换。
+[apiDecorator.ts:160](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/apiDecorator.ts#L160) 实现了方法替换。
 
 [评估集成边界](../../architecture/integration-decisions.md)；[返回本组任务](./index.md)。

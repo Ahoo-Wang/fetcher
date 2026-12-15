@@ -1,7 +1,8 @@
-# Fetcher 5.x → 6.0 Migration Reference
+# Fetcher 5.x → 6.x Migration Reference
 
-Source of truth: `docs/releases/v6.0.0.md` in the fetcher repository, checked
-against the v5.1.3 and 6.0 sources and against npm.
+Sources of truth: `docs/releases/v6.0.0.md`, `docs/releases/v6.1.0.md`, and
+`docs/releases/v8.0.0.md` in the fetcher repository, checked against the
+v5.1.3, 6.x and 8.0.0 sources and against npm.
 
 ## Contents
 
@@ -11,6 +12,7 @@ against the v5.1.3 and 6.0 sources and against npm.
 - [The `@ahoo-wang/fetcher-react` redesign](#the-ahoo-wangfetcher-react-redesign)
 - [Subpaths of `@ahoo-wang/fetcher-react`](#subpaths-of-ahoo-wangfetcher-react)
 - [Behavior changes by package](#behavior-changes-by-package)
+- [6.1.0 upgrade notes](#610-upgrade-notes)
 - [Detection checklist](#detection-checklist)
 - [Rewrites](#rewrites)
 - [Generated clients](#generated-clients)
@@ -27,9 +29,11 @@ npm view @ahoo-wang/wow-react peerDependencies
 npm view @ahoo-wang/fetcher-wow deprecated
 ```
 
-- `@ahoo-wang/fetcher` 6.0.0 is published and is `latest`; so are `cosec`,
-  `decorator`, `eventbus`, `eventstream`, `openai`, `openapi`, `react` and
-  `storage` at 6.0.0. Their sibling peers are `^6.0.0`, so they move together.
+- `@ahoo-wang/fetcher` 6.x is published under the `latest-6` dist-tag (npm
+  `latest` is now 8.x, which removes `@ahoo-wang/fetcher-cosec` and the CoSec
+  hooks in `@ahoo-wang/fetcher-react`; see `docs/releases/v8.0.0.md`). On 6.x,
+  `cosec`, `decorator`, `eventbus`, `eventstream`, `openai`, `openapi`, `react`
+  and `storage` have `^6.0.0` sibling peers so they move together.
 - `@ahoo-wang/fetcher-wow`, `@ahoo-wang/fetcher-generator` and
   `@ahoo-wang/fetcher-viewer` are **deprecated on npm** (every version); the
   deprecation message names the replacement and links Wow's migration guide,
@@ -46,8 +50,8 @@ npm view @ahoo-wang/fetcher-wow deprecated
   it has its own request state, and its hooks keep their own API (the
   fetcher-react redesign does not apply to them). It is ESM only.
 - 5.x patches after 6.0 are published under the dist-tag `release-5`, so
-  `latest` stays on 6.x. Until `dist-tags` lists `release-5`, pin `^5.1.5` to
-  stay on 5.x.
+  `latest` stays on the current major (8.x) and `latest-6` tracks 6.x. Until
+  `dist-tags` lists `release-5`, pin `^5.1.5` to stay on 5.x.
 - `@ahoo-wang/fetcher-react` 6 peers `react` `^19.0.0` (5.x needed `^19.3.0`)
   and no longer peers `@ahoo-wang/fetcher-eventstream`, `react-dom` or
   `@ahoo-wang/fetcher-wow`.
@@ -393,6 +397,44 @@ e.g. `https://unpkg.com/@ahoo-wang/fetcher-cosec@6/dist/index.umd.cjs`.
 grep -rnE 'index\.umd\.js' --include='*.html' --include='*.ts' --include='*.js' . | grep -v node_modules
 ```
 
+## 6.1.0 upgrade notes
+
+Projects upgrading directly from 5.x to 6.1.x (or from 6.0.x to 6.1.x; these
+changes also carry forward into 8.0 except CoSec, which left fetcher in 8.0)
+should also check these 6.1.0 changes (source: `docs/releases/v6.1.0.md`):
+
+- **CoSec Node.js version requirement (`@ahoo-wang/fetcher-cosec`, 6.x only)**:
+  requires Node `^22.12.0 || ^24.0.0 || >=26.0.0` (nanoid 6 is ESM-only and
+  needs `require(esm)` for CJS). Node 20 is no longer supported by CoSec. Other
+  packages keep `>=18.20.8`. (In fetcher 8.0, CoSec moved to the CoSec
+  repository; see https://cosec.ahoo.me/integration/clients.)
+- **CoSec default storage bus in Node/SSR (`@ahoo-wang/fetcher-cosec`, 6.x
+  only)**: `TokenStorage`, `DeviceIdStorage` and `SpaceIdStorage` only wrap the
+  default `SerialTypedEventBus` in `BroadcastTypedEventBus` when backed by
+  browser `localStorage`; in Node/SSR or with `sessionStorage`/custom storage
+  they stay private to the instance. A 401 retry on a consumed one-shot stream
+  body throws `NonReplayableRequestError` after refreshing the token.
+- **OpenAI `ChatClientOptions` and nullable fields (`@ahoo-wang/fetcher-openai`)**:
+  `ChatClient` now accepts `ChatClientOptions` (omitting `resultExtractor` and
+  `returnType`), so passing a value typed as plain `ApiMetadata` no longer
+  compiles. `Message.content`, `Choice.finish_reason` and `ChatResponse.usage`
+  may now be `null` in addition to `undefined`.
+- **OpenAPI typed map keys (`@ahoo-wang/fetcher-openapi`)**: `Paths`,
+  `Responses` and `Callback` are keyed by `PathKey`, `HttpStatusCodeKey` and
+  `CallbackExpression` so `x-*` extensions type-check. Indexing with a plain
+  `string` fails under `noImplicitAny`; cast the key (e.g.
+  `responses[status as HttpStatusCodeKey]`) or iterate with `Object.entries`.
+- **RFC 9457 Problem Details (`@ahoo-wang/fetcher`)**: `ValidateStatusInterceptor`
+  reads `application/problem+json` error responses from a cloned body onto
+  `HttpStatusValidationError.problem` (`ProblemDetails`) by default; disable
+  with `problemDetails: false` in `FetcherOptions` or `ValidateStatusOptions`
+  (third argument to `InterceptorManager`).
+- **Subclass overrides and body extractor types**: formerly private members
+  `handleEvent`, `ownEventBus`, `enqueue` and `terminate` are now public
+  `@internal` (subclasses overriding them as `protected` must drop `protected`).
+  Built-in body extractors are typed by their resolved body
+  (`ResultExtractor<string>` rather than `ResultExtractor<Promise<string>>`).
+
 ## Detection checklist
 
 Run from the project root. Every hit needs a decision from `SKILL.md` step 2.
@@ -529,7 +571,7 @@ Code produced by `fetcher-generator` imports `@ahoo-wang/fetcher-wow`.
   `fetcher-wow`, `fetcher-generator` and `fetcher-viewer` (deprecated, still
   installable; the deprecation warning on install is expected).
 - The `5.x` branch keeps receiving fixes, published under the dist-tag
-  `release-5` so `latest` stays on 6.x. Run
+  `release-5` so `latest` stays on the current major (8.x). Run
   `npm view @ahoo-wang/fetcher dist-tags` and install
   `@ahoo-wang/fetcher@release-5` only once that tag is listed.
 - A project on `fetcher-viewer` stays on 5.x as a whole: the viewer peers

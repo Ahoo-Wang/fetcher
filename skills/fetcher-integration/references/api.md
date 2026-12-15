@@ -16,6 +16,7 @@
   - [UrlParams Structure](#urlparams-structure)
 - [5. Timeout Configuration](#5-timeout-configuration)
 - [6. Error Hierarchy](#6-error-hierarchy)
+  - [Problem Details (RFC 9457)](#problem-details-rfc-9457)
 - [7. validateStatus and IGNORE_VALIDATE_STATUS](#7-validatestatus-and-ignore_validate_status)
 - [8. Request/Response Interceptor Examples](#8-requestresponse-interceptor-examples)
   - [Token Refresh on 401](#token-refresh-on-401)
@@ -212,7 +213,7 @@ const response = await fetcher.get('/users/:id', {
 ```typescript
 interface UrlParams {
   path?: Record<string, any>; // Path parameters {id} or :id (values encoded with encodeURIComponent)
-  query?: Record<string, any>; // Query string params (serialized by toSearchParams)
+  query?: Record<string, any> | URLSearchParams; // Query string params (serialized by toSearchParams)
 }
 ```
 
@@ -241,7 +242,7 @@ const response = await fetcher.get('/slow-endpoint', { timeout: 30000 });
 FetcherError (base)
   ├── FetchTimeoutError (has .request property)
   └── ExchangeError (has .exchange property)
-        └── HttpStatusValidationError (status code validation failed)
+        └── HttpStatusValidationError (status code validation failed; optional .problem?: ProblemDetails)
 ```
 
 ```typescript
@@ -258,6 +259,9 @@ try {
   // so test it first; other failures are wrapped with the original as `cause`.
   if (error instanceof HttpStatusValidationError) {
     console.error('Status:', error.exchange.response?.status);
+    if (error.problem) {
+      console.error('Problem:', error.problem.title, error.problem.detail);
+    }
   } else if (!(error instanceof ExchangeError)) {
     throw error;
   } else if (error.cause instanceof FetchTimeoutError) {
@@ -267,6 +271,29 @@ try {
   }
 }
 ```
+
+### Problem Details (RFC 9457)
+
+When `ValidateStatusInterceptor` rejects an `application/problem+json` response (`ContentTypeValues.APPLICATION_PROBLEM_JSON`), it reads a clone of the body (leaving `error.exchange.response` unread) onto `HttpStatusValidationError.problem` unless `problemDetails: false` is set on `FetcherOptions` or `ValidateStatusOptions`:
+
+```typescript
+import {
+  ABOUT_BLANK_PROBLEM_TYPE,
+  ContentTypeValues,
+  isProblemDetailsResponse,
+  readProblemDetails,
+  toProblemDetails,
+  type ProblemDetails,
+  type ValidateStatusOptions,
+} from '@ahoo-wang/fetcher';
+```
+
+- `ProblemDetails`: `{ type: string; title?: string; status?: number; detail?: string; instance?: string; [extension: string]: unknown }` (`type` defaults to `ABOUT_BLANK_PROBLEM_TYPE = 'about:blank'`; standard members of the wrong type are dropped; extension members are preserved).
+- `ContentTypeValues.APPLICATION_PROBLEM_JSON` (`'application/problem+json'`): media type checked case-insensitively before parameters.
+- `isProblemDetailsResponse(response: Response): boolean`: checks whether the response `Content-Type` is `application/problem+json`.
+- `readProblemDetails(response: Response): Promise<ProblemDetails | undefined>`: clones and parses the response body without rejecting (returns `undefined` for non-problem responses, unreadable/consumed bodies, or non-object JSON).
+- `toProblemDetails(body: unknown): ProblemDetails | undefined`: normalizes a parsed JSON object into `ProblemDetails` or returns `undefined`.
+- `ValidateStatusOptions`: `{ problemDetails?: boolean }` (default `true`).
 
 ## 7. validateStatus and IGNORE_VALIDATE_STATUS
 
@@ -506,15 +533,16 @@ export const userService = {
 
 | Option             | Type                          | Default                            | Description                                                                                                                                                    |
 | ------------------ | ----------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `baseURL`          | `string`                      | `''`                               | Base URL; **required** in the `FetcherOptions` type whenever you pass options                                                                                  |
+| `baseURL`          | `string`                      | `''`                               | Optional base URL; defaults to `''` when omitted                                                                                                               |
 | `timeout`          | `number`                      | `undefined`                        | Timeout in ms (undefined = no timeout)                                                                                                                         |
 | `headers`          | `RequestHeaders`              | `{}`                               | Default headers, merged under request headers; no `Content-Type` by default (`RequestBodyInterceptor` sets it from the body); each instance keeps its own copy |
 | `urlTemplateStyle` | `UrlTemplateStyle`            | `UriTemplate`                      | Path param style                                                                                                                                               |
 | `validateStatus`   | `(status: number) => boolean` | `status >= 200 && status < 300`    | Status validation¹                                                                                                                                             |
+| `problemDetails`   | `boolean`                     | `true`                             | Whether rejected `application/problem+json` (RFC 9457) responses populate `HttpStatusValidationError.problem` from a cloned body¹                              |
 | `interceptors`     | `InterceptorManager`          | new InterceptorManager()           | Custom interceptor manager                                                                                                                                     |
 | `fetch`            | `FetchImplementation`         | global `fetch` (read at call time) | The `fetch` that sends requests, for runtimes/frameworks that supply their own (Tauri, instrumentation) or tests; timeouts and signals still apply¹            |
 
-¹ `validateStatus` and `fetch` have no effect when a custom `interceptors` manager is provided — they configure the default manager's `ValidateStatusInterceptor` and `FetchInterceptor`. Build the manager with them yourself in that case: `new InterceptorManager(validateStatus, fetchImplementation)`.
+¹ `validateStatus`, `fetch`, and `problemDetails` have no effect when a custom `interceptors` manager is provided — they configure the default manager's `ValidateStatusInterceptor` and `FetchInterceptor`. Build the manager with them yourself in that case: `new InterceptorManager(validateStatus, fetchImplementation, validateStatusOptions)` (where `validateStatusOptions?: ValidateStatusOptions`).
 
 ### Request Cancellation
 
@@ -530,6 +558,8 @@ abortController.abort(); // cancels the in-flight request
 
 - `getFetcher(fetcher?: string | Fetcher, defaultFetcher?)` -- a string is resolved as a registered name; anything else is passed through as the fetcher (no `instanceof` check; used by decorator services)
 - `mergeRequest(first, second)` -- merge two request configs (case-insensitive headers, nested `urlParams.path`/`query`)
+- `copyQuery<Q extends Record<string, any> | URLSearchParams>(query: Q): Q` -- copies query parameters while preserving their kind (`URLSearchParams` stays `URLSearchParams`; records are shallow-copied)
+- `mergeQuery(first?, second?)` -- merges two query parameter sets (`second` replaces all values for overlapping keys in `first`; returns `URLSearchParams` if either side is `URLSearchParams` so repeated keys survive, or a merged record when both are records)
 - `mergeHeaders(...headers: (RequestHeaders | undefined)[]): RequestHeaders` -- case-insensitive replacement; the last layer and its spelling win, without mutating inputs
 - `getHeader(headers: RequestHeaders | undefined, name: string): string | undefined` -- case-insensitive lookup (last matching key wins)
 - `setHeader(headers: RequestHeaders, name: string, value: string | undefined): void` -- replaces all spellings, retaining `name`; `undefined` removes the header
