@@ -190,8 +190,9 @@ Wait for input: pass `query: ready ? query : undefined`, or
 
 `useFetcher` options plus `url` (required), `query?`, `autoExecute?`
 (default `true`). Each run sends `POST url` with the query as the JSON body;
-`resultExtractor` defaults to JSON here. Returns the `useQuery` shape plus
-`exchange`.
+`resultExtractor` defaults to JSON here. Re-executes when `query` content or
+`url` changes (while `autoExecute` is on and `query` is defined). Returns the
+`useQuery` shape plus `exchange`.
 
 ```tsx
 const [query, setQuery] = useState<SearchQuery>({ keyword: '', limit: 10 });
@@ -256,10 +257,11 @@ Query hooks — follow the controlled query:
 - `useDebouncedQuery({ ...useQuery options, debounce })`
 - `useDebouncedFetcherQuery({ ...useFetcherQuery options, debounce })`
 
-They return the query hook's fields plus `pending: boolean` (a query change is
-waiting) and `flush()` (apply it now). The first query executes at once; later
-changes after `debounce.delay`. `autoExecute` defaults to `true` as in the
-plain query hooks. `execute()` re-runs the applied query.
+They return the query hook's fields plus `pending: boolean` (a query or `url`
+change is waiting) and `flush()` (apply it now). The first query executes at
+once; later changes (`query`, and `url` for `useDebouncedFetcherQuery`) after
+`debounce.delay`. `autoExecute` defaults to `true` as in the plain query hooks.
+`execute()` re-runs the applied query.
 
 ```tsx
 const [query, setQuery] = useState({ keyword: '' });

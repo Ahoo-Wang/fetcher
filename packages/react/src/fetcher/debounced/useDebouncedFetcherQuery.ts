@@ -27,23 +27,26 @@ export interface UseDebouncedFetcherQueryReturn<
   R,
   E = FetcherError,
 > extends UseFetcherQueryReturn<R, E> {
-  /** Whether a query change is waiting for the debounce delay. */
+  /** Whether a query or `url` change is waiting for the debounce delay. */
   pending: boolean;
-  /** Applies the waiting query change now. */
+  /** Applies the waiting query or `url` change now. */
   flush: () => void;
 }
 
 /**
- * `useFetcherQuery` that follows the query once it has stopped changing for
- * `debounce.delay` milliseconds. The first query is sent at once.
+ * `useFetcherQuery` that follows `query` and `url` once they have stopped
+ * changing for `debounce.delay` milliseconds. The first query is sent at once.
  */
 export function useDebouncedFetcherQuery<Q, R, E = FetcherError>(
   options: UseDebouncedFetcherQueryOptions<Q, R, E>,
 ): UseDebouncedFetcherQueryReturn<R, E> {
   const {
-    value: query,
+    value: { url, query },
     pending,
     flush,
-  } = useDebouncedValue(options.query, options.debounce);
-  return { ...useFetcherQuery({ ...options, query }), pending, flush };
+  } = useDebouncedValue(
+    { url: options.url, query: options.query },
+    options.debounce,
+  );
+  return { ...useFetcherQuery({ ...options, url, query }), pending, flush };
 }

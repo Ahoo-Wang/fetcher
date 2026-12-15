@@ -58,13 +58,13 @@ function toJsonBody(query: unknown): any {
 
 /**
  * A controlled query sent as `POST url` with the query as JSON body, parsed
- * as JSON unless `resultExtractor` says otherwise. Executes whenever the
- * query's content changes.
+ * as JSON unless `resultExtractor` says otherwise. Executes whenever `query`
+ * content or `url` changes.
  */
 export function useFetcherQuery<Q, R, E = FetcherError>(
   options: UseFetcherQueryOptions<Q, R, E>,
 ): UseFetcherQueryReturn<R, E> {
-  const { query, autoExecute = true } = options;
+  const { url, query, autoExecute = true } = options;
   const { execute: send, ...state } = useFetcher<R, E>({
     resultExtractor: JsonResultExtractor,
     ...options,
@@ -85,6 +85,7 @@ export function useFetcherQuery<Q, R, E = FetcherError>(
         body: toJsonBody(query),
       }),
     state.abort,
+    url,
   );
   return { ...state, execute };
 }

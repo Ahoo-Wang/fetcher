@@ -18,7 +18,7 @@ description: 'Fetcher 请求 Hook — @ahoo-wang/fetcher-react 8.0.0'
 
 Fetcher 注册在发送请求时解析，缺失的命名注册会进入错误状态。`useFetcher` 本身不会独立于选定的 Fetcher/options 默认使用 JSON；需要 JSON 时显式选提取器。HTTP 状态、超时和提取失败遵循该 Fetcher 的拦截器管线。
 
-`exchange` 不单独存储，而是跟随 `result` 和 `error`。HTTP 404 之后，`error` 是 `ExchangeError`，`exchange.response?.status` 为 `404`；`abort()` 或 `reset()` 之后两者都被清除。`useFetcherQuery` 遵循[受控查询契约](./promise-and-query-state#controlled-queries)：查询保存在你的状态中，`undefined` 表示未就绪，深相等的查询不会重新发送。其他查询都以 JSON 发送，`Content-Type: application/json`：字符串、数字、布尔值和 `null` 查询同样会编码（`'Ada'` 发送为 `"Ada"`，`null` 发送为 `null`），`useDebouncedFetcherQuery` 发送相同的正文。`url` 或其他选项变化只更新下次执行读取的值，本身不会发送新请求。卸载与重叠请求见 [Promise 状态](./promise-and-query-state)。
+`exchange` 不单独存储，而是跟随 `result` 和 `error`。HTTP 404 之后，`error` 是 `ExchangeError`，`exchange.response?.status` 为 `404`；`abort()` 或 `reset()` 之后两者都被清除。`useFetcherQuery` 遵循[受控查询契约](./promise-and-query-state#controlled-queries)：查询保存在你的状态中，`undefined` 表示未就绪，深相等的查询不会重新发送。其他查询都以 JSON 发送，`Content-Type: application/json`：字符串、数字、布尔值和 `null` 查询同样会编码（`'Ada'` 发送为 `"Ada"`，`null` 发送为 `null`），`useDebouncedFetcherQuery` 发送相同的正文。当 `autoExecute` 开启且 `query` 已定义时，`url` 变化会触发新的请求（中止在途请求并在新请求完成前保留上一份 `result`）；其他选项变化只更新下次执行读取的值，本身不会发送新请求。卸载与重叠请求见 [Promise 状态](./promise-and-query-state)。
 
 ## HTTP 取消与超时 {#http-cancellation}
 
