@@ -24,6 +24,7 @@ concurrency:
 
 jobs:
   build:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -55,7 +56,7 @@ jobs:
         run: pnpm --filter fetcher-wiki build
 
       - name: Build Storybook
-        run: npx storybook build --docs --output-dir wiki/.vitepress/dist/storybook
+        run: pnpm exec storybook build --docs --output-dir wiki/.vitepress/dist/storybook
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
@@ -67,6 +68,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     needs: build
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - name: Deploy to GitHub Pages
