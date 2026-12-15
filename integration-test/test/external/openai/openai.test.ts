@@ -22,11 +22,11 @@ describe('OpenAI Integration Test', () => {
     // Get LLM options from environment variables
     const baseURL = process.env.FETCHER_LLM_BASE_URL;
     const apiKey = process.env.FETCHER_LLM_API_KEY;
-    model = process.env.FETCHER_LLM_MODEL!;
+    model = process.env.FETCHER_LLM_MODEL;
     // Skip tests if environment variables are not set
-    if (!baseURL || !apiKey) {
+    if (!baseURL || !apiKey || !model) {
       console.warn(
-        'LLM_BASE_URL , LLM_API_KEY , LLM_MODEL environment variables not set. Skipping LLM tests.',
+        'FETCHER_LLM_BASE_URL, FETCHER_LLM_API_KEY, FETCHER_LLM_MODEL environment variables not set. Skipping LLM tests.',
       );
       return;
     }
@@ -64,7 +64,7 @@ describe('OpenAI Integration Test', () => {
 
   it('should chat completion', async () => {
     // Skip the test if the client wasn't initialized
-    if (!openAI) {
+    if (!openAI || !model) {
       console.warn('LLM client not initialized. Skipping test.');
       return;
     }
