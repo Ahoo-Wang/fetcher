@@ -11,43 +11,54 @@
  * limitations under the License.
  */
 
+import { afterEach } from 'vitest';
+
 /**
- * The one browser error the story tests may ignore.
+ * Filter the benign ResizeObserver loop browser error while failing stories on
+ * any other uncaught `window` `error` event.
  *
  * "ResizeObserver loop completed with undelivered notifications" is the
  * browser saying an observer's callback resized what it observes and the
  * next round was deferred to the following frame — by specification, not a
- * fault; Chrome reports it as an `error` event anyway. A chart that lays
- * itself out inside a column that is itself being laid out (the sidebar
- * panel opening, a held view replacing the result) trips it once in a
- * while, and Vitest's browser mode fails whichever story is running on any
- * unhandled error.
+ * fault; Chrome reports it as an `error` event anyway.
  *
- * How this silences it is not the `stopImmediatePropagation` call, whatever
- * the order below suggests. Vitest's `error-catcher` registers its own
- * listener as the browser tester boots — before any setup file runs, so
- * before this one — and then wraps `window.addEventListener` to count the
- * listeners a test adds. Its own handler reports an unhandled error only
- * while that count is zero, and falls back to `console.error` otherwise.
- * Registering this listener at all is therefore what quiets the catcher;
- * the capture phase and the `stopImmediatePropagation` only keep the event
- * from reaching anything else on `window`.
- *
- * The consequence is worth saying out loud: with this file loaded, no
- * unhandled `error` event fails a story — the benign one and a real one
- * alike land in the console. Errors thrown inside a story's own play
- * function, and unhandled promise rejections, are unaffected: they are not
- * `error` events on `window`, so the catcher still counts zero listeners
- * for them and still reports.
+ * Vitest's `error-catcher` wraps `window.addEventListener` and skips reporting
+ * unhandled `error` events once any listener is registered on `window`. Because
+ * registering this capture listener suppresses Vitest's default `error`
+ * reporting, we explicitly collect every non-benign `error` event and throw it
+ * in `afterEach` so genuine uncaught window errors still fail the test.
  */
 const BENIGN =
   /ResizeObserver loop (limit exceeded|completed with undelivered notifications)/;
 
+const unexpectedWindowErrors: unknown[] = [];
+
 window.addEventListener(
   'error',
   event => {
-    if (BENIGN.test(event.message)) event.stopImmediatePropagation();
+    const message =
+      event.message ||
+      (event.error instanceof Error ? event.error.message : '');
+    if (BENIGN.test(message)) {
+      event.stopImmediatePropagation();
+      return;
+    }
+    unexpectedWindowErrors.push(
+      event.error ?? new Error(message || 'Uncaught window error'),
+    );
   },
   // Capture phase, so nothing else on `window` sees the benign event.
   true,
 );
+
+afterEach(() => {
+  if (unexpectedWindowErrors.length === 0) return;
+  const errors = unexpectedWindowErrors.splice(0);
+  if (errors.length === 1) {
+    throw errors[0];
+  }
+  throw new AggregateError(
+    errors,
+    `${errors.length} uncaught window errors during story execution`,
+  );
+});

@@ -11,12 +11,31 @@
  * limitations under the License.
  */
 
-import { defineConfig } from 'vite';
+import { defineConfig, type PluginOption } from 'vite';
 import base from './vite.config.js';
 
-// UMD is a single bundle; ESM entrypoints share their core modules in the main build.
+function withoutDts(plugins: PluginOption[] | undefined): PluginOption[] {
+  return (plugins ?? []).flatMap(plugin => {
+    if (Array.isArray(plugin)) {
+      return [withoutDts(plugin)];
+    }
+    if (
+      plugin &&
+      typeof plugin === 'object' &&
+      'name' in plugin &&
+      plugin.name === 'unplugin-dts'
+    ) {
+      return [];
+    }
+    return [plugin];
+  });
+}
+
+// UMD is a single bundle; ESM entrypoints share their core modules and emit
+// declaration files in the main build.
 export default defineConfig({
   ...base,
+  plugins: withoutDts(base.plugins),
   build: {
     ...base.build,
     emptyOutDir: false,

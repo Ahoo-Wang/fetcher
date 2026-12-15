@@ -54,8 +54,7 @@ async function runScenario(scenario: Scenario): Promise<string> {
     },
   });
   preferences.set({ theme: 'dark' });
-  await Promise.resolve();
-  await Promise.resolve();
+  await new Promise<void>(resolve => window.setTimeout(resolve, 0));
 
   if (scenario === 'notifications') {
     remove();
@@ -65,6 +64,7 @@ async function runScenario(scenario: Scenario): Promise<string> {
 
   remove();
   preferences.set({ theme: 'light' });
+  await new Promise<void>(resolve => window.setTimeout(resolve, 0));
   preferences.destroy();
   return `${notificationCount} notification · destroyed`;
 }

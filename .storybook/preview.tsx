@@ -41,9 +41,7 @@ const preview: Preview = {
           'HTTP',
           '事件与存储',
           'React Hooks',
-          // Moved to the Wow repository; one placeholder page each.
-          'View Engine',
-          'Viewer',
+          'Docs',
           '开发验证',
         ],
       },

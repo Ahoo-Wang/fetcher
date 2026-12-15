@@ -186,17 +186,19 @@ describe('useKeyStorage', () => {
 
     it('should handle complex default objects', () => {
       const defaultObj = { theme: 'light', lang: 'en' };
-      const { result } = renderHook(() =>
-        useKeyStorage(
-          new KeyStorage<typeof defaultObj>({
-            key: 'complex-key',
-            storage: storage,
-          }),
-          defaultObj,
-        ),
-      );
+      const complexStorage = new KeyStorage<typeof defaultObj>({
+        key: 'complex-key',
+        storage: storage,
+      });
+      try {
+        const { result } = renderHook(() =>
+          useKeyStorage(complexStorage, defaultObj),
+        );
 
-      expect(result.current[0]).toEqual(defaultObj);
+        expect(result.current[0]).toEqual(defaultObj);
+      } finally {
+        complexStorage.destroy();
+      }
     });
 
     it('should handle default value of zero', () => {

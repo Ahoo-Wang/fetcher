@@ -49,7 +49,12 @@ export function promiseStateReducer<R, E>(
 ): PromiseState<R, E> {
   switch (action.type) {
     case 'idle':
-      return idleState();
+      return state.status === PromiseStatus.IDLE &&
+        !state.loading &&
+        state.result === undefined &&
+        state.error === undefined
+        ? state
+        : idleState();
     case 'loading':
       return state.status === PromiseStatus.LOADING
         ? state
