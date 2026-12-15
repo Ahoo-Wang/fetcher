@@ -71,7 +71,7 @@ export async function checkStateAndEvents() {
 
 ## 2. 显式选择持久化方式
 
-`InMemoryStorage` 不跨页面重载保存。浏览器 localStorage 持久化字符串，`KeyStorage` 默认以 JSON 序列化。其默认事件总线是本地的：独立创建两个存储实例不会自动组成跨标签页响应式系统。解析失败、存储访问受限和配额错误都可能抛出；由应用决定保留内存回退还是显示错误，并在相应边界处理。
+`InMemoryStorage` 不跨页面重载保存。浏览器 localStorage 持久化字符串，`KeyStorage` 默认以 JSON 序列化。其默认事件总线是本地的：独立创建两个存储实例不会自动组成跨标签页响应式系统。如果已存储的值反序列化失败，`KeyStorage` 会移除损坏条目、打印警告并回退到 `defaultValue`（或 `null`），不会抛出异常。存储访问受限和配额错误仍可能抛出；由应用决定保留内存回退还是显示错误，并在相应边界处理。
 
 ## 3. 添加浏览器标签页通知
 
@@ -123,6 +123,6 @@ export function watchTheme(onTheme: (theme: string) => void) {
 
 参见[存储生命周期](../../reference/storage/key-storage)、[序列化与环境](../../reference/storage/serialization-and-runtime)、[事件投递](../../reference/eventbus/events-and-delivery)及[广播 messenger](../../reference/eventbus/broadcast-and-messengers)。
 
-[keyStorage.ts:153](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L153) 选择默认本地总线，`destroy()` 会关闭它。
+[keyStorage.ts:176](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L176) 选择默认本地总线，`destroy()` 会关闭它。
 
 [评估集成边界](../../architecture/integration-decisions.md)；[返回本组任务](./index.md)。

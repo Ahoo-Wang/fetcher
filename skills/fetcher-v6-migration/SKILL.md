@@ -6,12 +6,12 @@ description: >
 
 # fetcher-v6-migration
 
-Fetcher **6.0.0 is published** (`latest` on npm). It does two breaking things: (1) the Wow-coupled packages left fetcher — `@ahoo-wang/fetcher-wow`, `@ahoo-wang/fetcher-generator` and `@ahoo-wang/fetcher-viewer` are **deprecated on npm** and replaced by Wow's `@ahoo-wang/wow-*` packages; (2) `@ahoo-wang/fetcher-react` is **redesigned around cancellation** (hooks and options removed, queries controlled, `execute` never rejects). `@ahoo-wang/fetcher`, `-decorator`, `-eventbus`, `-eventstream`, `-openai`, `-openapi`, `-storage` and `-cosec` keep their API but **change behavior** in ways that pass `tsc` (section 4). Source of truth: the fetcher repository's `docs/releases/v6.0.0.md`.
+Fetcher **6.x is published** (under the `latest-6` dist-tag on npm; `latest` is now 8.x, which removes CoSec — see `docs/releases/v8.0.0.md`). The 5.x → 6.x upgrade does two breaking things: (1) the Wow-coupled packages left fetcher — `@ahoo-wang/fetcher-wow`, `@ahoo-wang/fetcher-generator` and `@ahoo-wang/fetcher-viewer` are **deprecated on npm** and replaced by Wow's `@ahoo-wang/wow-*` packages; (2) `@ahoo-wang/fetcher-react` is **redesigned around cancellation** (hooks and options removed, queries controlled, `execute` never rejects). `@ahoo-wang/fetcher`, `-decorator`, `-eventbus`, `-eventstream`, `-openai`, `-openapi`, `-storage` and `-cosec` keep their core API in 6.x but **change behavior** in ways that pass `tsc` (section 4). Sources of truth: `docs/releases/v6.0.0.md`, `docs/releases/v6.1.0.md`, and `docs/releases/v8.0.0.md`.
 
 ## 1. Check npm — never assume
 
 ```sh
-npm view @ahoo-wang/fetcher dist-tags                       # latest: 6.x; release-5 only once a 5.x patch ships after 6.0
+npm view @ahoo-wang/fetcher dist-tags                       # latest: 8.x; latest-6: 6.x; release-5 only once a 5.x patch ships after 6.0
 npm view @ahoo-wang/wow-client version peerDependencies     # 9.2.1 or later: fetcher peer ^5.1.5 || ^6.0.0
 npm view @ahoo-wang/fetcher-wow deprecated                  # the deprecation message names the replacement
 ```
@@ -64,6 +64,7 @@ The ones that most often break an app (full list with grep checks in `references
 - **Streams**: a stream that ends before its terminating event (OpenAI `data: [DONE]`) rejects with `EventStreamIncompleteError`; `ChatResponse.usage` is optional.
 - **Decorator**: an array `@query('ids')` is sent as `ids=1&ids=2` (was `0=1&1=2`); a named `@attribute('x')` object is stored whole; an undecorated subclass override runs as written.
 - **CDN/UMD**: `dist/index.umd.js` → `dist/index.umd.cjs` in `fetcher-cosec`, `-eventbus`, `-openai`, `-openapi`, `-storage`, `-react`.
+- **6.1.0 upgrade notes**: `@ahoo-wang/fetcher-cosec` (6.x only; removed in 8.0) requires Node `^22.12.0 || ^24.0.0 || >=26.0.0` (Node 20 dropped due to nanoid 6); `ChatClient` accepts `ChatClientOptions` (rejects `resultExtractor`/`returnType`, so plain `ApiMetadata` no longer compiles) and `Message.content`/`Choice.finish_reason`/`ChatResponse.usage` may be `null`; in `@ahoo-wang/fetcher-openapi`, `Paths`/`Responses`/`Callback` are keyed by `PathKey`/`HttpStatusCodeKey`/`CallbackExpression`; rejected `application/problem+json` responses populate `HttpStatusValidationError.problem` (`ProblemDetails`) by default (`problemDetails: false` disables it).
 
 ## References
 

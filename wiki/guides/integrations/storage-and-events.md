@@ -71,7 +71,7 @@ A successful call verifies the stored value, ascending handler order and a once-
 
 ## 2. Choose persistence explicitly
 
-`InMemoryStorage` does not survive reload. Browser `localStorage` persists strings; `KeyStorage` defaults to JSON serialization. Its default event bus is local: two independently constructed stores are not automatically a cross-tab reactive system. Parse failures, blocked storage access and quota errors can throw; handle them where the application chooses whether to retain an in-memory fallback or show an error.
+`InMemoryStorage` does not survive reload. Browser `localStorage` persists strings; `KeyStorage` defaults to JSON serialization. Its default event bus is local: two independently constructed stores are not automatically a cross-tab reactive system. If a stored value cannot be deserialized, `KeyStorage` removes the corrupted entry, logs a warning, and falls back to `defaultValue` (or `null`) instead of throwing. Blocked storage access and quota errors can still throw; handle them where the application chooses whether to retain an in-memory fallback or show an error.
 
 ## 3. Add browser tab notifications
 
@@ -123,6 +123,6 @@ Handler names are unique; a second registration with the same name returns false
 
 See [storage lifecycle](../../reference/storage/key-storage), [serialization and environment](../../reference/storage/serialization-and-runtime), [event delivery](../../reference/eventbus/events-and-delivery), and [broadcast messengers](../../reference/eventbus/broadcast-and-messengers).
 
-[keyStorage.ts:153](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L153) selects the default local bus, which `destroy()` closes.
+[keyStorage.ts:176](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L176) selects the default local bus, which `destroy()` closes.
 
 [Review integration boundaries](../../architecture/integration-decisions.md); [return to this task group](./index.md).

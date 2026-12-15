@@ -10,7 +10,7 @@ Use this guide for a stable HTTP contract with named operations. You will create
 ## 1. Prepare the compiler and server
 
 ```bash
-pnpm add @ahoo-wang/fetcher@^5.0.0 @ahoo-wang/fetcher-decorator@^5.0.0
+pnpm add @ahoo-wang/fetcher@^8.0.0 @ahoo-wang/fetcher-decorator@^8.0.0
 pnpm add -D typescript@6.0.3
 ```
 
@@ -94,6 +94,6 @@ A TypeError naming `experimentalDecorators`: the service was compiled with stand
 
 Continue with [service and endpoint metadata](../../reference/decorator/services-and-endpoints), [parameter bindings](../../reference/decorator/parameters), and [execution and cancellation](../../reference/decorator/execution).
 
-[apiDecorator.ts:154](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/apiDecorator.ts#L154) implements method replacement.
+[apiDecorator.ts:160](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/apiDecorator.ts#L160) implements method replacement.
 
 [Review integration boundaries](../../architecture/integration-decisions.md); [return to this task group](./index.md).

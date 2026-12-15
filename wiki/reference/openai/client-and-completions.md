@@ -7,7 +7,7 @@ description: 'Client and chat completions — Fetcher 8.0.0'
 
 This package implements Chat Completions. It does not expose Responses, embeddings, images, files, audio, or realtime clients. The following contract describes this SDK's implementation, not a guarantee of a provider's current model availability or limits.
 
-`OpenAI` always creates its own Fetcher and Authorization header. To use an existing authenticated proxy, construct `ChatClient({ fetcher })` instead; this also preserves that Fetcher's headers, timeout and interceptors. Pass `ChatClientOptions` (ApiMetadata without `resultExtractor` and `returnType`, which would make `completions` return something other than its declared ChatResponse or stream; call a Fetcher directly for a raw Response or FetchExchange) to the constructor: the decorator executor caches per-method metadata and rebuilds it only when the `apiMetadata` object is replaced, so mutating it in place has no effect.
+`OpenAI` always creates its own Fetcher and Authorization header. To use an existing authenticated proxy, construct `ChatClient({ fetcher })` instead; this also preserves that Fetcher's headers, timeout and interceptors. Pass `ChatClientOptions` (ApiMetadata without `resultExtractor` and `returnType`, which would make `completions` return something other than its declared ChatResponse or stream; call a Fetcher directly for a raw Response or FetchExchange) to the constructor; `apiMetadata` is stored as a `readonly` property on the client and read fresh on each call.
 
 ## Client contract
 
@@ -61,7 +61,7 @@ Network, HTTP-status and JSON-decoding failures propagate through Fetcher. There
 
 <span id="openai"></span>
 
-**`OpenAI`** — [packages/openai/src/openai.ts:63](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/openai.ts#L63)
+**`OpenAI`** — [packages/openai/src/openai.ts:64](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/openai.ts#L64)
 
 <span id="chatclient"></span>
 

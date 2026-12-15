@@ -47,7 +47,7 @@ To reproduce a transport failure, stop the local server and repeat `/users/1`; e
 
 ## Recover deliberately and clean up
 
-Choose a user-visible error state and provide a manual retry for operations safe to repeat. Core Fetcher installs no general retry loop. An uncertain write may already have applied, so request IDs and idempotency must come from your service contract. An error interceptor can clear `exchange.error` to recover, but must provide a valid response: the response stage does not run again automatically. An error interceptor that itself throws can escape directly.
+Choose a user-visible error state and provide a manual retry for operations safe to repeat. Core Fetcher installs no general retry loop. An uncertain write may already have applied, so request IDs and idempotency must come from your service contract. An error interceptor can clear `exchange.error` to recover, but must provide a valid response: the response stage does not run again automatically. An error interceptor that itself throws stops the error phase (later error interceptors do not run); what it threw replaces `exchange.error`, and the exchange still rejects with `ExchangeError` (with the thrown value as `cause`, unless it is already an `ExchangeError` for that exchange).
 
 Do not log tokens or sensitive request bodies with the exchange. Cancel outstanding work when the page/task ends, and stop the local fixture after verification.
 

@@ -5,7 +5,7 @@ description: 'Metadata and execution lifecycle — @ahoo-wang/fetcher-decorator 
 
 # Metadata and execution lifecycle
 
-Decorated methods resolve a fresh exchange for each call while reusing a per-instance, per-method executor. Hooks run on the service instance, so avoid storing mutable per-request state on that instance when calls can overlap.
+Decorated methods build a fresh `RequestExecutor` and resolve a fresh exchange for each call (no executor caching). Hooks run on the service instance, so avoid storing mutable per-request state on that instance when calls can overlap.
 
 Choose `beforeExecute` to add per-call exchange attributes or select an extractor; choose `afterExecute` to inspect a validated response without consuming its body. Both are optional and have no default action. Call `RequestExecutor` or manipulate `FunctionMetadata` only when building a runtime extension; regular services need neither.
 
@@ -32,7 +32,7 @@ Both hooks return `void | Promise<void>`. Before runs before body/URL intercepto
 | Member                        | Return / precedence                                                                                                                                        |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `fetcher`                     | Required Fetcher resolved from endpoint, API, global registry. Missing registration throws.                                                                |
-| `resolvePath(parameterPath?)` | Combine endpoint/API basePath and parameter/endpoint path using truthy fallback. Absolute endpoint paths override the base.                                |
+| `resolvePath(parameterPath?)` | Combine endpoint/API basePath and parameter/endpoint path using nullish (`??`) fallback. Absolute endpoint paths override the base.                        |
 | `resolveTimeout()`            | Endpoint defined timeout, then API; client fallback is applied later.                                                                                      |
 | `resolveResultExtractor()`    | Endpoint, API, JSON default.                                                                                                                               |
 | `resolveAttributes()`         | New Map; API then endpoint entries.                                                                                                                        |
@@ -98,7 +98,7 @@ console.assert((await new Health().check()).ok);
 | <a id="endpointreturntype"></a>`EndpointReturnType`                             | [endpointReturnTypeCapable.ts:14](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointReturnTypeCapable.ts#L14) |
 | <a id="endpointreturntypecapable"></a>`EndpointReturnTypeCapable`               | [endpointReturnTypeCapable.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointReturnTypeCapable.ts#L19) |
 | <a id="executelifecycle"></a>`ExecuteLifeCycle`                                 | [executeLifeCycle.ts:23](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/executeLifeCycle.ts#L23)                   |
-| <a id="functionmetadata"></a>`FunctionMetadata`                                 | [functionMetadata.ts:118](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/functionMetadata.ts#L118)                 |
+| <a id="functionmetadata"></a>`FunctionMetadata`                                 | [functionMetadata.ts:139](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/functionMetadata.ts#L139)                 |
 | <a id="decorator_target_attribute_key"></a>`DECORATOR_TARGET_ATTRIBUTE_KEY`     | [requestExecutor.ts:17](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/requestExecutor.ts#L17)                     |
 | <a id="decorator_metadata_attribute_key"></a>`DECORATOR_METADATA_ATTRIBUTE_KEY` | [requestExecutor.ts:18](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/requestExecutor.ts#L18)                     |
 | <a id="requestexecutor"></a>`RequestExecutor`                                   | [requestExecutor.ts:61](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/requestExecutor.ts#L61)                     |

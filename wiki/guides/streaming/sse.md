@@ -9,7 +9,7 @@ An SSE response remains open while events arrive. Treat HTTP acquisition, frame 
 
 ## Prerequisites and endpoint
 
-Install `@ahoo-wang/fetcher-eventstream@^5.0.0` and its `@ahoo-wang/fetcher@^5.0.0` peer in an existing browser TypeScript application. Its bundler must load `src/main.ts` from HTML; the runtime needs Fetch, Response bodies, and ReadableStream. The complete consumer function and browser entry follow. Importing the module does not start a long-lived stream: the entry explicitly calls the function and continues executing.
+Install `@ahoo-wang/fetcher-eventstream@^8.0.0` and its `@ahoo-wang/fetcher@^8.0.0` peer in an existing browser TypeScript application. Its bundler must load `src/main.ts` from HTML; the runtime needs Fetch, Response bodies, and ReadableStream. The complete consumer function and browser entry follow. Importing the module does not start a long-lived stream: the entry explicitly calls the function and continues executing.
 
 Your application must provide `GET /events` with HTTP 200 and `Content-Type: text/event-stream`, followed by these complete frames (including the empty lines):
 
