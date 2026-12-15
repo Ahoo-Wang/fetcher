@@ -11,9 +11,27 @@
  * limitations under the License.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 describe('readableStreams', () => {
+  const originalAsyncIteratorDescriptor = Object.getOwnPropertyDescriptor(
+    ReadableStream.prototype,
+    Symbol.asyncIterator,
+  );
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    if (originalAsyncIteratorDescriptor) {
+      Object.defineProperty(
+        ReadableStream.prototype,
+        Symbol.asyncIterator,
+        originalAsyncIteratorDescriptor,
+      );
+    } else {
+      Reflect.deleteProperty(ReadableStream.prototype, Symbol.asyncIterator);
+    }
+    vi.resetModules();
+  });
   it('should export isReadableStreamAsyncIterableSupported as boolean', async () => {
     // @ts-expect-error - TypeScript complains about deleting non-optional properties
     delete ReadableStream.prototype[Symbol.asyncIterator];

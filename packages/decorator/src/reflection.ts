@@ -136,6 +136,7 @@ const IDENTIFIER = `${IDENTIFIER_START}${IDENTIFIER_PART}*`;
 const LEADING_IDENTIFIER = new RegExp(`^${IDENTIFIER}`, 'u');
 /** `value => …` or `async value => …`: an arrow whose lone parameter has no parentheses. */
 const BARE_ARROW = new RegExp(`^(?:async\\s+)?(${IDENTIFIER})\\s*=>`, 'u');
+const BARE_ARROW_HEADER = new RegExp(`^(?:async\\s+)?(${IDENTIFIER})$`, 'u');
 const IDENTIFIER_CHAR = /[\p{ID_Continue}$\\]|\u200C|\u200D/u;
 
 /** Keywords after which a `/` starts a regular expression, not a division. */
@@ -194,6 +195,31 @@ function regExpEnd(source: string, index: number): number {
 }
 
 /**
+ * The index of the `` ` `` that closes the template literal opened at `index`,
+ * skipping escapes and `${...}` expressions (including nested template literals);
+ * `source.length` if unterminated.
+ */
+function templateLiteralEnd(source: string, index: number): number {
+  for (let i = index + 1; i < source.length; i++) {
+    const char = source[i];
+    if (char === '\\') {
+      i++;
+    } else if (char === '`') {
+      return i;
+    } else if (char === '$' && source[i + 1] === '{') {
+      const close = scan(
+        source,
+        i + 2,
+        (innerChar, _, depth) => innerChar === '}' && depth === 0,
+      );
+      if (close === -1) return source.length;
+      i = close;
+    }
+  }
+  return source.length;
+}
+
+/**
  * Walks `source` from `from`, skipping string, template and regular
  * expression literals and comments, and calls `visit` for every other
  * character with the bracket depth before it. Stops when `visit` returns
@@ -207,10 +233,14 @@ function scan(
   let depth = 0;
   for (let i = from; i < source.length; i++) {
     const char = source[i];
-    if (char === '"' || char === "'" || char === '`') {
+    if (char === '"' || char === "'") {
       for (i++; i < source.length && source[i] !== char; i++) {
         if (source[i] === '\\') i++;
       }
+      continue;
+    }
+    if (char === '`') {
+      i = templateLiteralEnd(source, i);
       continue;
     }
     if (char === '/' && source[i + 1] === '/') {
@@ -238,17 +268,56 @@ function scan(
   return -1;
 }
 
+/** Replaces line and block comments in a bare-arrow header with spaces. */
+function stripComments(source: string): string {
+  let out = '';
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (char === '/' && source[i + 1] === '/') {
+      const end = source.indexOf('\n', i);
+      out += ' ';
+      if (end < 0) break;
+      i = end;
+      continue;
+    }
+    if (char === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2);
+      out += ' ';
+      if (end < 0) break;
+      i = end + 1;
+      continue;
+    }
+    out += char;
+  }
+  return out;
+}
+
 function extractParameterString(fnStr: string): string {
-  const bareArrow = BARE_ARROW.exec(fnStr);
+  const cleanStr = stripLeadingComments(fnStr);
+  const bareArrow = BARE_ARROW.exec(cleanStr);
   if (bareArrow) return bareArrow[1];
-  const open = fnStr.indexOf('(');
+  let arrowIndex = -1;
+  const open = scan(cleanStr, 0, (char, index, depth) => {
+    if (depth !== 0) return false;
+    if (char === '(') return true;
+    if (char === '=' && cleanStr[index + 1] === '>') {
+      arrowIndex = index;
+      return true;
+    }
+    return false;
+  });
+  if (arrowIndex !== -1) {
+    const header = stripComments(cleanStr.substring(0, arrowIndex)).trim();
+    const match = BARE_ARROW_HEADER.exec(header);
+    return match ? match[1] : '';
+  }
   if (open === -1) return '';
   const close = scan(
-    fnStr,
+    cleanStr,
     open + 1,
     (char, _, depth) => char === ')' && depth === 0,
   );
-  return close === -1 ? '' : fnStr.substring(open + 1, close);
+  return close === -1 ? '' : cleanStr.substring(open + 1, close);
 }
 
 function parseParameterNames(paramsStr: string): string[] {

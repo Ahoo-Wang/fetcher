@@ -301,4 +301,134 @@ describe('ReadableStreamAsyncIterable', () => {
       reader.releaseLock();
     },
   );
+
+  it('should return the provided value from return(value)', async () => {
+    let cancelReason: unknown;
+    const stream = new ReadableStream<string>({
+      start(controller) {
+        controller.enqueue('test');
+      },
+      cancel(reason) {
+        cancelReason = reason;
+      },
+    });
+
+    const iterable = new ReadableStreamAsyncIterable(stream);
+    const result = await iterable.return('custom-return');
+
+    expect(result).toEqual({ done: true, value: 'custom-return' });
+    expect(cancelReason).toBe('custom-return');
+    expect(iterable.locked).toBe(false);
+    expect(stream.locked).toBe(false);
+
+    // Also returns the provided value when already unlocked
+    expect(await iterable.return('after-unlock')).toEqual({
+      done: true,
+      value: 'after-unlock',
+    });
+  });
+
+  it('should cancel reader only once on concurrent return() and throw() calls', async () => {
+    let resolveCancel!: () => void;
+    const cancelSpy = vi.fn(
+      () =>
+        new Promise<void>(resolve => {
+          resolveCancel = resolve;
+        }),
+    );
+    const stream = new ReadableStream<string>({
+      start(controller) {
+        controller.enqueue('a');
+      },
+      cancel: cancelSpy,
+    });
+
+    const iterable = new ReadableStreamAsyncIterable(stream);
+    const readerCancelSpy = vi.spyOn(iterable.reader, 'cancel');
+
+    const error = new Error('concurrent throw');
+    const p1 = iterable.return('first');
+    const p2 = iterable.return('second');
+    const p3 = iterable.throw(error);
+
+    expect(readerCancelSpy).toHaveBeenCalledTimes(1);
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+
+    resolveCancel();
+
+    await expect(p1).resolves.toEqual({ done: true, value: 'first' });
+    await expect(p2).resolves.toEqual({ done: true, value: 'second' });
+    await expect(p3).rejects.toBe(error);
+    expect(readerCancelSpy).toHaveBeenCalledTimes(1);
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+    expect(iterable.locked).toBe(false);
+    expect(stream.locked).toBe(false);
+  });
+
+  it('should handle concurrent return() and next() without reading during cancellation', async () => {
+    let resolveCancel!: () => void;
+    const stream = new ReadableStream<string>({
+      start(controller) {
+        controller.enqueue('a');
+        controller.enqueue('b');
+      },
+      cancel() {
+        return new Promise<void>(resolve => {
+          resolveCancel = resolve;
+        });
+      },
+    });
+
+    const iterable = new ReadableStreamAsyncIterable(stream);
+    const readSpy = vi.spyOn(iterable.reader, 'read');
+
+    const returnPromise = iterable.return('done-val');
+    const nextPromise = iterable.next();
+
+    expect(readSpy).not.toHaveBeenCalled();
+
+    resolveCancel();
+
+    await expect(returnPromise).resolves.toEqual({
+      done: true,
+      value: 'done-val',
+    });
+    await expect(nextPromise).resolves.toEqual({
+      done: true,
+      value: undefined,
+    });
+    expect(iterable.locked).toBe(false);
+    expect(stream.locked).toBe(false);
+  });
+
+  it('should handle return() called while next() is pending a read', async () => {
+    let resolveCancel!: () => void;
+    const cancelSpy = vi.fn(
+      () =>
+        new Promise<void>(resolve => {
+          resolveCancel = resolve;
+        }),
+    );
+    const stream = new ReadableStream<string>({
+      cancel: cancelSpy,
+    });
+
+    const iterable = new ReadableStreamAsyncIterable(stream);
+    const nextPromise = iterable.next();
+    const returnPromise = iterable.return('cancelled');
+
+    resolveCancel();
+
+    await expect(nextPromise).resolves.toEqual({
+      done: true,
+      value: undefined,
+    });
+    await expect(returnPromise).resolves.toEqual({
+      done: true,
+      value: 'cancelled',
+    });
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+    expect(iterable.locked).toBe(false);
+    expect(stream.locked).toBe(false);
+  });
 });

@@ -265,6 +265,80 @@ describe('reflection', () => {
         getParameterNames(fromSource('function (\\u0061b, ...ré) {}')),
       ).toEqual(['ab', 'ré']);
     });
+
+    it('handles nested template literals inside default values', () => {
+      expect(
+        getParameterNames(
+          fromSource('function (a = `outer ${`inner ),`}`, b) {}'),
+        ),
+      ).toEqual(['a', 'b']);
+      expect(
+        getParameterNames(
+          fromSource("function (a = `pre ${ { k: `x ) y`, m: ')' } }`, b) {}"),
+        ),
+      ).toEqual(['a', 'b']);
+      expect(
+        getParameterNames(
+          fromSource(
+            "function (a = `val ${fn('`', /}/, /* ) */ `nested ${`deep )`}`)}`, b) {}",
+          ),
+        ),
+      ).toEqual(['a', 'b']);
+      expect(
+        getParameterNames(
+          fromSource(String.raw`function (a = ` + '`escaped \\${ ) ,` , b) {}'),
+        ),
+      ).toEqual(['a', 'b']);
+      expect(
+        getParameterNames(
+          fromSource('function (a = `bs \\\\${`nested ),`}`, b) {}'),
+        ),
+      ).toEqual(['a', 'b']);
+    });
+
+    it('skips comments and computed property names before the parameter list', () => {
+      expect(
+        getParameterNames(
+          fromSource('function /* (fake) */ real /* (fake2) */ (a, b) {}'),
+        ),
+      ).toEqual(['a', 'b']);
+      expect(
+        getParameterNames(fromSource('function foo // (fake)\n (a, b) {}')),
+      ).toEqual(['a', 'b']);
+      expect(
+        getParameterNames(fromSource('/* (fake) */ (a, b) => a + b')),
+      ).toEqual(['a', 'b']);
+      expect(
+        getParameterNames(
+          fromSource('/* (fake) */ value => Math.max(value, 1)'),
+        ),
+      ).toEqual(['value']);
+      expect(
+        getParameterNames(
+          fromSource(
+            'async /* (fake) */ value /* (fake2) */ => Math.max(value, 1)',
+          ),
+        ),
+      ).toEqual(['value']);
+      expect(
+        getParameterNames(fromSource('async /* (fake) */ => async')),
+      ).toEqual(['async']);
+
+      const computedMethod = () => {};
+      computedMethod.toString = () =>
+        "[getKey('a', 'b')](userId, page) { return userId + page; }";
+      expect(getParameterNames(computedMethod)).toEqual(['userId', 'page']);
+
+      const asyncComputedMethod = () => {};
+      asyncComputedMethod.toString = () =>
+        "async /* (c1) */ [Symbol.for('foo(bar)')] /* (c2) */ (id, name = `x ${`y )`}`) {}";
+      expect(getParameterNames(asyncComputedMethod)).toEqual(['id', 'name']);
+
+      const arrowInComputedMethod = () => {};
+      arrowInComputedMethod.toString = () =>
+        "[(() => 'k')()](x, y) { return x + y; }";
+      expect(getParameterNames(arrowInComputedMethod)).toEqual(['x', 'y']);
+    });
   });
 
   describe('getParameterName', () => {

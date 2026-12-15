@@ -17,7 +17,7 @@ import { mergeRequestOptions } from '../src';
 import { DEFAULT_REQUEST_OPTIONS } from '../src';
 
 describe('mergeRequest', () => {
-  it('should return second request when first request is empty', () => {
+  it('should return a shallow copy of second request when first request is empty', () => {
     const first = {};
     const second = {
       method: HttpMethod.POST,
@@ -27,9 +27,15 @@ describe('mergeRequest', () => {
 
     const result = mergeRequest(first, second);
     expect(result).toEqual(second);
+    expect(result).not.toBe(second);
+
+    const secondWithoutHeaders = { method: HttpMethod.POST, timeout: 1000 };
+    const resultWithoutHeaders = mergeRequest(first, secondWithoutHeaders);
+    expect(resultWithoutHeaders).toEqual(secondWithoutHeaders);
+    expect(resultWithoutHeaders).not.toBe(secondWithoutHeaders);
   });
 
-  it('should return first request when second request is empty', () => {
+  it('should return a shallow copy of first request when second request is empty', () => {
     const first = {
       method: HttpMethod.GET,
       urlParams: { path: { userId: 123 } },
@@ -39,6 +45,12 @@ describe('mergeRequest', () => {
 
     const result = mergeRequest(first, second);
     expect(result).toEqual(first);
+    expect(result).not.toBe(first);
+
+    const firstWithoutHeaders = { method: HttpMethod.GET, timeout: 1000 };
+    const resultWithoutHeaders = mergeRequest(firstWithoutHeaders, second);
+    expect(resultWithoutHeaders).toEqual(firstWithoutHeaders);
+    expect(resultWithoutHeaders).not.toBe(firstWithoutHeaders);
   });
 
   it('should merge path parameters', () => {
@@ -115,7 +127,7 @@ describe('mergeRequest', () => {
     expect(result.timeout).toBe(2000);
   });
 
-  it('should handle null body values correctly', () => {
+  it('should handle null body values and allow explicit null override', () => {
     const first = {
       body: null,
     };
@@ -127,7 +139,13 @@ describe('mergeRequest', () => {
     expect(result.body).toBe(null);
 
     const result2 = mergeRequest(second, first);
-    expect(result2.body).toBe(undefined);
+    expect(result2.body).toBe(null);
+
+    const overridden = mergeRequest(
+      { body: { name: 'first' } },
+      { body: null },
+    );
+    expect(overridden.body).toBe(null);
   });
 
   it('should merge complex requests correctly', () => {
@@ -171,7 +189,7 @@ describe('mergeRequest', () => {
     });
   });
 
-  it('should preserve signal from second request', () => {
+  it('should preserve signal from second request and allow explicit null override', () => {
     const abortController = new AbortController();
     const first = {
       signal: undefined,
@@ -182,6 +200,42 @@ describe('mergeRequest', () => {
 
     const result = mergeRequest(first, second);
     expect(result.signal).toBe(abortController.signal);
+
+    const cleared = mergeRequest(
+      { signal: abortController.signal },
+      { signal: null },
+    );
+    expect(cleared.signal).toBe(null);
+
+    const preservedNull = mergeRequest({ signal: null }, { signal: undefined });
+    expect(preservedNull.signal).toBe(null);
+  });
+
+  it('should omit urlParams when neither path nor query is provided', () => {
+    const result = mergeRequest({ method: HttpMethod.GET }, { timeout: 2000 });
+    expect(result.urlParams).toBeUndefined();
+    expect('urlParams' in result).toBe(false);
+
+    const fromEmptyUrlParams = mergeRequest(
+      { method: HttpMethod.GET, urlParams: {} },
+      { timeout: 2000 },
+    );
+    expect(fromEmptyUrlParams.urlParams).toBeUndefined();
+    expect('urlParams' in fromEmptyUrlParams).toBe(false);
+
+    const withPathOnly = mergeRequest(
+      { urlParams: { path: { id: 1 } } },
+      { method: HttpMethod.GET },
+    );
+    expect(withPathOnly.urlParams).toEqual({ path: { id: 1 } });
+    expect('query' in withPathOnly.urlParams!).toBe(false);
+
+    const withQueryOnly = mergeRequest(
+      { method: HttpMethod.GET },
+      { urlParams: { query: { page: 1 } } },
+    );
+    expect(withQueryOnly.urlParams).toEqual({ query: { page: 1 } });
+    expect('path' in withQueryOnly.urlParams!).toBe(false);
   });
 
   it('should handle empty objects correctly', () => {
@@ -190,6 +244,8 @@ describe('mergeRequest', () => {
 
     const result = mergeRequest(first, second);
     expect(result).toEqual({});
+    expect(result).not.toBe(first);
+    expect(result).not.toBe(second);
   });
 });
 

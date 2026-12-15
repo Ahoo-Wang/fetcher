@@ -11,7 +11,7 @@
  * limitations under the License.
  */
 
-import { SafeTransformer } from './safeTransformer.js';
+import { SafeTransformer, type TransformerPhase } from './safeTransformer.js';
 
 /**
  * Transformer that splits text into lines.
@@ -36,6 +36,11 @@ export class TextLineTransformer extends SafeTransformer<string, string> {
 
   /** @internal */
   discardLeadingLF = false;
+
+  protected override onError(_error: unknown, _phase: TransformerPhase): void {
+    this.buffer = '';
+    this.discardLeadingLF = false;
+  }
 
   protected onTransform(
     chunk: string,

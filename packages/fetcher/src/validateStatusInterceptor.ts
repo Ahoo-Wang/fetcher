@@ -96,8 +96,9 @@ export const VALIDATE_STATUS_INTERCEPTOR_NAME = 'ValidateStatusInterceptor';
 
 /**
  * The order of the ValidateStatusInterceptor.
- * Set to Number.MAX_SAFE_INTEGER - 1000 to ensure it runs latest among response interceptors,
- * but still allows other interceptors to run after it if needed.
+ * Set to `Number.MAX_SAFE_INTEGER - BUILT_IN_INTERCEPTOR_ORDER_STEP` to ensure it
+ * runs late among response interceptors, after typical custom response interceptors,
+ * while still allowing interceptors with a higher order to run after it if needed.
  */
 export const VALIDATE_STATUS_INTERCEPTOR_ORDER =
   Number.MAX_SAFE_INTEGER - BUILT_IN_INTERCEPTOR_ORDER_STEP;
@@ -129,12 +130,11 @@ export const IGNORE_VALIDATE_STATUS = '__ignoreValidateStatus__';
  * an error if the status is not valid.
  *
  * @remarks
- * This interceptor runs at the very beginning of the response interceptor chain to ensure
- * status validation happens before any other response processing. The order is set to
- * VALIDATE_STATUS_INTERCEPTOR_ORDER to ensure it executes early in the response chain,
- * allowing for other response interceptors to run after it if needed. This positioning
- * ensures that invalid responses are caught and handled early in the response processing
- * pipeline, before other response handlers attempt to process them.
+ * This interceptor runs late in the response interceptor chain so earlier response
+ * interceptors (such as logging, auth refresh, or response inspection) can process
+ * the response first. The order is set to VALIDATE_STATUS_INTERCEPTOR_ORDER
+ * (`Number.MAX_SAFE_INTEGER - BUILT_IN_INTERCEPTOR_ORDER_STEP`), while still
+ * allowing custom response interceptors with a higher order to run after it if needed.
  *
  * @example
  * ```typescript
@@ -193,11 +193,10 @@ export class ValidateStatusInterceptor implements ResponseInterceptor {
    * @throws HttpStatusValidationError if the status code is not valid
    *
    * @remarks
-   * This method runs at the beginning of the response interceptor chain to ensure
-   * status validation happens before any other response processing. Invalid responses
-   * are caught and converted to HttpStatusValidationError early in the pipeline,
-   * preventing other response handlers from attempting to process them. Valid responses
-   * proceed through the rest of the response interceptor chain normally.
+   * This method runs late in the response interceptor chain (at
+   * VALIDATE_STATUS_INTERCEPTOR_ORDER), after typical custom response interceptors,
+   * and converts invalid HTTP statuses to HttpStatusValidationError. Valid responses
+   * proceed through any remaining response interceptors normally.
    *
    * If the exchange attributes contain IGNORE_VALIDATE_STATUS set to true, status
    * validation is skipped entirely, allowing any response status to pass through.

@@ -192,5 +192,36 @@ describe('textLineTransformStream.ts', () => {
 
       expect(controller.enqueue).toHaveBeenCalledWith('   ');
     });
+
+    it('should reset buffer and discardLeadingLF on transform error', async () => {
+      const transformer = new TextLineTransformer();
+      const controller = {
+        enqueue: vi.fn(),
+        error: vi.fn(),
+      } as any;
+
+      await transformer.transform('partial\r', controller);
+      expect(transformer.discardLeadingLF).toBe(true);
+
+      await transformer.transform('next-partial', controller);
+      expect(transformer.buffer).toBe('next-partial');
+
+      // Re-prime discardLeadingLF and buffer, then trigger an error during transform
+      await transformer.transform('\r', controller);
+      expect(transformer.discardLeadingLF).toBe(true);
+      transformer.buffer = 'stale';
+
+      const badChunk = {
+        toString: () => {
+          throw new Error('boom');
+        },
+      } as any;
+
+      await transformer.transform(badChunk, controller);
+
+      expect(controller.error).toHaveBeenCalledWith(expect.any(Error));
+      expect(transformer.buffer).toBe('');
+      expect(transformer.discardLeadingLF).toBe(false);
+    });
   });
 });

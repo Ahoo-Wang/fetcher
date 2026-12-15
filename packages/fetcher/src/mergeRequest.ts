@@ -68,44 +68,54 @@ export function mergeRequest(
   first: FetchRequestInit,
   second: FetchRequestInit,
 ): FetchRequestInit {
-  // If first request is empty, return second request
+  // If first request is empty, return a shallow copy of second request
   if (Object.keys(first).length === 0) {
     return second.headers
       ? { ...second, headers: mergeHeaderOverrides(second.headers) }
-      : second;
+      : { ...second };
   }
 
-  // If second request is empty, return first request
+  // If second request is empty, return a shallow copy of first request
   if (Object.keys(second).length === 0) {
     return first.headers
       ? { ...first, headers: mergeHeaderOverrides(first.headers) }
-      : first;
+      : { ...first };
   }
 
   // Merge nested objects
-  const urlParams: UrlParams = {
-    path: mergeRecords(first.urlParams?.path, second.urlParams?.path),
-    query: mergeQuery(first.urlParams?.query, second.urlParams?.query),
-  };
+  const path = mergeRecords(first.urlParams?.path, second.urlParams?.path);
+  const query = mergeQuery(first.urlParams?.query, second.urlParams?.query);
+  const urlParams: UrlParams | undefined =
+    path !== undefined || query !== undefined
+      ? {
+          ...(path !== undefined ? { path } : {}),
+          ...(query !== undefined ? { query } : {}),
+        }
+      : undefined;
 
   const headers = mergeHeaderOverrides(first.headers, second.headers);
 
-  // For primitive values, second takes precedence
+  // For primitive values, second takes precedence; allow explicit null for body and signal
   const method = second.method ?? first.method;
-  const body = second.body ?? first.body;
+  const body = second.body !== undefined ? second.body : first.body;
   const timeout = second.timeout ?? first.timeout;
-  const signal = second.signal ?? first.signal;
+  const signal = second.signal !== undefined ? second.signal : first.signal;
   const abortController = second.abortController ?? first.abortController;
   // Return merged request with second object's top-level properties taking precedence
-  return {
+  const merged: FetchRequestInit = {
     ...first,
     ...second,
     method,
-    urlParams,
     headers,
     body,
     timeout,
     signal,
     abortController,
   };
+  if (urlParams !== undefined) {
+    merged.urlParams = urlParams;
+  } else {
+    delete merged.urlParams;
+  }
+  return merged;
 }

@@ -52,7 +52,7 @@ describe('serverSentEventTransformStream.ts', () => {
         error: vi.fn(),
       } as any;
 
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).not.toHaveBeenCalled();
     });
@@ -64,7 +64,7 @@ describe('serverSentEventTransformStream.ts', () => {
         error: vi.fn(),
       } as any;
 
-      transformer.transform(':comment line', controller);
+      await transformer.transform(':comment line', controller);
 
       expect(controller.enqueue).not.toHaveBeenCalled();
     });
@@ -77,10 +77,10 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // First send data
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Then send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -98,13 +98,13 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send id
-      transformer.transform('id:123', controller);
+      await transformer.transform('id:123', controller);
 
       // Send data
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -122,13 +122,13 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send retry
-      transformer.transform('retry:5000', controller);
+      await transformer.transform('retry:5000', controller);
 
       // Send data
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -146,13 +146,13 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send invalid retry
-      transformer.transform('retry:invalid', controller);
+      await transformer.transform('retry:invalid', controller);
 
       // Send data
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -172,13 +172,13 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send field without colon
-      transformer.transform('event', controller);
+      await transformer.transform('event', controller);
 
       // Send data
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -196,10 +196,10 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send field with leading space
-      transformer.transform('data: test data', controller);
+      await transformer.transform('data: test data', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -216,11 +216,11 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send multiple data lines
-      transformer.transform('data:first line', controller);
-      transformer.transform('data:second line', controller);
+      await transformer.transform('data:first line', controller);
+      await transformer.transform('data:second line', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -237,10 +237,10 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send data without empty line
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Flush should send the event
-      transformer.flush(controller);
+      await transformer.flush(controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -263,7 +263,7 @@ describe('serverSentEventTransformStream.ts', () => {
         },
       } as any;
 
-      transformer.transform(chunk, controller);
+      await transformer.transform(chunk, controller);
 
       expect(controller.error).toHaveBeenCalledWith(expect.any(Error));
     });
@@ -281,10 +281,10 @@ describe('serverSentEventTransformStream.ts', () => {
       });
 
       // Send data
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Flush should handle the error
-      transformer.flush(controller);
+      await transformer.flush(controller);
 
       expect(controller.error).toHaveBeenCalledWith(expect.any(Error));
     });
@@ -297,13 +297,13 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send first event
-      transformer.transform('id:123', controller);
-      transformer.transform('data:first event', controller);
-      transformer.transform('', controller);
+      await transformer.transform('id:123', controller);
+      await transformer.transform('data:first event', controller);
+      await transformer.transform('', controller);
 
       // Send second event (without id)
-      transformer.transform('data:second event', controller);
-      transformer.transform('', controller);
+      await transformer.transform('data:second event', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledTimes(2);
 
@@ -334,13 +334,13 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send unknown field
-      transformer.transform('unknown:test', controller);
+      await transformer.transform('unknown:test', controller);
 
       // Send data
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -357,13 +357,13 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send line starting with colon (comment)
-      transformer.transform(':comment', controller);
+      await transformer.transform(':comment', controller);
 
       // Send data
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -380,13 +380,13 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send line ending with colon
-      transformer.transform('field:', controller);
+      await transformer.transform('field:', controller);
 
       // Send data
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -403,13 +403,13 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send line with multiple colons
-      transformer.transform('event:test:event', controller);
+      await transformer.transform('event:test:event', controller);
 
       // Send data
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -427,13 +427,13 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send line with empty field name
-      transformer.transform(':test', controller);
+      await transformer.transform(':test', controller);
 
       // Send data
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -450,10 +450,10 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send empty data
-      transformer.transform('data:', controller);
+      await transformer.transform('data:', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -470,13 +470,13 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Per W3C SSE spec, field names are NOT trimmed, so "  event  " is an unknown field
-      transformer.transform('  event  :test', controller);
+      await transformer.transform('  event  :test', controller);
 
       // Send data
-      transformer.transform('data:test data', controller);
+      await transformer.transform('data:test data', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -494,10 +494,10 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Per W3C SSE spec, only a single leading space after colon is stripped, no trailing trim
-      transformer.transform('data:  test data  ', controller);
+      await transformer.transform('data:  test data  ', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -514,10 +514,10 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send id with NULL character (should be ignored per W3C spec)
-      transformer.transform('id:bad\0id', controller);
+      await transformer.transform('id:bad\0id', controller);
       // Send data to trigger event
-      transformer.transform('data:test', controller);
-      transformer.transform('', controller);
+      await transformer.transform('data:test', controller);
+      await transformer.transform('', controller);
 
       // id should not be set because it contains NULL
       const event = (controller.enqueue as any).mock.calls[0][0];
@@ -531,9 +531,9 @@ describe('serverSentEventTransformStream.ts', () => {
         error: vi.fn(),
       } as any;
 
-      transformer.transform('id:valid-123', controller);
-      transformer.transform('data:test', controller);
-      transformer.transform('', controller);
+      await transformer.transform('id:valid-123', controller);
+      await transformer.transform('data:test', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -550,9 +550,9 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // "5000abc" should be rejected per spec (must consist of only ASCII digits)
-      transformer.transform('retry:5000abc', controller);
-      transformer.transform('data:test', controller);
-      transformer.transform('', controller);
+      await transformer.transform('retry:5000abc', controller);
+      await transformer.transform('data:test', controller);
+      await transformer.transform('', controller);
 
       const event = (controller.enqueue as any).mock.calls[0][0];
       expect(event.retry).toBeUndefined();
@@ -565,9 +565,9 @@ describe('serverSentEventTransformStream.ts', () => {
         error: vi.fn(),
       } as any;
 
-      transformer.transform('retry:5000', controller);
-      transformer.transform('data:test', controller);
-      transformer.transform('', controller);
+      await transformer.transform('retry:5000', controller);
+      await transformer.transform('data:test', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -584,11 +584,11 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // First: valid id
-      transformer.transform('id:valid-1', controller);
+      await transformer.transform('id:valid-1', controller);
       // Then: invalid id with NULL (should be ignored, not clear previous)
-      transformer.transform('id:bad\0id', controller);
-      transformer.transform('data:test', controller);
-      transformer.transform('', controller);
+      await transformer.transform('id:bad\0id', controller);
+      await transformer.transform('data:test', controller);
+      await transformer.transform('', controller);
 
       // The valid id should be preserved
       expect(controller.enqueue).toHaveBeenCalledWith(
@@ -606,11 +606,11 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // First: valid retry
-      transformer.transform('retry:5000', controller);
+      await transformer.transform('retry:5000', controller);
       // Then: invalid retry (should be ignored, not clear previous)
-      transformer.transform('retry:abc', controller);
-      transformer.transform('data:test', controller);
-      transformer.transform('', controller);
+      await transformer.transform('retry:abc', controller);
+      await transformer.transform('data:test', controller);
+      await transformer.transform('', controller);
 
       // The valid retry should be preserved
       expect(controller.enqueue).toHaveBeenCalledWith(
@@ -628,7 +628,7 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Don't send any data, just flush
-      transformer.flush(controller);
+      await transformer.flush(controller);
 
       expect(controller.enqueue).not.toHaveBeenCalled();
     });
@@ -641,10 +641,10 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Send data with newlines
-      transformer.transform('data:line1\nline2', controller);
+      await transformer.transform('data:line1\nline2', controller);
 
       // Send empty line to trigger event
-      transformer.transform('', controller);
+      await transformer.transform('', controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -667,7 +667,7 @@ describe('serverSentEventTransformStream.ts', () => {
         },
       } as any;
 
-      transformer.transform(chunk, controller);
+      await transformer.transform(chunk, controller);
 
       // SafeTransformer passes the original error through safeError
       expect(controller.error).toHaveBeenCalledWith('Test error string');
@@ -685,7 +685,7 @@ describe('serverSentEventTransformStream.ts', () => {
       (transformer as any).currentEventState.data = ['test data'];
 
       // Flush should use 'message' as default event
-      transformer.flush(controller);
+      await transformer.flush(controller);
 
       expect(controller.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -705,8 +705,8 @@ describe('serverSentEventTransformStream.ts', () => {
       } as any;
 
       // Accumulate data, then flush triggers enqueue which throws
-      transformer.transform('data:test data', controller);
-      transformer.flush(controller);
+      await transformer.transform('data:test data', controller);
+      await transformer.flush(controller);
 
       // SafeTransformer catches the error and forwards via safeError
       expect(controller.error).toHaveBeenCalledWith('Test error string');
