@@ -1,6 +1,6 @@
 # Fetcher Wiki — Full Content
 
-> All documentation pages inlined for LLM consumption. Generated 2026-11-26.
+> All documentation pages inlined for LLM consumption. Generated 2026-12-15.
 
 ## Overview
 
@@ -72,7 +72,7 @@ pnpm add @ahoo-wang/fetcher
 pnpm add -D typescript
 ```
 
-This is a consumer setup. Contributors to this repository instead need Node `>=22.12.0`, pnpm `10.34.5`, and the commands in [Development](../contributing/development.md).
+This is a consumer setup. Contributors to this repository instead need Node `>=22.12.0`, pnpm `10.34.9`, and the commands in [Development](../contributing/development.md).
 
 Continue with [Your first request](./first-request.md).
 
@@ -506,7 +506,7 @@ To reproduce a transport failure, stop the local server and repeat `/users/1`; e
 
 ## Recover deliberately and clean up
 
-Choose a user-visible error state and provide a manual retry for operations safe to repeat. Core Fetcher installs no general retry loop. An uncertain write may already have applied, so request IDs and idempotency must come from your service contract. An error interceptor can clear `exchange.error` to recover, but must provide a valid response: the response stage does not run again automatically. An error interceptor that itself throws can escape directly.
+Choose a user-visible error state and provide a manual retry for operations safe to repeat. Core Fetcher installs no general retry loop. An uncertain write may already have applied, so request IDs and idempotency must come from your service contract. An error interceptor can clear `exchange.error` to recover, but must provide a valid response: the response stage does not run again automatically. An error interceptor that itself throws stops the error phase (later error interceptors do not run); what it threw replaces `exchange.error`, and the exchange still rejects with `ExchangeError` (with the thrown value as `cause`, unless it is already an `ExchangeError` for that exchange).
 
 Do not log tokens or sensitive request bodies with the exchange. Cancel outstanding work when the page/task ends, and stop the local fixture after verification.
 
@@ -639,7 +639,7 @@ Use this guide for a stable HTTP contract with named operations. You will create
 ## 1. Prepare the compiler and server
 
 ```bash
-pnpm add @ahoo-wang/fetcher@^5.0.0 @ahoo-wang/fetcher-decorator@^5.0.0
+pnpm add @ahoo-wang/fetcher@^8.0.0 @ahoo-wang/fetcher-decorator@^8.0.0
 pnpm add -D typescript@6.0.3
 ```
 
@@ -723,7 +723,7 @@ A TypeError naming `experimentalDecorators`: the service was compiled with stand
 
 Continue with [service and endpoint metadata](../../reference/decorator/services-and-endpoints), [parameter bindings](../../reference/decorator/parameters), and [execution and cancellation](../../reference/decorator/execution).
 
-[apiDecorator.ts:154](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/apiDecorator.ts#L154) implements method replacement.
+[apiDecorator.ts:160](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/apiDecorator.ts#L160) implements method replacement.
 
 [Review integration boundaries](../../architecture/integration-decisions.md); [return to this task group](./index.md).
 
@@ -892,7 +892,7 @@ An SSE response remains open while events arrive. Treat HTTP acquisition, frame 
 
 ## Prerequisites and endpoint
 
-Install `@ahoo-wang/fetcher-eventstream@^5.0.0` and its `@ahoo-wang/fetcher@^5.0.0` peer in an existing browser TypeScript application. Its bundler must load `src/main.ts` from HTML; the runtime needs Fetch, Response bodies, and ReadableStream. The complete consumer function and browser entry follow. Importing the module does not start a long-lived stream: the entry explicitly calls the function and continues executing.
+Install `@ahoo-wang/fetcher-eventstream@^8.0.0` and its `@ahoo-wang/fetcher@^8.0.0` peer in an existing browser TypeScript application. Its bundler must load `src/main.ts` from HTML; the runtime needs Fetch, Response bodies, and ReadableStream. The complete consumer function and browser entry follow. Importing the module does not start a long-lived stream: the entry explicitly calls the function and continues executing.
 
 Your application must provide `GET /events` with HTTP 200 and `Content-Type: text/event-stream`, followed by these complete frames (including the empty lines):
 
@@ -1917,7 +1917,7 @@ A successful call verifies the stored value, ascending handler order and a once-
 
 ## 2. Choose persistence explicitly
 
-`InMemoryStorage` does not survive reload. Browser `localStorage` persists strings; `KeyStorage` defaults to JSON serialization. Its default event bus is local: two independently constructed stores are not automatically a cross-tab reactive system. Parse failures, blocked storage access and quota errors can throw; handle them where the application chooses whether to retain an in-memory fallback or show an error.
+`InMemoryStorage` does not survive reload. Browser `localStorage` persists strings; `KeyStorage` defaults to JSON serialization. Its default event bus is local: two independently constructed stores are not automatically a cross-tab reactive system. If a stored value cannot be deserialized, `KeyStorage` removes the corrupted entry, logs a warning, and falls back to `defaultValue` (or `null`) instead of throwing. Blocked storage access and quota errors can still throw; handle them where the application chooses whether to retain an in-memory fallback or show an error.
 
 ## 3. Add browser tab notifications
 
@@ -1969,7 +1969,7 @@ Handler names are unique; a second registration with the same name returns false
 
 See [storage lifecycle](../../reference/storage/key-storage), [serialization and environment](../../reference/storage/serialization-and-runtime), [event delivery](../../reference/eventbus/events-and-delivery), and [broadcast messengers](../../reference/eventbus/broadcast-and-messengers).
 
-[keyStorage.ts:153](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L153) selects the default local bus, which `destroy()` closes.
+[keyStorage.ts:176](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L176) selects the default local bus, which `destroy()` closes.
 
 [Review integration boundaries](../../architecture/integration-decisions.md); [return to this task group](./index.md).
 
@@ -2059,12 +2059,11 @@ The core package has no internal runtime or peer dependencies. Select additional
 
 ## Declared internal peers
 
-Every arrow below means **the source package declares the target as an internal peer dependency**. It is an installation graph, not a request call graph. Names abbreviate `@ahoo-wang/fetcher-*`; `fetcher` is `@ahoo-wang/fetcher`. OpenAPI supplies types only and has no internal peers.
+Every arrow below means **the source package declares the target as an internal peer dependency**. It is an installation graph, not a request call graph. Names abbreviate `@ahoo-wang/fetcher-*`; `fetcher` is `@ahoo-wang/fetcher`. EventBus and OpenAPI have no internal peers (OpenAPI supplies types only).
 
 ```mermaid
 flowchart LR
   decorator --> fetcher
-  eventbus --> fetcher
   eventstream --> fetcher
   storage --> eventbus
   openai --> fetcher & eventstream & decorator
@@ -2073,15 +2072,15 @@ flowchart LR
   classDef default fill:#2d333b,stroke:#6d5dfc,color:#e6edf3
 ```
 
-| Layer                  | Responsibility and cost                                                                                                        | Manifest evidence                                                                                                                                                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| fetcher                | HTTP defaults, interception, extraction; no internal dependency                                                                | [packages/fetcher/package.json:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/package.json#L31)                                                                                                                                 |
-| decorator              | Declarative services; metadata setup and runtime `reflect-metadata` dependency                                                 | [packages/decorator/package.json:54](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/package.json#L54)                                                                                                                             |
-| eventbus / eventstream | Event delivery / SSE processing; each peers with core                                                                          | [packages/eventbus/package.json:52](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/package.json#L52), [packages/eventstream/package.json:53](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/package.json#L53) |
-| storage                | Storage events; additional state lifetime to own                                                                               | [packages/storage/package.json:56](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/package.json#L56)                                                                                                                                 |
-| openai                 | Service-specific runtime client using core, decorators, and streams                                                            | [packages/openai/package.json:59](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/package.json#L59)                                                                                                                                   |
-| react                  | Request and integration Hooks; React/ReactDOM peers, direct `dequal` and `immer` dependencies; `/core` and `/fetcher` subpaths | [packages/react/package.json:74](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/package.json#L74)                                                                                                                                     |
-| openapi                | OpenAPI 3 type vocabulary; neither sends requests nor validates input                                                          | [packages/openapi/src/index.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/index.ts#L19)                                                                                                                                 |
+| Layer                  | Responsibility and cost                                                                                                          | Manifest evidence                                                                                                                                                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| fetcher                | HTTP defaults, interception, extraction; no internal dependency                                                                  | [packages/fetcher/package.json:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/package.json#L31)                                                                                                                                 |
+| decorator              | Declarative services; metadata setup and runtime `reflect-metadata` dependency                                                   | [packages/decorator/package.json:60](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/package.json#L60)                                                                                                                             |
+| eventbus / eventstream | Event delivery (no internal peers) / SSE processing (peers with core)                                                            | [packages/eventbus/package.json:26](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/package.json#L26), [packages/eventstream/package.json:59](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/package.json#L59) |
+| storage                | Storage events; additional state lifetime to own                                                                                 | [packages/storage/package.json:62](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/package.json#L62)                                                                                                                                 |
+| openai                 | Service-specific runtime client using core, decorators, and streams                                                              | [packages/openai/package.json:65](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/package.json#L65)                                                                                                                                   |
+| react                  | Request and integration Hooks; React peer (`^19.0.0`), direct `dequal` and `immer` dependencies; `/core` and `/fetcher` subpaths | [packages/react/package.json:74](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/package.json#L74)                                                                                                                                     |
+| openapi                | OpenAPI 3 type vocabulary; neither sends requests nor validates input                                                            | [packages/openapi/src/index.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/index.ts#L19)                                                                                                                                 |
 
 ## Installation is not execution
 
@@ -2115,20 +2114,20 @@ Choose the environment before deciding which client objects to share. The core d
 | Browser HTTP           | Fetch and the native request/response APIs used by the endpoint                     | Configure origin, CORS, cookies, and response validation with the server                                                                                                         |
 | Browser SSE            | A readable response body and the stream APIs used by the pipeline                   | Own stream consumption and cancellation                                                                                                                                          |
 | Node consumer          | Library manifests declare Node `>=18.20.8`                                          | Check the selected package and its actual dependency chain; CI loads every packed entry with `require()` and `import()` on Node 20.19.0 and 22.12.0, not a matrix for every tool |
-| Repository development | Node `>=22.12.0`, pnpm `10.34.5`                                                    | Use the repository toolchain for building and tests                                                                                                                              |
-| React                  | Peer React `^19.0.0`; repository development and tests use React/ReactDOM `^19.3.0` | Validate your framework and SSR import/render/hydration path; do not infer React 18 support                                                                                      |
+| Repository development | Node `>=22.12.0`, pnpm `10.34.9`                                                    | Use the repository toolchain for building and tests                                                                                                                              |
+| React                  | Peer React `^19.0.0`; repository development and tests use React/ReactDOM `^19.3.1` | Validate your framework and SSR import/render/hydration path; do not infer React 18 support                                                                                      |
 
-Requirements come from [packages/fetcher/package.json:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/package.json#L31), [package.json:47](https://github.com/Ahoo-Wang/fetcher/blob/main/package.json#L47), [pnpm-workspace.yaml:31](https://github.com/Ahoo-Wang/fetcher/blob/main/pnpm-workspace.yaml#L31), and the [package manifests](./package-boundaries.md). Stream extraction checks the body in [packages/eventstream/src/eventStreamResultExtractor.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/eventStreamResultExtractor.ts#L41).
+Requirements come from [packages/fetcher/package.json:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/package.json#L31), [package.json:41](https://github.com/Ahoo-Wang/fetcher/blob/main/package.json#L41), [pnpm-workspace.yaml:39](https://github.com/Ahoo-Wang/fetcher/blob/main/pnpm-workspace.yaml#L39), and the [package manifests](./package-boundaries.md). Stream extraction checks the body in [packages/eventstream/src/eventStreamResultExtractor.ts:49](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/eventStreamResultExtractor.ts#L49).
 
 ## Share configuration only within its intended identity scope
 
-A client can be reused for stable service defaults, but its `headers`, `timeout`, and `urlBuilder` are mutable. The registrar is one process-wide instance kept on `globalThis`, shared even by a second copy of the package. In SSR, changing a shared client's authorization header for each incoming user request can expose one request's identity to another. Use request-scoped clients or pass identity through request options without mutating shared defaults; scope associated token/storage state as well. See [packages/fetcher/src/fetcher.ts:132](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L132) and [packages/fetcher/src/fetcherRegistrar.ts:172](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcherRegistrar.ts#L172).
+A client can be reused for stable service defaults, but its `headers`, `timeout`, and `urlBuilder` are mutable. The registrar is one process-wide instance kept on `globalThis`, shared even by a second copy of the package. In SSR, changing a shared client's authorization header for each incoming user request can expose one request's identity to another. Use request-scoped clients or pass identity through request options without mutating shared defaults; scope associated token/storage state as well. See [packages/fetcher/src/fetcher.ts:143](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L143) and [packages/fetcher/src/fetcherRegistrar.ts:172](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcherRegistrar.ts#L172).
 
-`getStorage()` uses browser localStorage when `window` exists and creates an in-memory implementation otherwise. That fallback does not establish a server request scope or cross-process persistence. Access to disabled localStorage is not caught by this path. Choose an explicit storage implementation and lifetime when those constraints matter. See [packages/storage/src/env.ts:20](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L20) and [storage runtime reference](../reference/storage/serialization-and-runtime.md).
+`getStorage()` uses browser localStorage when `window` exists and `localStorage` is accessible, and creates a new in-memory implementation otherwise (including when accessing `localStorage` throws in restricted environments). That fallback does not establish a server request scope or cross-process persistence. Choose an explicit storage implementation and lifetime when those constraints matter. See [packages/storage/src/env.ts:42](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L42) and [storage runtime reference](../reference/storage/serialization-and-runtime.md).
 
 ## Scope React state to one user
 
-React hooks keep their state inside the mounted component; they do not cache responses across components or requests. On a server, a hook that renders during SSR still uses whatever client and storage it is given, so the identity rules above apply to the clients you pass in. `useKeyStorage` (and so `useSecurity` and `SecurityProvider`) does not read storage on the server: it renders its default there and during hydration, then the stored value, so the hydrated HTML matches the server's. Remounting a subtree when the tenant or user changes separates UI state; the server must still enforce access control. A particular SSR framework still needs import, render, and hydration validation; this chapter does not certify all frameworks.
+React hooks keep their state inside the mounted component; they do not cache responses across components or requests. On a server, a hook that renders during SSR still uses whatever client and storage it is given, so the identity rules above apply to the clients you pass in. `useKeyStorage` (and `useImmerKeyStorage`) does not read storage on the server: it renders its default there and during hydration, then the stored value, so the hydrated HTML matches the server's. Remounting a subtree when the tenant or user changes separates UI state; the server must still enforce access control. A particular SSR framework still needs import, render, and hydration validation; this chapter does not certify all frameworks.
 
 The 5.x Viewer (`@ahoo-wang/fetcher-viewer`) reads `window` during render and must be mounted behind a client-only boundary; see the 5.x [Viewer guides](../guides/viewer/index.md).
 
@@ -2166,7 +2165,7 @@ autonumber
   Extractor-->>Caller: Selected value or Promise rejection
 ```
 
-The diagram shows the successful path of `request()`. The default request registry contains body preparation, URL resolution, and Fetch itself; native transport is inside the request phase. Each registry executes sequentially in ascending `order`. `exchange()` runs request then response registries and returns the exchange; `request()` then calls `extractResult()`. See [packages/fetcher/src/interceptorManager.ts:90](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L90), [packages/fetcher/src/interceptor.ts:294](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptor.ts#L294), and [packages/fetcher/src/fetcher.ts:180](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L180).
+The diagram shows the successful path of `request()`. The default request registry contains body preparation, URL resolution, and Fetch itself; native transport is inside the request phase. Each registry executes sequentially in ascending `order`. `exchange()` runs request then response registries and returns the exchange; `request()` then calls `extractResult()`. See [packages/fetcher/src/interceptorManager.ts:119](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L119), [packages/fetcher/src/interceptor.ts:296](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptor.ts#L296), and [packages/fetcher/src/fetcher.ts:232](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L232).
 
 | Entry point                                      | Default returned value      | Choose it for                                                 |
 | ------------------------------------------------ | --------------------------- | ------------------------------------------------------------- |
@@ -2175,17 +2174,17 @@ The diagram shows the successful path of `request()`. The default request regist
 | `fetch()`, `get()`, `post()`, other HTTP helpers | `Response`                  | Status, headers, or native body readers                       |
 | Request with explicit JSON extractor             | Parsed value                | Data-returning service functions, with application validation |
 
-Defaults follow [packages/fetcher/src/requestOptions.ts:25](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/requestOptions.ts#L25), [packages/fetcher/src/fetcher.ts:242](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L242), and [packages/fetcher/src/fetcher.ts:268](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L268). JSON extraction calls `response.json()`; a generic type argument adds no runtime validation. See [packages/fetcher/src/resultExtractor.ts:69](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L69) and [choosing results](../guides/http/results.md).
+Defaults follow [packages/fetcher/src/requestOptions.ts:25](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/requestOptions.ts#L25), [packages/fetcher/src/fetcher.ts:258](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L258), and [packages/fetcher/src/fetcher.ts:284](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L284). JSON extraction calls `response.json()`; a generic type argument adds no runtime validation. See [packages/fetcher/src/resultExtractor.ts:71](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L71) and [choosing results](../guides/http/results.md).
 
 ## Recovery does not replay validation
 
-If a request or response interceptor throws, the manager stores the error on the exchange and runs error interceptors. If they clear it, the exchange returns immediately; response interceptors do not run again. A recovery interceptor therefore owns the validity of any replacement response. A remaining error rejects as an `ExchangeError`: one already raised for this exchange, such as `HttpStatusValidationError`, is rethrown as is, any other is wrapped with the original as `cause`. An error thrown by an error interceptor itself stops the error chain, replaces `exchange.error`, and is wrapped the same way. See [packages/fetcher/src/interceptorManager.ts:204](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L204).
+If a request or response interceptor throws, the manager stores the error on the exchange and runs error interceptors. If they clear it, the exchange returns immediately; response interceptors do not run again. A recovery interceptor therefore owns the validity of any replacement response. A remaining error rejects as an `ExchangeError`: one already raised for this exchange, such as `HttpStatusValidationError`, is rethrown as is, any other is wrapped with the original as `cause`. An error thrown by an error interceptor itself stops the error chain, replaces `exchange.error`, and is wrapped the same way. See [packages/fetcher/src/interceptorManager.ts:240](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L240).
 
 Extraction happens afterward. JSON decoding or a custom extractor can fail without returning to that error registry. Keep decoding handling next to the code consuming the result, as described in the [failure model](./failure-model.md).
 
 ## Extraction caching belongs to one exchange
 
-An exchange caches its extracted value or Promise, and replacing its response clears that cache. A rejected extraction Promise stays cached; a synchronous throw does not populate the cache. This avoids repeated extraction on that exchange, but does not cache HTTP responses across requests or deduplicate queries. Data freshness remains an application decision. See [packages/fetcher/src/fetchExchange.ts:224](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L224) and [packages/fetcher/src/fetchExchange.ts:278](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L278).
+An exchange caches its extracted value or Promise, and replacing its response clears that cache. A rejected extraction Promise stays cached; a synchronous throw does not populate the cache. This avoids repeated extraction on that exchange, but does not cache HTTP responses across requests or deduplicate queries. Data freshness remains an application decision. See [packages/fetcher/src/fetchExchange.ts:229](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L229) and [packages/fetcher/src/fetchExchange.ts:283](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L283).
 
 For implementation, use [interceptor guidance](../guides/http/interceptors.md), [interceptor reference](../reference/fetcher/interceptors.md), and [result reference](../reference/fetcher/results.md). The [failure model](./failure-model.md) explains why a transport timeout is not a deadline for the full body or stream.
 
@@ -2250,10 +2249,10 @@ Handle failures where the operation completes. Receiving an HTTP response, decod
 | Network rejection               | Request interceptor pipeline, normally wrapped in `ExchangeError`                                                   | Inspect the underlying cause and decide whether replay is safe                              |
 | Non-2xx HTTP status             | Default status validation rejects with `HttpStatusValidationError` itself, an `ExchangeError` carrying the exchange | Handle the service's error response and status; HTTP 2xx still needs business-result checks |
 | JSON or custom extraction       | After the exchange pipeline; rejects directly to `request()` caller                                                 | Catch around result consumption and validate the fields you use                             |
-| Error interceptor itself throws | Directly out of error handling                                                                                      | Do not assume every rejection is `ExchangeError`                                            |
+| Error interceptor itself throws | Stops the error phase; replaces `exchange.error` and rejects as `ExchangeError` (thrown value on `cause`)           | Inspect `error.cause` when catching errors thrown by error interceptors or callbacks        |
 | SSE read/transform failure      | During asynchronous stream iteration                                                                                | Handle partial output and dispose the reader                                                |
 
-Default status validation: [packages/fetcher/src/validateStatusInterceptor.ts:169](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L169). Wrapping, rethrow and recovery: [packages/fetcher/src/interceptorManager.ts:204](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L204). Extraction: [packages/fetcher/src/fetcher.ts:246](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L246) and [packages/fetcher/src/resultExtractor.ts:69](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L69). A status failure matches `instanceof HttpStatusValidationError` directly. A timeout or network failure is wrapped, so an outer `instanceof FetchTimeoutError` check misses it; inspect the `ExchangeError` cause as shown in the [failure guide](../guides/http/failures.md) and [error reference](../reference/fetcher/errors-and-cancellation.md).
+Default status validation: [packages/fetcher/src/validateStatusInterceptor.ts:208](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L208). Wrapping, rethrow and recovery: [packages/fetcher/src/interceptorManager.ts:240](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L240). Extraction: [packages/fetcher/src/fetcher.ts:258](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L258) and [packages/fetcher/src/resultExtractor.ts:71](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L71). A status failure matches `instanceof HttpStatusValidationError` directly. A timeout or network failure is wrapped, so an outer `instanceof FetchTimeoutError` check misses it; inspect the `ExchangeError` cause as shown in the [failure guide](../guides/http/failures.md) and [error reference](../reference/fetcher/errors-and-cancellation.md).
 
 ## Timeout and cancellation are different controls
 
@@ -2263,19 +2262,19 @@ Default status validation: [packages/fetcher/src/validateStatusInterceptor.ts:16
 | Neither supplied, timeout enabled                       | Library aborts the Fetch with its own timer                                    | Library clears its timer; nothing is written to the request                                  |
 | Timeout disabled                                        | Native Fetch, aborted by the supplied `signal` or `abortController` if present | Caller                                                                                       |
 
-The combination is implemented in [packages/fetcher/src/timeout.ts:184](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L184). The timer ends when the Fetch race settles, not when subsequent `response.json()` or the whole SSE stream finishes. A timeout rejects with `FetchTimeoutError`; a caller abort rejects with the caller's abort reason. For a whole-operation deadline, own the signal and the full consumption lifecycle. Follow [cancellation guidance](../guides/http/cancellation.md).
+The combination is implemented in [packages/fetcher/src/timeout.ts:205](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L205). The timer ends when the Fetch race settles, not when subsequent `response.json()` or the whole SSE stream finishes. A timeout rejects with `FetchTimeoutError`; a caller abort rejects with the caller's abort reason. For a whole-operation deadline, own the signal and the full consumption lifecycle. Follow [cancellation guidance](../guides/http/cancellation.md).
 
 Cancellation does not roll back a write already received by the server. Before retrying after a timeout or lost response, use the endpoint's idempotency and result-reconciliation contract.
 
 ## Hooks change how errors reach components
 
-`useExecutePromise` stores errors in state, and `execute()` never rejects: it resolves to the state the execution ended in (`success`, `error`, or `idle` when cancelled), so a caller branches on `status` instead of catching. An error named `AbortError`, such as one from a signal of your own, returns to idle. `onSuccess`/`onError` run only for the current execution; a throwing callback is reported with `console.error` and does not change state. A new execution, `abort()`, `reset()` and unmount abort the execution's controller, but a generic Promise must cooperate with that controller. `useFetcher` additionally exposes the failed request's `exchange` from an `ExchangeError`, for example to read a 404 status. See [packages/react/src/core/useExecutePromise.ts:107](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/useExecutePromise.ts#L107) and [React request guide](../guides/react/requests.md).
+`useExecutePromise` stores errors in state, and `execute()` never rejects: it resolves to the state the execution ended in (`success`, `error`, or `idle` when cancelled), so a caller branches on `status` instead of catching. An error named `AbortError`, such as one from a signal of your own, returns to idle. `onSuccess`/`onError` run only for the current execution; a throwing callback is reported with `console.error` and does not change state. A new execution, `abort()`, `reset()` and unmount abort the execution's controller, but a generic Promise must cooperate with that controller. `useFetcher` additionally exposes the failed request's `exchange` from an `ExchangeError`, for example to read a 404 status. See [packages/react/src/core/useExecutePromise.ts:122](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/useExecutePromise.ts#L122) and [React request guide](../guides/react/requests.md).
 
 ## Streams and authentication have specific recovery contracts
 
-SSE JSON transformation calls `JSON.parse`; unhandled transformer errors become stream errors. Read failures surface during iteration. Early return or `break` cancels the reader and releases its lock; normal completion also releases the lock. The initial exchange succeeding says nothing about the remaining stream. There is no automatic reconnect, deduplication, or exactly-once delivery guarantee. See [packages/eventstream/src/jsonServerSentEventTransformStream.ts:80](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/jsonServerSentEventTransformStream.ts#L80), [packages/eventstream/src/safeTransformer.ts:58](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/safeTransformer.ts#L58), [packages/eventstream/src/readableStreamAsyncIterable.ts:102](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/readableStreamAsyncIterable.ts#L102), and [SSE consumption reference](../reference/eventstream/consumption-and-cancellation.md).
+SSE JSON transformation calls `JSON.parse`; unhandled transformer errors become stream errors. Read failures surface during iteration. Early return or `break` cancels the reader and releases its lock; normal completion also releases the lock. The initial exchange succeeding says nothing about the remaining stream. There is no automatic reconnect, deduplication, or exactly-once delivery guarantee. See [packages/eventstream/src/jsonServerSentEventTransformStream.ts:79](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/jsonServerSentEventTransformStream.ts#L79), [packages/eventstream/src/safeTransformer.ts:61](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/safeTransformer.ts#L61), [packages/eventstream/src/readableStreamAsyncIterable.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/readableStreamAsyncIterable.ts#L151), and [SSE consumption reference](../reference/eventstream/consumption-and-cancellation.md).
 
-The core default pipeline does not provide a general retry policy. An interceptor that refreshes credentials and replays a request owns that protocol; it is not arbitrary-error retry. Request-body replayability, write idempotency, and server outcomes remain application concerns. CoSec authentication moved to the CoSec repository: use `@ahoo-wang/cosec-fetcher` (was `@ahoo-wang/fetcher-cosec`) and `@ahoo-wang/cosec-react` (was the security hooks in `@ahoo-wang/fetcher-react`), on npm's `beta` tag until CoSec 8.0 GA. See [cosec.ahoo.me](https://cosec.ahoo.me/integration/clients).
+The core default pipeline does not provide a general retry policy. An interceptor that refreshes credentials and replays a request owns that protocol; it is not arbitrary-error retry. Request-body replayability, write idempotency, and server outcomes remain application concerns. CoSec authentication moved to the CoSec repository: use `@ahoo-wang/cosec-fetcher` (was `@ahoo-wang/fetcher-cosec`) and `@ahoo-wang/cosec-react` (was the security hooks in `@ahoo-wang/fetcher-react`). See the [CoSec migration guide](../guides/integrations/cosec.md) and [cosec.ahoo.me](https://cosec.ahoo.me/integration/clients).
 
 </doc>
 
@@ -2432,7 +2431,7 @@ The client selects JSON extraction in the third argument to `get`. It also confi
 
 ## Run in this repository
 
-From the repository root, use the repository's Node `>=22.12.0` and pnpm `10.34.5` toolchain:
+From the repository root, use the repository's Node `>=22.12.0` and pnpm `10.34.9` toolchain:
 
 ```bash
 pnpm --filter @ahoo-wang/fetcher build
@@ -2531,7 +2530,7 @@ export function ReactRequests({ baseURL = '/api' }: { baseURL?: string }) {
 
 ## Run the verified fixture
 
-Contributors need Node `>=22.12.0`, pnpm `10.34.5`, and the repository dependencies installed. From the repository root, run:
+Contributors need Node `>=22.12.0`, pnpm `10.34.9`, and the repository dependencies installed. From the repository root, run:
 
 ```bash
 pnpm exec vitest run --project=storybook stories/docs/ReactRequests.test.stories.tsx
@@ -2543,7 +2542,7 @@ The Storybook fixture intercepts `fetch` for `https://api.example.test`: `/users
 
 ## Use it in a Vite application
 
-The consumer setup below assumes an existing React + TypeScript Vite application. This repository is validated with Node `>=22.12.0`, pnpm `10.34.5`, Vite `^8.2.2`, TypeScript `^6.0.3`, and React/React DOM `^19.3.0`. The published Fetcher packages themselves declare Node `>=18.20.8`.
+The consumer setup below assumes an existing React + TypeScript Vite application. This repository is validated with Node `>=22.12.0`, pnpm `10.34.9`, Vite `^8.3.8`, TypeScript `^6.0.3`, and React/React DOM `^19.3.1`. The published Fetcher packages themselves declare Node `>=18.20.8`.
 
 Install the React package and its declared peer package graph explicitly:
 
@@ -2552,7 +2551,7 @@ pnpm add @ahoo-wang/fetcher@^8.0.0 \
   @ahoo-wang/fetcher-react@^8.0.0 \
   @ahoo-wang/fetcher-eventbus@^8.0.0 \
   @ahoo-wang/fetcher-storage@^8.0.0 \
-  react@^19.3.0 react-dom@^19.3.0
+  react@^19.3.1 react-dom@^19.3.1
 ```
 
 These are the hooks of the 8.x line (React ^19.0.0 peer), the hook model introduced in 6.0; the CoSec security hooks are not part of it (see [CoSec migration](../guides/integrations/cosec.md)). The Wow query hooks belong to the 5.x line only (`@ahoo-wang/fetcher-react@^5.1.3`); from 6.0 they live in the [Wow repository](https://github.com/Ahoo-Wang/Wow/tree/main/typescript) ([wow.ahoo.me](https://wow.ahoo.me)).
@@ -2845,7 +2844,7 @@ For documentation-only work, follow [Documentation maintenance](./documentation.
 
 ## Match the toolchain
 
-Use Node `>=22.12.0` and pnpm `10.34.5`, as declared by the root package.json. Package consumers have their own engine and peer requirements; see [Installation](../start/installation.md).
+Use Node `>=22.12.0` and pnpm `10.34.9`, as declared by the root package.json. Package consumers have their own engine and peer requirements; see [Installation](../start/installation.md).
 
 ```bash
 pnpm install --frozen-lockfile
@@ -2888,7 +2887,7 @@ Get approval before adding packages or changing root TypeScript/build configurat
 | Documentation          | `pnpm --dir wiki build`                        | Build and internal links                         |
 | Reference coverage     | `node --test wiki/test/documentation.test.mjs` | Bilingual page metadata and generated corpus     |
 
-Tests belong in the package’s existing test layout. React and Viewer use jsdom; Viewer loads test/setup.ts. Storybook browser tests are separate from test:unit.
+Tests belong in the package’s existing test layout. React uses jsdom. Storybook browser tests are separate from test:unit.
 
 ## Check Mermaid in a browser
 
@@ -2995,7 +2994,7 @@ HTTP requests with explicit result extraction, ordered interceptors, and native 
 pnpm add @ahoo-wang/fetcher
 ```
 
-Version 5.0.0 declares Node >=18.20.8 for consumers. Repository development has a separate Node >=22.12.0 / pnpm 10.34.5 requirement. Browser/runtime APIs used by a feature must also exist; the engine range is not a promise that every Web API (for example Response.bytes) is available.
+Version 8.0.0 declares Node >=18.20.8 for consumers. Repository development has a separate Node >=22.12.0 / pnpm 10.34.9 requirement. Browser/runtime APIs used by a feature must also exist; the engine range is not a promise that every Web API (for example Response.bytes) is available.
 
 ## Choose an entry point
 
@@ -3233,11 +3232,11 @@ console.assert(exchange.request.timeout === 0);
 
 ## Builder {#builder}
 
-`new UrlBuilder(baseURL: string, urlTemplateStyle?)` exposes mutable `baseURL` and `urlTemplateResolver`. `build(url: string, params?: UrlParams): string` resolves both parts; `applyParams(url: string, params?: UrlParams): string` does the same for a URL already combined with the base URL, without prefixing it again; `resolveRequestUrl(request: FetchRequest)` delegates to `build`. `UrlBuilderCapable` requires a `urlBuilder`. `UrlParams.path` and `.query` are optional `Record<string, any>` values.
+`new UrlBuilder(baseURL?: string, urlTemplateStyle?)` (defaulting `baseURL` to `''`) exposes mutable `baseURL` and `urlTemplateResolver`. `build(url: string, params?: UrlParams): string` resolves both parts; `applyParams(url: string, params?: UrlParams): string` does the same for a URL already combined with the base URL, without prefixing it again; `resolveRequestUrl(request: FetchRequest)` delegates to `build`. `UrlBuilderCapable` requires a `urlBuilder`. `UrlParams.path` is an optional `Record<string, any>` and `UrlParams.query` is an optional `Record<string, any> | URLSearchParams`.
 
 `combineURLs(baseURL, relativeURL)` trims trailing/leading slash runs at the join. Empty relative URL returns the base unchanged; an absolute or protocol-relative second URL overrides the base. `isAbsoluteURL` recognizes an optional scheme followed by `//`, not every URI scheme (`data:` is not classified as absolute by this helper).
 
-Query values are serialized by `toSearchParams(query)`: `undefined`/`null` values are omitted, an array becomes one parameter per item (`ids=1&ids=2`, skipping null/undefined items), a `Date` becomes its ISO 8601 text, and anything else becomes `String(value)` (an object becomes its string representation). A `URLSearchParams` passed as `query` is taken as is, repeated keys included; `Fetcher` copies it as a `URLSearchParams` and `mergeRequest` merges it with `mergeQuery`, where a name in the later layer replaces every value of that name. A `Date` or `URLSearchParams` made in another realm (a same-origin iframe, a Node `vm` context) is treated the same as one made here. `formatUrlParam(value)` is the shared value-to-text rule (`Date` → `toISOString()`, otherwise `String(value)`). Existing query text is preserved and new parameters append before a fragment, choosing `?`, `&`, or no extra separator after a trailing `?`/`&`.
+Query values are serialized by `toSearchParams(query)`: `undefined`/`null` values are omitted, an array becomes one parameter per item (`ids=1&ids=2`, skipping null/undefined items), a `Date` becomes its ISO 8601 text, and anything else becomes `String(value)` (an object becomes its string representation). A `URLSearchParams` passed as `query` is taken as is, repeated keys included; `Fetcher` copies it with `copyQuery` (preserving `URLSearchParams` rather than spreading it into `{}`) and `mergeRequest` merges it with `mergeQuery`, where a name in the later layer replaces every value of that name. A `Date` or `URLSearchParams` made in another realm (a same-origin iframe, a Node `vm` context) is treated the same as one made here. `formatUrlParam(value)` is the shared value-to-text rule (`Date` → `toISOString()`, otherwise `String(value)`). Existing query text is preserved and new parameters append before a fragment, choosing `?`, `&`, or no extra separator after a trailing `?`/`&`.
 
 ## Template resolvers {#templates}
 
@@ -3279,19 +3278,21 @@ console.assert(
 | Symbol                                                                       | Implementation                                                                                                                |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | <a id="urlparams"></a>`UrlParams`                                            | [urlBuilder.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L29)                     |
-| <a id="urlbuilder"></a>`UrlBuilder`                                          | [urlBuilder.ts:145](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L145)                   |
+| <a id="urlbuilder"></a>`UrlBuilder`                                          | [urlBuilder.ts:148](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L148)                   |
 | <a id="tosearchparams"></a>`toSearchParams`                                  | [urlBuilder.ts:80](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L80)                     |
-| <a id="urlbuildercapable"></a>`UrlBuilderCapable`                            | [urlBuilder.ts:251](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L251)                   |
+| <a id="copyquery"></a>`copyQuery`                                            | [urlBuilder.ts:95](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L95)                     |
+| <a id="mergequery"></a>`mergeQuery`                                          | [urlBuilder.ts:108](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L108)                   |
+| <a id="urlbuildercapable"></a>`UrlBuilderCapable`                            | [urlBuilder.ts:254](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L254)                   |
 | <a id="urltemplatestyle"></a>`UrlTemplateStyle`                              | [urlTemplateResolver.ts:22](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L22)   |
 | <a id="geturltemplateresolver"></a>`getUrlTemplateResolver`                  | [urlTemplateResolver.ts:65](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L65)   |
 | <a id="urltemplateresolver"></a>`UrlTemplateResolver`                        | [urlTemplateResolver.ts:94](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L94)   |
 | <a id="formaturlparam"></a>`formatUrlParam`                                  | [urlTemplateResolver.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L151) |
-| <a id="urltemplateregexresolve"></a>`urlTemplateRegexResolve`                | [urlTemplateResolver.ts:186](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L186) |
-| <a id="urltemplateregexextract"></a>`urlTemplateRegexExtract`                | [urlTemplateResolver.ts:207](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L207) |
-| <a id="uritemplateresolver"></a>`UriTemplateResolver`                        | [urlTemplateResolver.ts:235](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L235) |
-| <a id="uritemplateresolver-instance"></a>`uriTemplateResolver`               | [urlTemplateResolver.ts:327](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L327) |
-| <a id="expressurltemplateresolver"></a>`ExpressUrlTemplateResolver`          | [urlTemplateResolver.ts:346](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L346) |
-| <a id="expressurltemplateresolver-instance"></a>`expressUrlTemplateResolver` | [urlTemplateResolver.ts:429](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L429) |
+| <a id="urltemplateregexresolve"></a>`urlTemplateRegexResolve`                | [urlTemplateResolver.ts:208](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L208) |
+| <a id="urltemplateregexextract"></a>`urlTemplateRegexExtract`                | [urlTemplateResolver.ts:231](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L231) |
+| <a id="uritemplateresolver"></a>`UriTemplateResolver`                        | [urlTemplateResolver.ts:260](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L260) |
+| <a id="uritemplateresolver-instance"></a>`uriTemplateResolver`               | [urlTemplateResolver.ts:352](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L352) |
+| <a id="expressurltemplateresolver"></a>`ExpressUrlTemplateResolver`          | [urlTemplateResolver.ts:371](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L371) |
+| <a id="expressurltemplateresolver-instance"></a>`expressUrlTemplateResolver` | [urlTemplateResolver.ts:454](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L454) |
 | <a id="isabsoluteurl"></a>`isAbsoluteURL`                                    | [urls.ts:27](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urls.ts#L27)                                 |
 | <a id="combineurls"></a>`combineURLs`                                        | [urls.ts:49](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urls.ts#L49)                                 |
 
@@ -3478,7 +3479,7 @@ Choose `validateStatus` for a reusable HTTP acceptance policy, a request attribu
 | `HttpStatusValidationError(exchange, problem?)` | Created by status validation; includes status and URL. The exchange rejects with it as is (not wrapped), and `.exchange.error` is the same error. `problem` holds the response's [problem details](#problem-details) when it is `application/problem+json`. |
 | `FetchTimeoutError(request)`                    | Stores the timed-out request and a message including timeout, method (GET fallback), and URL.                                                                                                                                                               |
 | `ValidateStatus`                                | `(status: number) => boolean`; constructor option or `new ValidateStatusInterceptor(predicate, options?)`.                                                                                                                                                  |
-| `ValidateStatusOptions`                         | `{ problemDetails?: boolean }`, `true` by default: whether a rejected problem response has its details read onto the error.                                                                                                                                 |     |
+| `ValidateStatusOptions`                         | `{ problemDetails?: boolean }`, `true` by default: whether a rejected problem response has its details read onto the error.                                                                                                                                 |
 | `IGNORE_VALIDATE_STATUS`                        | Attribute key `'__ignoreValidateStatus__'`; only literal `true` bypasses validation.                                                                                                                                                                        |
 
 Validation skips exchanges with no response. An outer pipeline failure is normally `ExchangeError`: a status failure is the `HttpStatusValidationError` itself, any other error (timeout, network, abort reason, a request/response/error interceptor's throw) is wrapped with the original as `cause`. Only a later extractor failure can escape without that wrapper. Do not assume every failure has a response or every rejection is an Error object.
@@ -3553,8 +3554,8 @@ try {
 | <a id="fetchtimeouterror"></a>`FetchTimeoutError`                                 | [timeout.ts:35](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L35)                                       |
 | <a id="timeoutcapable"></a>`TimeoutCapable`                                       | [timeout.ts:60](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L60)                                       |
 | <a id="resolvetimeout"></a>`resolveTimeout`                                       | [timeout.ts:81](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L81)                                       |
-| <a id="fetchimplementation"></a>`FetchImplementation`                             | [timeout.ts:138](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L138)                                     |
-| <a id="timeoutfetch"></a>`timeoutFetch`                                           | [timeout.ts:192](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L192)                                     |
+| <a id="fetchimplementation"></a>`FetchImplementation`                             | [timeout.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L151)                                     |
+| <a id="timeoutfetch"></a>`timeoutFetch`                                           | [timeout.ts:205](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L205)                                     |
 | <a id="httpstatusvalidationerror"></a>`HttpStatusValidationError`                 | [validateStatusInterceptor.ts:35](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L35)   |
 | <a id="validatestatus"></a>`ValidateStatus`                                       | [validateStatusInterceptor.ts:87](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L87)   |
 | <a id="validate_status_interceptor_name"></a>`VALIDATE_STATUS_INTERCEPTOR_NAME`   | [validateStatusInterceptor.ts:95](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L95)   |
@@ -3656,17 +3657,19 @@ Find a known symbol below. For installation and entry-point selection, start at 
 | `FetchTimeoutError`                 | [Errors, timeouts, and cancellation](errors-and-cancellation.md#fetchtimeouterror)                 | [timeout.ts:35](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L35)                                       |
 | `TimeoutCapable`                    | [Errors, timeouts, and cancellation](errors-and-cancellation.md#timeoutcapable)                    | [timeout.ts:60](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L60)                                       |
 | `resolveTimeout`                    | [Errors, timeouts, and cancellation](errors-and-cancellation.md#resolvetimeout)                    | [timeout.ts:81](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L81)                                       |
-| `FetchImplementation`               | [Errors, timeouts, and cancellation](errors-and-cancellation.md#fetchimplementation)               | [timeout.ts:138](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L138)                                     |
-| `timeoutFetch`                      | [Errors, timeouts, and cancellation](errors-and-cancellation.md#timeoutfetch)                      | [timeout.ts:192](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L192)                                     |
+| `FetchImplementation`               | [Errors, timeouts, and cancellation](errors-and-cancellation.md#fetchimplementation)               | [timeout.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L151)                                     |
+| `timeoutFetch`                      | [Errors, timeouts, and cancellation](errors-and-cancellation.md#timeoutfetch)                      | [timeout.ts:205](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L205)                                     |
 | `PartialBy`                         | [Exchanges and result extraction](results.md#partialby)                                            | [types.ts:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/types.ts#L31)                                           |
 | `RequiredBy`                        | [Exchanges and result extraction](results.md#requiredby)                                           | [types.ts:50](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/types.ts#L50)                                           |
 | `RemoveReadonlyFields`              | [Exchanges and result extraction](results.md#removereadonlyfields)                                 | [types.ts:83](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/types.ts#L83)                                           |
 | `NamedCapable`                      | [Client and registration](client.md#namedcapable)                                                  | [types.ts:141](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/types.ts#L141)                                         |
 | `FetcherConfigurer`                 | [Client and registration](client.md#fetcherconfigurer)                                             | [fetcherConfigurer.ts:39](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcherConfigurer.ts#L39)                   |
 | `UrlParams`                         | [URL construction and templates](urls.md#urlparams)                                                | [urlBuilder.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L29)                                 |
-| `UrlBuilder`                        | [URL construction and templates](urls.md#urlbuilder)                                               | [urlBuilder.ts:145](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L145)                               |
+| `UrlBuilder`                        | [URL construction and templates](urls.md#urlbuilder)                                               | [urlBuilder.ts:148](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L148)                               |
 | `toSearchParams`                    | [URL construction and templates](urls.md#tosearchparams)                                           | [urlBuilder.ts:80](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L80)                                 |
-| `UrlBuilderCapable`                 | [URL construction and templates](urls.md#urlbuildercapable)                                        | [urlBuilder.ts:251](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L251)                               |
+| `copyQuery`                         | [URL construction and templates](urls.md#copyquery)                                                | [urlBuilder.ts:95](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L95)                                 |
+| `mergeQuery`                        | [URL construction and templates](urls.md#mergequery)                                               | [urlBuilder.ts:108](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L108)                               |
+| `UrlBuilderCapable`                 | [URL construction and templates](urls.md#urlbuildercapable)                                        | [urlBuilder.ts:254](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L254)                               |
 | `URL_RESOLVE_INTERCEPTOR_NAME`      | [Interceptor pipeline](interceptors.md#url_resolve_interceptor_name)                               | [urlResolveInterceptor.ts:25](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlResolveInterceptor.ts#L25)           |
 | `URL_RESOLVE_INTERCEPTOR_ORDER`     | [Interceptor pipeline](interceptors.md#url_resolve_interceptor_order)                              | [urlResolveInterceptor.ts:30](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlResolveInterceptor.ts#L30)           |
 | `UrlResolveInterceptor`             | [Interceptor pipeline](interceptors.md#urlresolveinterceptor)                                      | [urlResolveInterceptor.ts:57](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlResolveInterceptor.ts#L57)           |
@@ -3674,12 +3677,12 @@ Find a known symbol below. For installation and entry-point selection, start at 
 | `getUrlTemplateResolver`            | [URL construction and templates](urls.md#geturltemplateresolver)                                   | [urlTemplateResolver.ts:65](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L65)               |
 | `UrlTemplateResolver`               | [URL construction and templates](urls.md#urltemplateresolver)                                      | [urlTemplateResolver.ts:94](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L94)               |
 | `formatUrlParam`                    | [URL construction and templates](urls.md#formaturlparam)                                           | [urlTemplateResolver.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L151)             |
-| `urlTemplateRegexResolve`           | [URL construction and templates](urls.md#urltemplateregexresolve)                                  | [urlTemplateResolver.ts:186](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L186)             |
-| `urlTemplateRegexExtract`           | [URL construction and templates](urls.md#urltemplateregexextract)                                  | [urlTemplateResolver.ts:207](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L207)             |
-| `UriTemplateResolver`               | [URL construction and templates](urls.md#uritemplateresolver)                                      | [urlTemplateResolver.ts:235](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L235)             |
-| `uriTemplateResolver`               | [URL construction and templates](urls.md#uritemplateresolver-instance)                             | [urlTemplateResolver.ts:327](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L327)             |
-| `ExpressUrlTemplateResolver`        | [URL construction and templates](urls.md#expressurltemplateresolver)                               | [urlTemplateResolver.ts:346](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L346)             |
-| `expressUrlTemplateResolver`        | [URL construction and templates](urls.md#expressurltemplateresolver-instance)                      | [urlTemplateResolver.ts:429](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L429)             |
+| `urlTemplateRegexResolve`           | [URL construction and templates](urls.md#urltemplateregexresolve)                                  | [urlTemplateResolver.ts:208](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L208)             |
+| `urlTemplateRegexExtract`           | [URL construction and templates](urls.md#urltemplateregexextract)                                  | [urlTemplateResolver.ts:231](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L231)             |
+| `UriTemplateResolver`               | [URL construction and templates](urls.md#uritemplateresolver)                                      | [urlTemplateResolver.ts:260](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L260)             |
+| `uriTemplateResolver`               | [URL construction and templates](urls.md#uritemplateresolver-instance)                             | [urlTemplateResolver.ts:352](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L352)             |
+| `ExpressUrlTemplateResolver`        | [URL construction and templates](urls.md#expressurltemplateresolver)                               | [urlTemplateResolver.ts:371](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L371)             |
+| `expressUrlTemplateResolver`        | [URL construction and templates](urls.md#expressurltemplateresolver-instance)                      | [urlTemplateResolver.ts:454](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L454)             |
 | `isAbsoluteURL`                     | [URL construction and templates](urls.md#isabsoluteurl)                                            | [urls.ts:27](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urls.ts#L27)                                             |
 | `combineURLs`                       | [URL construction and templates](urls.md#combineurls)                                              | [urls.ts:49](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urls.ts#L49)                                             |
 | `mergeRecords`                      | [Requests, headers, and bodies](requests.md#mergerecords)                                          | [utils.ts:44](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/utils.ts#L44)                                           |
@@ -3708,7 +3711,7 @@ pnpm add @ahoo-wang/fetcher-decorator @ahoo-wang/fetcher
 
 Enable legacy TypeScript decorators in the consuming project: `experimentalDecorators: true`. `emitDecoratorMetadata` is not needed; the package never reads `design:*` metadata. `reflect-metadata` is a regular dependency imported by the package; it is installed automatically.
 
-Version 5.0.0 declares Node >=18.20.8 for consumers. Repository development has a separate Node >=22.12.0 / pnpm 10.34.5 requirement. Browser/runtime APIs used by a feature must also exist; the engine range is not a promise that every Web API (for example Response.bytes) is available.
+Version 8.0.0 declares Node >=18.20.8 for consumers. Repository development has a separate Node >=22.12.0 / pnpm 10.34.9 requirement. Browser/runtime APIs used by a feature must also exist; the engine range is not a promise that every Web API (for example Response.bytes) is available.
 
 ## Choose an entry point
 
@@ -3956,7 +3959,7 @@ void updateUser;
 
 # Metadata and execution lifecycle
 
-Decorated methods resolve a fresh exchange for each call while reusing a per-instance, per-method executor. Hooks run on the service instance, so avoid storing mutable per-request state on that instance when calls can overlap.
+Decorated methods build a fresh `RequestExecutor` and resolve a fresh exchange for each call (no executor caching). Hooks run on the service instance, so avoid storing mutable per-request state on that instance when calls can overlap.
 
 Choose `beforeExecute` to add per-call exchange attributes or select an extractor; choose `afterExecute` to inspect a validated response without consuming its body. Both are optional and have no default action. Call `RequestExecutor` or manipulate `FunctionMetadata` only when building a runtime extension; regular services need neither.
 
@@ -3983,7 +3986,7 @@ Both hooks return `void | Promise<void>`. Before runs before body/URL intercepto
 | Member                        | Return / precedence                                                                                                                                        |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `fetcher`                     | Required Fetcher resolved from endpoint, API, global registry. Missing registration throws.                                                                |
-| `resolvePath(parameterPath?)` | Combine endpoint/API basePath and parameter/endpoint path using truthy fallback. Absolute endpoint paths override the base.                                |
+| `resolvePath(parameterPath?)` | Combine endpoint/API basePath and parameter/endpoint path using nullish (`??`) fallback. Absolute endpoint paths override the base.                        |
 | `resolveTimeout()`            | Endpoint defined timeout, then API; client fallback is applied later.                                                                                      |
 | `resolveResultExtractor()`    | Endpoint, API, JSON default.                                                                                                                               |
 | `resolveAttributes()`         | New Map; API then endpoint entries.                                                                                                                        |
@@ -4049,7 +4052,7 @@ console.assert((await new Health().check()).ok);
 | <a id="endpointreturntype"></a>`EndpointReturnType`                             | [endpointReturnTypeCapable.ts:14](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointReturnTypeCapable.ts#L14) |
 | <a id="endpointreturntypecapable"></a>`EndpointReturnTypeCapable`               | [endpointReturnTypeCapable.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointReturnTypeCapable.ts#L19) |
 | <a id="executelifecycle"></a>`ExecuteLifeCycle`                                 | [executeLifeCycle.ts:23](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/executeLifeCycle.ts#L23)                   |
-| <a id="functionmetadata"></a>`FunctionMetadata`                                 | [functionMetadata.ts:118](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/functionMetadata.ts#L118)                 |
+| <a id="functionmetadata"></a>`FunctionMetadata`                                 | [functionMetadata.ts:139](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/functionMetadata.ts#L139)                 |
 | <a id="decorator_target_attribute_key"></a>`DECORATOR_TARGET_ATTRIBUTE_KEY`     | [requestExecutor.ts:17](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/requestExecutor.ts#L17)                     |
 | <a id="decorator_metadata_attribute_key"></a>`DECORATOR_METADATA_ATTRIBUTE_KEY` | [requestExecutor.ts:18](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/requestExecutor.ts#L18)                     |
 | <a id="requestexecutor"></a>`RequestExecutor`                                   | [requestExecutor.ts:61](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/requestExecutor.ts#L61)                     |
@@ -4122,7 +4125,7 @@ Local serial/parallel delivery and optional cross-context broadcasting.
 pnpm add @ahoo-wang/fetcher-eventbus
 ```
 
-Version 5.0.0 declares Node >=18.20.8 for consumers. Repository development has a separate Node >=22.12.0 / pnpm 10.34.5 requirement. Browser/runtime APIs used by a feature must also exist; the engine range is not a promise that every Web API (for example Response.bytes) is available.
+Version 8.0.0 declares Node >=18.20.8 for consumers. Repository development has a separate Node >=22.12.0 / pnpm 10.34.9 requirement. Browser/runtime APIs used by a feature must also exist; the engine range is not a promise that every Web API (for example Response.bytes) is available.
 
 ## Choose an entry point
 
@@ -4378,7 +4381,7 @@ pnpm add @ahoo-wang/fetcher-eventstream @ahoo-wang/fetcher
 
 The selected runtime needs `Response`, `ReadableStream`, `TransformStream` and `TextDecoderStream` before importing this package. Root import installs the documented Response helpers; it does not supply these Web APIs.
 
-Version 5.0.0 declares Node >=18.20.8 for consumers. Repository development has a separate Node >=22.12.0 / pnpm 10.34.5 requirement. Browser/runtime APIs used by a feature must also exist; the engine range is not a promise that every Web API (for example Response.bytes) is available.
+Version 8.0.0 declares Node >=18.20.8 for consumers. Repository development has a separate Node >=22.12.0 / pnpm 10.34.9 requirement. Browser/runtime APIs used by a feature must also exist; the engine range is not a promise that every Web API (for example Response.bytes) is available.
 
 ## Choose an entry point
 
@@ -4719,7 +4722,7 @@ pnpm add @ahoo-wang/fetcher-storage @ahoo-wang/fetcher-eventbus
 
 The command includes the peer chain: Storage → EventBus, which has no dependencies. Browser persistence needs accessible localStorage; non-browser defaults use a fresh memory store.
 
-Version 5.0.0 declares Node >=18.20.8 for consumers. Repository development has a separate Node >=22.12.0 / pnpm 10.34.5 requirement. Browser/runtime APIs used by a feature must also exist; the engine range is not a promise that every Web API (for example Response.bytes) is available.
+Version 8.0.0 declares Node >=18.20.8 for consumers. Repository development has a separate Node >=22.12.0 / pnpm 10.34.9 requirement. Browser/runtime APIs used by a feature must also exist; the engine range is not a promise that every Web API (for example Response.bytes) is available.
 
 ## Choose an entry point
 
@@ -4847,7 +4850,7 @@ Use a string serializer with `KeyStorage`; use a native `Storage` backend or the
 
 ## Backend selection {#runtime}
 
-`isBrowser(): boolean` only checks `typeof window !== 'undefined'`. `getStorage(): Storage` returns `window.localStorage` in that case, otherwise a **new** `InMemoryStorage` on each call. It does not catch security/access errors or fall back when localStorage is blocked. For SSR request isolation or deliberate sharing, construct and inject the storage explicitly. Browser session storage is selected by passing `storage: window.sessionStorage`; there is no separate automatic session selector.
+`isBrowser(): boolean` only checks `typeof window !== 'undefined'`. `getStorage(): Storage` returns `window.localStorage` when running in a browser and `window.localStorage` is an accessible `Storage` object; otherwise (including when accessing `localStorage` throws in restricted environments) it returns a **new** `InMemoryStorage` on each call. For SSR request isolation or deliberate sharing, construct and inject the storage explicitly. Browser session storage is selected by passing `storage: window.sessionStorage`; there is no separate automatic session selector.
 
 `InMemoryStorage` implements `Storage` using `Map<string, string>`:
 
@@ -4918,7 +4921,7 @@ token.destroy();
 | Symbol                                                        | Implementation                                                                                                      |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | <a id="isbrowser"></a>`isBrowser`                             | [env.ts:20](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L20)                         |
-| <a id="getstorage"></a>`getStorage`                           | [env.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L29)                         |
+| <a id="getstorage"></a>`getStorage`                           | [env.ts:42](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L42)                         |
 | <a id="inmemorystorage"></a>`InMemoryStorage`                 | [inMemoryStorage.ts:14](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/inMemoryStorage.ts#L14) |
 | <a id="serializer"></a>`Serializer`                           | [serializer.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L19)           |
 | <a id="jsonserializer"></a>`JsonSerializer`                   | [serializer.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L41)           |
@@ -4970,7 +4973,7 @@ Static OpenAPI document types for authoring specifications and generator inputs.
 pnpm add @ahoo-wang/fetcher-openapi
 ```
 
-Version **5.0.0** declares Node **>=18.20.8** for consumers. Repository development requires Node **>=22.12.0** and pnpm **10.34.5**.
+Version **8.0.0** declares Node **>=18.20.8** for consumers. Repository development requires Node **>=22.12.0** and pnpm **10.34.9**.
 
 ## Minimal example
 
@@ -6349,7 +6352,7 @@ pnpm add @ahoo-wang/fetcher-openai @ahoo-wang/fetcher @ahoo-wang/fetcher-eventst
 
 The command includes OpenAI → Decorator/EventStream → Fetcher. Prebuilt clients do not require decorator syntax in your application; custom decorated classes do. Streaming additionally needs the [EventStream runtime APIs](../eventstream/index.md).
 
-Version **5.0.0** declares Node **>=18.20.8** for consumers. Repository development requires Node **>=22.12.0** and pnpm **10.34.5**.
+Version **8.0.0** declares Node **>=18.20.8** for consumers. Repository development requires Node **>=22.12.0** and pnpm **10.34.9**.
 
 ## Minimal example
 
@@ -6388,7 +6391,7 @@ Supply a server-side credential and a compatible base URL ending at the API pref
 
 This package implements Chat Completions. It does not expose Responses, embeddings, images, files, audio, or realtime clients. The following contract describes this SDK's implementation, not a guarantee of a provider's current model availability or limits.
 
-`OpenAI` always creates its own Fetcher and Authorization header. To use an existing authenticated proxy, construct `ChatClient({ fetcher })` instead; this also preserves that Fetcher's headers, timeout and interceptors. Pass `ChatClientOptions` (ApiMetadata without `resultExtractor` and `returnType`, which would make `completions` return something other than its declared ChatResponse or stream; call a Fetcher directly for a raw Response or FetchExchange) to the constructor: the decorator executor caches per-method metadata and rebuilds it only when the `apiMetadata` object is replaced, so mutating it in place has no effect.
+`OpenAI` always creates its own Fetcher and Authorization header. To use an existing authenticated proxy, construct `ChatClient({ fetcher })` instead; this also preserves that Fetcher's headers, timeout and interceptors. Pass `ChatClientOptions` (ApiMetadata without `resultExtractor` and `returnType`, which would make `completions` return something other than its declared ChatResponse or stream; call a Fetcher directly for a raw Response or FetchExchange) to the constructor; `apiMetadata` is stored as a `readonly` property on the client and read fresh on each call.
 
 ## Client contract
 
@@ -6442,7 +6445,7 @@ Network, HTTP-status and JSON-decoding failures propagate through Fetcher. There
 
 <span id="openai"></span>
 
-**`OpenAI`** — [packages/openai/src/openai.ts:63](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/openai.ts#L63)
+**`OpenAI`** — [packages/openai/src/openai.ts:64](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/openai.ts#L64)
 
 <span id="chatclient"></span>
 
@@ -6630,7 +6633,7 @@ The subpaths are ESM-only; the root entry also ships a UMD build. They share one
 pnpm add @ahoo-wang/fetcher @ahoo-wang/fetcher-eventbus @ahoo-wang/fetcher-react @ahoo-wang/fetcher-storage react react-dom
 ```
 
-The library package declares Node >=18.20.8; repository development requires Node >=22.12.0 and pnpm 10.34.5. The command includes all transitive internal peers (React → storage → event bus). Direct runtime dependencies (`dequal`, `immer`) are installed automatically. The external peer is React ^19.0.0; install the renderer your app uses (`react-dom` in the browser). Peers are installation requirements even when a particular feature is unused. Consumers do not need to duplicate the repository React Compiler toolchain.
+The library package declares Node >=18.20.8; repository development requires Node >=22.12.0 and pnpm 10.34.9. The command includes all transitive internal peers (React → storage → event bus). Direct runtime dependencies (`dequal`, `immer`) are installed automatically. The external peer is React ^19.0.0; install the renderer your app uses (`react-dom` in the browser). Peers are installation requirements even when a particular feature is unused. Consumers do not need to duplicate the repository React Compiler toolchain.
 
 ::: info Changed in 6.0
 The hooks were reworked around the model above (breaking). Removed: the fullscreen hooks, `useRefs`, `useForceUpdate`, `useMounted`, `useRequestId`, `useQueryState`, the `propagateError` option, `initialQuery`/`setQuery`/`getQuery` and `onBeforeExecute`. Each topic page notes what changed for its hooks; [Latest and stable values](./utilities#removed-in-6-0) lists what to use instead of the removed utilities.
@@ -6744,7 +6747,7 @@ export function ReactRequests({ baseURL = '/api' }: { baseURL?: string }) {
 
 Fetcher registration is resolved when a request is sent, so a missing named registration becomes error state. `useFetcher` does not default to JSON independently of the selected Fetcher/options: select the extractor explicitly when you need typed JSON. HTTP status, timeout and extraction failures follow the selected Fetcher's interceptor pipeline.
 
-`exchange` is not stored separately: it follows `result` and `error`. After an HTTP 404, `error` is an `ExchangeError` and `exchange.response?.status` is `404`; after `abort()` or `reset()` both are cleared. `useFetcherQuery` follows the [controlled-query contract](./promise-and-query-state#controlled-queries): keep the query in your state, `undefined` means not ready, and a deep-equal query does not resend. Every other query is sent as JSON with `Content-Type: application/json`: a string, number, boolean or `null` query is encoded too (`'Ada'` is sent as `"Ada"`, `null` as `null`), and `useDebouncedFetcherQuery` sends the same body. Changing `url` or other options updates what the next execution reads; it does not by itself send a new request. Unmount and overlapping request behavior follows [Promise state](./promise-and-query-state).
+`exchange` is not stored separately: it follows `result` and `error`. After an HTTP 404, `error` is an `ExchangeError` and `exchange.response?.status` is `404`; after `abort()` or `reset()` both are cleared. `useFetcherQuery` follows the [controlled-query contract](./promise-and-query-state#controlled-queries): keep the query in your state, `undefined` means not ready, and a deep-equal query does not resend. Every other query is sent as JSON with `Content-Type: application/json`: a string, number, boolean or `null` query is encoded too (`'Ada'` is sent as `"Ada"`, `null` as `null`), and `useDebouncedFetcherQuery` sends the same body. Changing `url` while `autoExecute` is enabled and `query` is defined triggers a new request (cancelling any in-flight request while keeping the previous `result` until it settles); changing other options updates what the next execution reads without sending a request by itself. Unmount and overlapping request behavior follows [Promise state](./promise-and-query-state).
 
 ## HTTP cancellation and timeout {#http-cancellation}
 
@@ -7450,14 +7453,14 @@ export type QueryAPIHooks<API extends Record<string, any>, E = FetcherError> = {
 
 Two kinds of debounce exist, and they expose different controls. Callback debounce (`useDebouncedCallback`, `useDebouncedExecutePromise`, `useDebouncedFetcher`) delays calls: `run(...args): void`, `cancel(): void`, `isPending(): boolean`. Value debounce (`useDebouncedValue`, `useDebouncedQuery`, `useDebouncedFetcherQuery`) delays a value: the hook follows the value once it has stopped changing and exposes `pending: boolean` and `flush(): void`. `run` is not an awaitable result; `isPending()` and `pending` describe the timer, not loading state.
 
-| Option / hook                                        | Behavior                                                                                                                                                                                                                             |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `debounce.delay`                                     | Required milliseconds; no default delay.                                                                                                                                                                                             |
-| `leading` / `trailing`                               | Defaults false / true. Explicitly disabling both throws during hook execution.                                                                                                                                                       |
-| `useDebouncedCallback(callback, options)`            | The latest callback and options are used; the returned functions are stable. A new run replaces a pending trailing timer and keeps the latest arguments.                                                                             |
-| `useDebouncedExecutePromise` / `useDebouncedFetcher` | Replace `execute` with `run`/`cancel`/`isPending`; keep result/error/abort/reset (Fetcher also `exchange`).                                                                                                                          |
-| `useDebouncedValue(value, options)`                  | Returns `{ value, pending, flush }`. The first render returns `value` itself; later changes (compared deeply) are applied after the delay.                                                                                           |
-| `useDebouncedQuery` / `useDebouncedFetcherQuery`     | A [controlled query](./promise-and-query-state#controlled-queries) whose `query` is debounced: the first query executes at once, later changes after the delay. Adds `pending` and `flush()`; `execute()` re-runs the applied query. |
+| Option / hook                                        | Behavior                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `debounce.delay`                                     | Required milliseconds; no default delay.                                                                                                                                                                                                                                       |
+| `leading` / `trailing`                               | Defaults false / true. Explicitly disabling both throws during hook execution.                                                                                                                                                                                                 |
+| `useDebouncedCallback(callback, options)`            | The latest callback and options are used; the returned functions are stable. A new run replaces a pending trailing timer and keeps the latest arguments.                                                                                                                       |
+| `useDebouncedExecutePromise` / `useDebouncedFetcher` | Replace `execute` with `run`/`cancel`/`isPending`; keep result/error/abort/reset (Fetcher also `exchange`).                                                                                                                                                                    |
+| `useDebouncedValue(value, options)`                  | Returns `{ value, pending, flush }`. The first render returns `value` itself; later changes (compared deeply) are applied after the delay.                                                                                                                                     |
+| `useDebouncedQuery` / `useDebouncedFetcherQuery`     | A [controlled query](./promise-and-query-state#controlled-queries) whose `query` (and `url` in `useDebouncedFetcherQuery`) is debounced: the first query executes at once, later changes after the delay. Adds `pending` and `flush()`; `execute()` re-runs the applied query. |
 
 A burst is a run of calls less than `delay` apart; it ends once `delay` passes without a call. `leading` invokes the first call of a burst at once, `trailing` the last one when the burst ends. With both enabled, a lone leading call does not also get a trailing invocation, and calls that keep coming inside the delay never start a second leading invocation. `cancel()` removes scheduled work but not the burst, so a call right after it is not a new leading call. Unmounting, and the effect cleanup of a StrictMode replay or a hidden `Activity`, ends the burst: the replayed mount effect's first call runs at once again. It does not abort an already running request. Conversely, request `abort()` does not clear a pending debounce timer; call both when cancelling the entire user action. Unmount clears timers and request hooks also abort active execution.
 
@@ -7750,7 +7753,7 @@ These hooks adapt shared external resources to a component. Keep `KeyStorage` an
 | `useImmerKeyStorage(storage, defaultValue?)` | Same tuple, but setter accepts an Immer draft updater; returning null removes the key. The updater receives `Draft<T>` (`Draft<T> \| null` without a non-nullish default), so readonly state is mutable in it.                                                                                                                                           |
 | `useEventSubscription({ bus, handler })`     | Automatically subscribes under `handler.name`; returns boolean-valued subscribe/unsubscribe functions. Cleanup, `unsubscribe()` included, removes only the hook's own subscription (also one registered by `subscribe()`, for example from a layout effect), never a newer one that reused the name after a `once` handler ran or after `unsubscribe()`. |
 
-Storage uses `useSyncExternalStore` and resubscribes when the storage instance changes. The server snapshot is `defaultValue ?? null`, so the server render does not read storage: on the server and during hydration the hook renders the default (so `useSecurity` and `SecurityProvider` start unauthenticated), then the stored value. Client-only rendering reads storage from the first render. A stored value is the snapshot as `KeyStorage.get()` returns it, never compared by content, so values a custom serializer restores (class instances with private fields, cyclic structures) update the hook. Only the default fallback is compared deeply, so an inline default object stays one reference across renders. Serialization/storage exceptions propagate; these hooks do not convert them into a Promise error state. The Immer updater reads the current stored value when invoked, so successive updates do not rely on a render's stale snapshot. Retained callbacks continue to target the storage they captured.
+Storage uses `useSyncExternalStore` and resubscribes when the storage instance changes. The server snapshot is `defaultValue ?? null`, so the server render does not read storage: on the server and during hydration `useKeyStorage` (and `useImmerKeyStorage`) renders the default, then the stored value. Client-only rendering reads storage from the first render. A stored value is the snapshot as `KeyStorage.get()` returns it, never compared by content, so values a custom serializer restores (class instances with private fields, cyclic structures) update the hook. Only the default fallback is compared deeply, so an inline default object stays one reference across renders. Serialization/storage exceptions propagate; these hooks do not convert them into a Promise error state. The Immer updater reads the current stored value when invoked, so successive updates do not rely on a render's stale snapshot. Retained callbacks continue to target the storage they captured.
 
 Event handlers have names; use a distinct name per subscriber. Duplicate names can reject registration, which logs a warning; cleanup then leaves the name alone, so the other subscriber's handler stays registered. The hook subscribes once per `bus` and handler `name`/`order`/`once`, and each event calls the latest `handle`, so an inline handler object does not resubscribe on every render; changing the bus, name, order or once does. The bus controls handler failure propagation and delivery order; this hook neither changes those policies nor awaits delivery on behalf of publishers.
 
@@ -16929,7 +16932,7 @@ pnpm add @ahoo-wang/fetcher
 pnpm add -D typescript
 ```
 
-以上是消费者项目的设置。参与本仓库开发则需要 Node `>=22.12.0`、pnpm `10.34.5`，并使用[开发指南](../contributing/development.md)中的命令。
+以上是消费者项目的设置。参与本仓库开发则需要 Node `>=22.12.0`、pnpm `10.34.9`，并使用[开发指南](../contributing/development.md)中的命令。
 
 安装后继续[第一个请求](./first-request.md)。
 
@@ -17359,7 +17362,7 @@ try {
 
 ## 明确恢复策略并清理
 
-显示应用错误状态，为可安全重复的操作提供手动重试。核心 Fetcher 没有安装通用重试循环。结果不确定的写操作可能已经生效，请求 ID 和幂等规则必须来自服务契约。错误拦截器可以清除 `exchange.error` 恢复，但必须提供有效响应；响应阶段不会自动再次执行。错误拦截器自己抛出的异常也可能直接逃出。
+显示应用错误状态，为可安全重复的操作提供手动重试。核心 Fetcher 没有安装通用重试循环。结果不确定的写操作可能已经生效，请求 ID 和幂等规则必须来自服务契约。错误拦截器可以清除 `exchange.error` 恢复，但必须提供有效响应；响应阶段不会自动再次执行。错误拦截器自己抛出异常时会中止错误阶段（后续错误拦截器不再执行）；抛出的值会替换 `exchange.error`，且调用仍以 `ExchangeError` 拒绝（原始异常在 `cause` 上，除非它本身已是该 exchange 的 `ExchangeError`）。
 
 记录 exchange 时不要泄露 token 或敏感请求体。页面或任务结束时取消活动请求，验证结束后停止本地夹具。
 
@@ -17490,7 +17493,7 @@ request、response 与 error 注册表分别按 `order` 升序执行。默认请
 ## 1. 准备编译器和服务端
 
 ```bash
-pnpm add @ahoo-wang/fetcher@^5.0.0 @ahoo-wang/fetcher-decorator@^5.0.0
+pnpm add @ahoo-wang/fetcher@^8.0.0 @ahoo-wang/fetcher-decorator@^8.0.0
 pnpm add -D typescript@6.0.3
 ```
 
@@ -17574,7 +17577,7 @@ export async function runUsers() {
 
 继续查阅[服务与端点元数据](../../reference/decorator/services-and-endpoints)、[参数绑定](../../reference/decorator/parameters)及[执行与取消](../../reference/decorator/execution)。
 
-[apiDecorator.ts:154](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/apiDecorator.ts#L154) 实现了方法替换。
+[apiDecorator.ts:160](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/apiDecorator.ts#L160) 实现了方法替换。
 
 [评估集成边界](../../architecture/integration-decisions.md)；[返回本组任务](./index.md)。
 
@@ -17741,7 +17744,7 @@ SSE 响应在事件到达期间保持打开。HTTP 获取、帧解析、JSON 转
 
 ## 前提与端点
 
-在已有的浏览器 TypeScript 应用中安装 `@ahoo-wang/fetcher-eventstream@^5.0.0` 及其 peer `@ahoo-wang/fetcher@^5.0.0`。应用打包器需要能够从 HTML 加载 `src/main.ts`；运行环境需要 Fetch、Response body 和 ReadableStream。以下提供完整消费函数与浏览器入口。导入模块不会启动长流，入口显式调用函数后继续执行。
+在已有的浏览器 TypeScript 应用中安装 `@ahoo-wang/fetcher-eventstream@^8.0.0` 及其 peer `@ahoo-wang/fetcher@^8.0.0`。应用打包器需要能够从 HTML 加载 `src/main.ts`；运行环境需要 Fetch、Response body 和 ReadableStream。以下提供完整消费函数与浏览器入口。导入模块不会启动长流，入口显式调用函数后继续执行。
 
 应用必须提供 `GET /events`，返回 HTTP 200、`Content-Type: text/event-stream`，随后输出这些完整帧（包括空行）：
 
@@ -18760,7 +18763,7 @@ export async function checkStateAndEvents() {
 
 ## 2. 显式选择持久化方式
 
-`InMemoryStorage` 不跨页面重载保存。浏览器 localStorage 持久化字符串，`KeyStorage` 默认以 JSON 序列化。其默认事件总线是本地的：独立创建两个存储实例不会自动组成跨标签页响应式系统。解析失败、存储访问受限和配额错误都可能抛出；由应用决定保留内存回退还是显示错误，并在相应边界处理。
+`InMemoryStorage` 不跨页面重载保存。浏览器 localStorage 持久化字符串，`KeyStorage` 默认以 JSON 序列化。其默认事件总线是本地的：独立创建两个存储实例不会自动组成跨标签页响应式系统。如果已存储的值反序列化失败，`KeyStorage` 会移除损坏条目、打印警告并回退到 `defaultValue`（或 `null`），不会抛出异常。存储访问受限和配额错误仍可能抛出；由应用决定保留内存回退还是显示错误，并在相应边界处理。
 
 ## 3. 添加浏览器标签页通知
 
@@ -18812,7 +18815,7 @@ export function watchTheme(onTheme: (theme: string) => void) {
 
 参见[存储生命周期](../../reference/storage/key-storage)、[序列化与环境](../../reference/storage/serialization-and-runtime)、[事件投递](../../reference/eventbus/events-and-delivery)及[广播 messenger](../../reference/eventbus/broadcast-and-messengers)。
 
-[keyStorage.ts:153](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L153) 选择默认本地总线，`destroy()` 会关闭它。
+[keyStorage.ts:176](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L176) 选择默认本地总线，`destroy()` 会关闭它。
 
 [评估集成边界](../../architecture/integration-decisions.md)；[返回本组任务](./index.md)。
 
@@ -18900,12 +18903,11 @@ TypeScript 类型描述数据，但不会在运行时验证响应。UI 防止旧
 
 ## 声明的内部 peer
 
-下图每条箭头表示**起点包声明终点包为内部 peer 依赖**。这是安装图，不是请求调用图。名称省略 `@ahoo-wang/fetcher-*` 前缀；`fetcher` 表示 `@ahoo-wang/fetcher`。OpenAPI 只提供类型，没有内部 peer。
+下图每条箭头表示**起点包声明终点包为内部 peer 依赖**。这是安装图，不是请求调用图。名称省略 `@ahoo-wang/fetcher-*` 前缀；`fetcher` 表示 `@ahoo-wang/fetcher`。EventBus 与 OpenAPI 没有内部 peer（OpenAPI 只提供类型）。
 
 ```mermaid
 flowchart LR
   decorator --> fetcher
-  eventbus --> fetcher
   eventstream --> fetcher
   storage --> eventbus
   openai --> fetcher & eventstream & decorator
@@ -18914,15 +18916,15 @@ flowchart LR
   classDef default fill:#2d333b,stroke:#6d5dfc,color:#e6edf3
 ```
 
-| 层                     | 责任与成本                                                                                          | 清单依据                                                                                                                                                                                                                                             |
-| ---------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| fetcher                | HTTP 默认配置、拦截、结果提取；无内部依赖                                                           | [packages/fetcher/package.json:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/package.json#L31)                                                                                                                                 |
-| decorator              | 声明式服务；需要 metadata 配置及运行依赖 `reflect-metadata`                                         | [packages/decorator/package.json:54](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/package.json#L54)                                                                                                                             |
-| eventbus / eventstream | 事件分发 / SSE 处理；各自以核心包为 peer                                                            | [packages/eventbus/package.json:52](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/package.json#L52), [packages/eventstream/package.json:53](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/package.json#L53) |
-| storage                | 存储事件；需要额外管理状态生命周期                                                                  | [packages/storage/package.json:56](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/package.json#L56)                                                                                                                                 |
-| openai                 | 基于核心、装饰器与流的服务专用运行客户端                                                            | [packages/openai/package.json:59](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/package.json#L59)                                                                                                                                   |
-| react                  | 请求与集成 Hook；React/ReactDOM peer，直接依赖 `dequal` 与 `immer`；提供 `/core`、`/fetcher` 子路径 | [packages/react/package.json:74](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/package.json#L74)                                                                                                                                     |
-| openapi                | OpenAPI 3 类型词汇；既不发送请求，也不验证输入                                                      | [packages/openapi/src/index.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/index.ts#L19)                                                                                                                                 |
+| 层                     | 责任与成本                                                                                              | 清单依据                                                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| fetcher                | HTTP 默认配置、拦截、结果提取；无内部依赖                                                               | [packages/fetcher/package.json:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/package.json#L31)                                                                                                                                 |
+| decorator              | 声明式服务；需要 metadata 配置及运行依赖 `reflect-metadata`                                             | [packages/decorator/package.json:60](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/package.json#L60)                                                                                                                             |
+| eventbus / eventstream | 事件分发（无内部 peer）/ SSE 处理（以核心包为 peer）                                                    | [packages/eventbus/package.json:26](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/package.json#L26), [packages/eventstream/package.json:59](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/package.json#L59) |
+| storage                | 存储事件；需要额外管理状态生命周期                                                                      | [packages/storage/package.json:62](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/package.json#L62)                                                                                                                                 |
+| openai                 | 基于核心、装饰器与流的服务专用运行客户端                                                                | [packages/openai/package.json:65](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/package.json#L65)                                                                                                                                   |
+| react                  | 请求与集成 Hook；React peer（`^19.0.0`），直接依赖 `dequal` 与 `immer`；提供 `/core`、`/fetcher` 子路径 | [packages/react/package.json:74](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/package.json#L74)                                                                                                                                     |
+| openapi                | OpenAPI 3 类型词汇；既不发送请求，也不验证输入                                                          | [packages/openapi/src/index.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/index.ts#L19)                                                                                                                                 |
 
 ## 安装不等于执行
 
@@ -18956,20 +18958,20 @@ Wow 的 npm 包自首个稳定版 Wow 9.2.0 起发布，自 Wow 9.2.1 起兼容 
 | 浏览器 HTTP | Fetch 及端点所用的原生请求/响应 API                                  | 与服务端一起配置来源、CORS、Cookie 和响应验证                                                                                 |
 | 浏览器 SSE  | 可读响应体及管线所用的流 API                                         | 管理流消费与取消                                                                                                              |
 | Node 消费者 | 库清单声明 Node `>=18.20.8`                                          | 检查所选包及实际依赖链；CI 在 Node 20.19.0 与 22.12.0 上用 `require()` 与 `import()` 加载每个打包入口，并非每个工具的实测矩阵 |
-| 仓库开发    | Node `>=22.12.0`、pnpm `10.34.5`                                     | 使用仓库工具链构建和测试                                                                                                      |
-| React       | peer 为 React `^19.0.0`；仓库开发与测试使用 React/ReactDOM `^19.3.0` | 验证框架的 SSR 导入/渲染/水合路径；不能据此推断支持 React 18                                                                  |
+| 仓库开发    | Node `>=22.12.0`、pnpm `10.34.9`                                     | 使用仓库工具链构建和测试                                                                                                      |
+| React       | peer 为 React `^19.0.0`；仓库开发与测试使用 React/ReactDOM `^19.3.1` | 验证框架的 SSR 导入/渲染/水合路径；不能据此推断支持 React 18                                                                  |
 
-要求来源为 [packages/fetcher/package.json:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/package.json#L31)、[package.json:47](https://github.com/Ahoo-Wang/fetcher/blob/main/package.json#L47)、[pnpm-workspace.yaml:31](https://github.com/Ahoo-Wang/fetcher/blob/main/pnpm-workspace.yaml#L31) 及[包清单](./package-boundaries.md)。流提取检查响应体的实现见 [packages/eventstream/src/eventStreamResultExtractor.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/eventStreamResultExtractor.ts#L41)。
+要求来源为 [packages/fetcher/package.json:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/package.json#L31)、[package.json:41](https://github.com/Ahoo-Wang/fetcher/blob/main/package.json#L41)、[pnpm-workspace.yaml:39](https://github.com/Ahoo-Wang/fetcher/blob/main/pnpm-workspace.yaml#L39) 及[包清单](./package-boundaries.md)。流提取检查响应体的实现见 [packages/eventstream/src/eventStreamResultExtractor.ts:49](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/eventStreamResultExtractor.ts#L49)。
 
 ## 只在预期身份作用域内共享配置
 
-客户端可以复用稳定的服务默认配置，但 `headers`、`timeout` 和 `urlBuilder` 都可变，registrar 是保存在 `globalThis` 上的进程级单例，第二份包副本也共享它。SSR 为每个入站用户请求修改共享客户端授权头，可能使请求使用另一个请求的身份。使用请求作用域客户端，或通过请求选项传入身份而不修改共享默认值；相关 token/存储状态也要限定作用域。见 [packages/fetcher/src/fetcher.ts:132](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L132) 和 [packages/fetcher/src/fetcherRegistrar.ts:172](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcherRegistrar.ts#L172)。
+客户端可以复用稳定的服务默认配置，但 `headers`、`timeout` 和 `urlBuilder` 都可变，registrar 是保存在 `globalThis` 上的进程级单例，第二份包副本也共享它。SSR 为每个入站用户请求修改共享客户端授权头，可能使请求使用另一个请求的身份。使用请求作用域客户端，或通过请求选项传入身份而不修改共享默认值；相关 token/存储状态也要限定作用域。见 [packages/fetcher/src/fetcher.ts:143](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L143) 和 [packages/fetcher/src/fetcherRegistrar.ts:172](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcherRegistrar.ts#L172)。
 
-`getStorage()` 在存在 `window` 时使用浏览器 localStorage，否则创建内存实现。这种回退不会建立服务端请求作用域，也不会跨进程持久化。此路径没有捕获 localStorage 被禁用时的访问异常。涉及这些约束时，应明确选择存储实现和生命周期。见 [packages/storage/src/env.ts:20](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L20) 与[存储运行环境参考](../reference/storage/serialization-and-runtime.md)。
+`getStorage()` 在存在 `window` 且 `localStorage` 可访问时使用浏览器 localStorage，否则每次创建新的内存实现（包括在受限环境中访问 `localStorage` 抛错时回退）。这种回退不会建立服务端请求作用域，也不会跨进程持久化。涉及这些约束时，应明确选择存储实现和生命周期。见 [packages/storage/src/env.ts:42](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L42) 与[存储运行环境参考](../reference/storage/serialization-and-runtime.md)。
 
 ## 按用户隔离 React 状态
 
-React Hook 把状态保存在挂载的组件内部，不在组件或请求之间缓存响应。在服务端渲染时，Hook 仍使用传给它的客户端与存储，因此上面的身份规则同样适用于你传入的客户端。`useKeyStorage`（以及基于它的 `useSecurity` 与 `SecurityProvider`）在服务端不读取存储：服务端与水合期间渲染默认值，随后渲染存储值，因此水合结果与服务端 HTML 一致。租户或用户变化时重新挂载子树，可以分隔 UI 状态；服务端仍须实施访问控制。具体 SSR 框架仍需要导入、渲染和水合验证，本章不代表所有框架已通过认证。
+React Hook 把状态保存在挂载的组件内部，不在组件或请求之间缓存响应。在服务端渲染时，Hook 仍使用传给它的客户端与存储，因此上面的身份规则同样适用于你传入的客户端。`useKeyStorage`（以及基于它的 `useImmerKeyStorage`）在服务端不读取存储：服务端与水合期间渲染默认值，随后渲染存储值，因此水合结果与服务端 HTML 一致。租户或用户变化时重新挂载子树，可以分隔 UI 状态；服务端仍须实施访问控制。具体 SSR 框架仍需要导入、渲染和水合验证，本章不代表所有框架已通过认证。
 
 5.x 的 Viewer（`@ahoo-wang/fetcher-viewer`）在渲染时读取 `window`，必须挂在仅客户端渲染的边界内，见 5.x 的 [Viewer 指南](../guides/viewer/index.md)。
 
@@ -19006,7 +19008,7 @@ sequenceDiagram
   Extractor-->>Caller: 返回选择的值或 Promise 拒绝
 ```
 
-图中展示 `request()` 的成功路径，参与者依次为调用方、Fetcher、请求拦截器、原生 Fetch、响应拦截器和提取器。默认请求 registry 包含请求体准备、URL 解析和 Fetch 本身，原生传输位于请求阶段内部。每个 registry 按 `order` 升序串行执行。`exchange()` 执行请求、响应 registry 后返回 exchange；`request()` 随后调用 `extractResult()`。见 [packages/fetcher/src/interceptorManager.ts:90](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L90)、[packages/fetcher/src/interceptor.ts:294](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptor.ts#L294) 和 [packages/fetcher/src/fetcher.ts:180](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L180)。
+图中展示 `request()` 的成功路径，参与者依次为调用方、Fetcher、请求拦截器、原生 Fetch、响应拦截器和提取器。默认请求 registry 包含请求体准备、URL 解析和 Fetch 本身，原生传输位于请求阶段内部。每个 registry 按 `order` 升序串行执行。`exchange()` 执行请求、响应 registry 后返回 exchange；`request()` 随后调用 `extractResult()`。见 [packages/fetcher/src/interceptorManager.ts:119](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L119)、[packages/fetcher/src/interceptor.ts:296](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptor.ts#L296) 和 [packages/fetcher/src/fetcher.ts:232](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L232)。
 
 | 入口                                              | 默认返回值            | 适用需求                           |
 | ------------------------------------------------- | --------------------- | ---------------------------------- |
@@ -19015,17 +19017,17 @@ sequenceDiagram
 | `fetch()`、`get()`、`post()` 及其他 HTTP 辅助方法 | `Response`            | 状态、响应头或原生响应体读取器     |
 | 显式选择 JSON 提取器的请求                        | 解析值                | 返回数据的服务函数，由应用验证数据 |
 
-默认值依据 [packages/fetcher/src/requestOptions.ts:25](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/requestOptions.ts#L25)、[packages/fetcher/src/fetcher.ts:242](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L242) 和 [packages/fetcher/src/fetcher.ts:268](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L268)。JSON 提取调用 `response.json()`，泛型参数不增加运行时验证。见 [packages/fetcher/src/resultExtractor.ts:69](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L69) 与[选择结果](../guides/http/results.md)。
+默认值依据 [packages/fetcher/src/requestOptions.ts:25](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/requestOptions.ts#L25)、[packages/fetcher/src/fetcher.ts:258](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L258) 和 [packages/fetcher/src/fetcher.ts:284](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L284)。JSON 提取调用 `response.json()`，泛型参数不增加运行时验证。见 [packages/fetcher/src/resultExtractor.ts:71](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L71) 与[选择结果](../guides/http/results.md)。
 
 ## 恢复不会重跑验证
 
-请求或响应拦截器抛错时，管理器将错误存入 exchange 并执行错误拦截器。如果错误被清除，exchange 立即返回，不再执行响应拦截器。因此恢复拦截器应负责替代响应的有效性。剩余错误以 `ExchangeError` 拒绝：已为该 exchange 创建的（如 `HttpStatusValidationError`）原样抛出，其他错误被包装，原错误作为 `cause`。错误拦截器自身抛出的错误会终止错误链、替换 `exchange.error`，并以同样方式包装。见 [packages/fetcher/src/interceptorManager.ts:204](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L204)。
+请求或响应拦截器抛错时，管理器将错误存入 exchange 并执行错误拦截器。如果错误被清除，exchange 立即返回，不再执行响应拦截器。因此恢复拦截器应负责替代响应的有效性。剩余错误以 `ExchangeError` 拒绝：已为该 exchange 创建的（如 `HttpStatusValidationError`）原样抛出，其他错误被包装，原错误作为 `cause`。错误拦截器自身抛出的错误会终止错误链、替换 `exchange.error`，并以同样方式包装。见 [packages/fetcher/src/interceptorManager.ts:240](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L240)。
 
 结果提取在这之后发生。JSON 解码或自定义提取器可以失败，且不会重新进入错误 registry。应在消费结果的代码旁处理解码失败，详见[失败模型](./failure-model.md)。
 
 ## 提取缓存属于单个 exchange
 
-exchange 缓存提取值或 Promise，替换响应会清除缓存。已拒绝的提取 Promise 保留在缓存中；同步抛错不会写入缓存。这避免同一个 exchange 重复提取，但不缓存跨请求 HTTP 响应，也不进行查询去重。数据新鲜度仍由应用决定。见 [packages/fetcher/src/fetchExchange.ts:224](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L224) 和 [packages/fetcher/src/fetchExchange.ts:278](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L278)。
+exchange 缓存提取值或 Promise，替换响应会清除缓存。已拒绝的提取 Promise 保留在缓存中；同步抛错不会写入缓存。这避免同一个 exchange 重复提取，但不缓存跨请求 HTTP 响应，也不进行查询去重。数据新鲜度仍由应用决定。见 [packages/fetcher/src/fetchExchange.ts:229](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L229) 和 [packages/fetcher/src/fetchExchange.ts:283](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L283)。
 
 实现步骤见[拦截器指南](../guides/http/interceptors.md)、[拦截器参考](../reference/fetcher/interceptors.md)及[结果参考](../reference/fetcher/results.md)。[失败模型](./failure-model.md)说明了传输超时为何不是完整响应体或流的截止时间。
 
@@ -19085,15 +19087,15 @@ Hook 行为见 [packages/react/src/core/useExecutePromise.ts:107](https://github
 
 在操作完成的边界处理失败。收到 HTTP 响应、解码 JSON 和消费事件流是不同操作；前一阶段成功不保证下一阶段成功。
 
-| 失败               | 出现位置                                                                                  | 应用决策                                          |
-| ------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| 网络拒绝           | 请求拦截管线，通常包装为 `ExchangeError`                                                  | 检查底层原因，决定重放是否安全                    |
-| 非 2xx HTTP 状态   | 默认状态验证以 `HttpStatusValidationError` 本身拒绝，它是携带 exchange 的 `ExchangeError` | 处理服务错误响应和状态；HTTP 2xx 仍需业务结果检查 |
-| JSON 或自定义提取  | exchange 管线之后，直接拒绝给 `request()` 调用方                                          | 在消费结果处捕获，并验证使用的字段                |
-| 错误拦截器自身抛错 | 从错误处理直接传播                                                                        | 不假设所有拒绝都是 `ExchangeError`                |
-| SSE 读取/转换失败  | 异步迭代流期间                                                                            | 处理部分输出并释放 reader                         |
+| 失败               | 出现位置                                                                                  | 应用决策                                           |
+| ------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| 网络拒绝           | 请求拦截管线，通常包装为 `ExchangeError`                                                  | 检查底层原因，决定重放是否安全                     |
+| 非 2xx HTTP 状态   | 默认状态验证以 `HttpStatusValidationError` 本身拒绝，它是携带 exchange 的 `ExchangeError` | 处理服务错误响应和状态；HTTP 2xx 仍需业务结果检查  |
+| JSON 或自定义提取  | exchange 管线之后，直接拒绝给 `request()` 调用方                                          | 在消费结果处捕获，并验证使用的字段                 |
+| 错误拦截器自身抛错 | 中止错误阶段；替换 `exchange.error` 并仍以 `ExchangeError` 拒绝（抛出值在 `cause`）       | 捕获错误拦截器或回调抛出的异常时检查 `error.cause` |
+| SSE 读取/转换失败  | 异步迭代流期间                                                                            | 处理部分输出并释放 reader                          |
 
-默认状态验证见 [packages/fetcher/src/validateStatusInterceptor.ts:169](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L169)；包装、原样抛出与恢复见 [packages/fetcher/src/interceptorManager.ts:204](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L204)；提取见 [packages/fetcher/src/fetcher.ts:246](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L246) 和 [packages/fetcher/src/resultExtractor.ts:69](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L69)。状态失败直接满足 `instanceof HttpStatusValidationError`。超时或网络失败会被包装，仅在外层检查 `instanceof FetchTimeoutError` 会遗漏；应检查 `ExchangeError` 的 cause，见[失败指南](../guides/http/failures.md)和[错误参考](../reference/fetcher/errors-and-cancellation.md)。
+默认状态验证见 [packages/fetcher/src/validateStatusInterceptor.ts:208](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L208)；包装、原样抛出与恢复见 [packages/fetcher/src/interceptorManager.ts:240](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L240)；提取见 [packages/fetcher/src/fetcher.ts:258](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L258) 和 [packages/fetcher/src/resultExtractor.ts:71](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L71)。状态失败直接满足 `instanceof HttpStatusValidationError`。超时或网络失败会被包装，仅在外层检查 `instanceof FetchTimeoutError` 会遗漏；应检查 `ExchangeError` 的 cause，见[失败指南](../guides/http/failures.md)和[错误参考](../reference/fetcher/errors-and-cancellation.md)。
 
 ## 超时与取消是不同控制
 
@@ -19103,19 +19105,19 @@ Hook 行为见 [packages/react/src/core/useExecutePromise.ts:107](https://github
 | 两者都未提供，开启超时                       | 库用自己的 timer 取消 Fetch                                   | 库清理 timer；不写入请求对象                                |
 | 关闭超时                                     | 原生 Fetch，若提供 `signal` 或 `abortController` 则由它们取消 | 调用方                                                      |
 
-组合实现见 [packages/fetcher/src/timeout.ts:184](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L184)。timer 在 Fetch 竞争结束时清除，不等待后续 `response.json()` 或整个 SSE 流完成。超时以 `FetchTimeoutError` 拒绝；调用方取消以调用方的 abort reason 拒绝。需要完整操作截止时间时，应自行管理 signal 和完整消费生命周期。步骤见[取消指南](../guides/http/cancellation.md)。
+组合实现见 [packages/fetcher/src/timeout.ts:205](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L205)。timer 在 Fetch 竞争结束时清除，不等待后续 `response.json()` 或整个 SSE 流完成。超时以 `FetchTimeoutError` 拒绝；调用方取消以调用方的 abort reason 拒绝。需要完整操作截止时间时，应自行管理 signal 和完整消费生命周期。步骤见[取消指南](../guides/http/cancellation.md)。
 
 取消不会回滚服务端已接收的写操作。超时或丢失响应后重试前，应依据端点的幂等与结果核对契约。
 
 ## Hook 改变错误到达组件的方式
 
-`useExecutePromise` 把错误存入状态，`execute()` 从不拒绝：它解析为执行结束时的状态（`success`、`error`，取消时为 `idle`），因此调用方按 `status` 分支而不是捕获异常。名为 `AbortError` 的错误（例如来自你自己的 signal）回到空闲状态。`onSuccess`/`onError` 只对当前执行调用；回调抛错通过 `console.error` 报告，不改变状态。新执行、`abort()`、`reset()` 和卸载会中止执行的 controller，但普通 Promise 必须配合 controller 才能停止工作。`useFetcher` 还会从 `ExchangeError` 暴露失败请求的 `exchange`，例如用于读取 404 状态。见 [packages/react/src/core/useExecutePromise.ts:107](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/useExecutePromise.ts#L107) 与 [React 请求指南](../guides/react/requests.md)。
+`useExecutePromise` 把错误存入状态，`execute()` 从不拒绝：它解析为执行结束时的状态（`success`、`error`，取消时为 `idle`），因此调用方按 `status` 分支而不是捕获异常。名为 `AbortError` 的错误（例如来自你自己的 signal）回到空闲状态。`onSuccess`/`onError` 只对当前执行调用；回调抛错通过 `console.error` 报告，不改变状态。新执行、`abort()`、`reset()` 和卸载会中止执行的 controller，但普通 Promise 必须配合 controller 才能停止工作。`useFetcher` 还会从 `ExchangeError` 暴露失败请求的 `exchange`，例如用于读取 404 状态。见 [packages/react/src/core/useExecutePromise.ts:122](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/useExecutePromise.ts#L122) 与 [React 请求指南](../guides/react/requests.md)。
 
 ## 流与认证各有具体恢复契约
 
-SSE JSON 转换调用 `JSON.parse`，未处理的转换错误成为流错误，读取失败在迭代时传播。提前 return 或 `break` 会取消 reader 并释放锁；正常结束也释放锁。初始 exchange 成功不代表剩余流成功；没有自动重连、去重或 exactly-once 投递保证。见 [packages/eventstream/src/jsonServerSentEventTransformStream.ts:80](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/jsonServerSentEventTransformStream.ts#L80)、[packages/eventstream/src/safeTransformer.ts:58](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/safeTransformer.ts#L58)、[packages/eventstream/src/readableStreamAsyncIterable.ts:102](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/readableStreamAsyncIterable.ts#L102) 和 [SSE 消费参考](../reference/eventstream/consumption-and-cancellation.md)。
+SSE JSON 转换调用 `JSON.parse`，未处理的转换错误成为流错误，读取失败在迭代时传播。提前 return 或 `break` 会取消 reader 并释放锁；正常结束也释放锁。初始 exchange 成功不代表剩余流成功；没有自动重连、去重或 exactly-once 投递保证。见 [packages/eventstream/src/jsonServerSentEventTransformStream.ts:79](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/jsonServerSentEventTransformStream.ts#L79)、[packages/eventstream/src/safeTransformer.ts:61](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/safeTransformer.ts#L61)、[packages/eventstream/src/readableStreamAsyncIterable.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/readableStreamAsyncIterable.ts#L151) 和 [SSE 消费参考](../reference/eventstream/consumption-and-cancellation.md)。
 
-核心默认管线不提供通用重试策略。刷新凭据并重放请求的拦截器自行负责该协议，这不是任意错误重试。请求体可重放性、写幂等与服务端结果仍由应用负责。CoSec 认证已迁到 CoSec 仓库：改用 `@ahoo-wang/cosec-fetcher`（原 `@ahoo-wang/fetcher-cosec`）与 `@ahoo-wang/cosec-react`（原 `@ahoo-wang/fetcher-react` 中的安全 Hook），CoSec 8.0 GA 之前在 npm 的 `beta` 标签上。见 [cosec.ahoo.me](https://cosec.ahoo.me/integration/clients)。
+核心默认管线不提供通用重试策略。刷新凭据并重放请求的拦截器自行负责该协议，这不是任意错误重试。请求体可重放性、写幂等与服务端结果仍由应用负责。CoSec 认证已迁到 CoSec 仓库：改用 `@ahoo-wang/cosec-fetcher`（原 `@ahoo-wang/fetcher-cosec`）与 `@ahoo-wang/cosec-react`（原 `@ahoo-wang/fetcher-react` 中的安全 Hook）。见 [CoSec 迁移指南](../guides/integrations/cosec.md)与 [cosec.ahoo.me](https://cosec.ahoo.me/integration/clients)。
 
 </doc>
 
@@ -19270,7 +19272,7 @@ console.log(user.name);
 
 ## 在本仓库运行
 
-在仓库根目录使用仓库规定的 Node `>=22.12.0` 与 pnpm `10.34.5`：
+在仓库根目录使用仓库规定的 Node `>=22.12.0` 与 pnpm `10.34.9`：
 
 ```bash
 pnpm --filter @ahoo-wang/fetcher build
@@ -19369,7 +19371,7 @@ export function ReactRequests({ baseURL = '/api' }: { baseURL?: string }) {
 
 ## 运行已验证的 fixture
 
-仓库贡献者需要 Node `>=22.12.0`、pnpm `10.34.5`，并已安装仓库依赖。在仓库根目录运行：
+仓库贡献者需要 Node `>=22.12.0`、pnpm `10.34.9`，并已安装仓库依赖。在仓库根目录运行：
 
 ```bash
 pnpm exec vitest run --project=storybook stories/docs/ReactRequests.test.stories.tsx
@@ -19381,7 +19383,7 @@ Storybook fixture 会拦截发往 `https://api.example.test` 的 `fetch`：`/use
 
 ## 在 Vite 应用中使用
 
-下面的消费者设置假设已有 React + TypeScript Vite 应用。本仓库使用 Node `>=22.12.0`、pnpm `10.34.5`、Vite `^8.2.2`、TypeScript `^6.0.3` 以及 React/React DOM `^19.3.0` 验证。已发布的 Fetcher 包自身声明 Node `>=18.20.8`。
+下面的消费者设置假设已有 React + TypeScript Vite 应用。本仓库使用 Node `>=22.12.0`、pnpm `10.34.9`、Vite `^8.3.8`、TypeScript `^6.0.3` 以及 React/React DOM `^19.3.1` 验证。已发布的 Fetcher 包自身声明 Node `>=18.20.8`。
 
 显式安装 React 包及其声明的 peer 包图：
 
@@ -19390,7 +19392,7 @@ pnpm add @ahoo-wang/fetcher@^8.0.0 \
   @ahoo-wang/fetcher-react@^8.0.0 \
   @ahoo-wang/fetcher-eventbus@^8.0.0 \
   @ahoo-wang/fetcher-storage@^8.0.0 \
-  react@^19.3.0 react-dom@^19.3.0
+  react@^19.3.1 react-dom@^19.3.1
 ```
 
 这些是 8.x 线的 Hook（peer 为 React ^19.0.0），沿用 6.0 引入的 Hook 模型；CoSec 安全 Hook 不在其中（见 [CoSec 迁移](../guides/integrations/cosec.md)）。Wow 查询 Hook 只属于 5.x 线（`@ahoo-wang/fetcher-react@^5.1.3`）；从 6.0 起位于 [Wow 仓库](https://github.com/Ahoo-Wang/Wow/tree/main/typescript)（[wow.ahoo.me](https://wow.ahoo.me)）。
@@ -19679,7 +19681,7 @@ Base URL、已有具名或直接 Fetcher、请求与响应结构、头部所有�
 
 ## 使用仓库声明的工具链
 
-根 package.json 声明 Node `>=22.12.0`、pnpm `10.34.5`。库消费者有各自的 engines 和 peer 要求，见[安装](../start/installation.md)。
+根 package.json 声明 Node `>=22.12.0`、pnpm `10.34.9`。库消费者有各自的 engines 和 peer 要求，见[安装](../start/installation.md)。
 
 ```bash
 pnpm install --frozen-lockfile
@@ -19722,7 +19724,7 @@ pnpm --filter @ahoo-wang/fetcher exec vitest run test/fetcher.test.ts
 | 文档           | `pnpm --dir wiki build`                        | 构建和内部链接                 |
 | 参考覆盖       | `node --test wiki/test/documentation.test.mjs` | 双语页面元数据与生成语料       |
 
-测试遵循各包已有布局。React 和 Viewer 使用 jsdom，Viewer 加载 test/setup.ts。Storybook 浏览器测试独立于 test:unit。
+测试遵循各包已有布局。React 使用 jsdom。Storybook 浏览器测试独立于 test:unit。
 
 ## 在浏览器检查 Mermaid
 
@@ -19827,7 +19829,7 @@ node --test wiki/test/documentation.test.mjs
 pnpm add @ahoo-wang/fetcher
 ```
 
-5.0.0 为消费者声明 Node >=18.20.8。仓库开发另要求 Node >=22.12.0 / pnpm 10.34.5。所用功能依赖的浏览器/运行时 API 也必须存在，engine 范围不代表每个 Web API（如 Response.bytes）均可用。
+8.0.0 为消费者声明 Node >=18.20.8。仓库开发另要求 Node >=22.12.0 / pnpm 10.34.9。所用功能依赖的浏览器/运行时 API 也必须存在，engine 范围不代表每个 Web API（如 Response.bytes）均可用。
 
 ## 选择入口
 
@@ -20065,11 +20067,11 @@ console.assert(exchange.request.timeout === 0);
 
 ## 构建器 {#builder}
 
-`new UrlBuilder(baseURL: string, urlTemplateStyle?)` 提供可修改的 `baseURL` 和 `urlTemplateResolver`。`build(url: string, params?: UrlParams): string` 解析路径与查询；`applyParams(url: string, params?: UrlParams): string` 对已拼接基础地址的 URL 做同样处理，不再次添加前缀；`resolveRequestUrl(request: FetchRequest)` 委托给 `build`。`UrlBuilderCapable` 要求 `urlBuilder` 字段。`UrlParams.path`、`.query` 均为可选 `Record<string, any>`。
+`new UrlBuilder(baseURL?: string, urlTemplateStyle?)`（`baseURL` 默认为 `''`）提供可修改的 `baseURL` 和 `urlTemplateResolver`。`build(url: string, params?: UrlParams): string` 解析路径与查询；`applyParams(url: string, params?: UrlParams): string` 对已拼接基础地址的 URL 做同样处理，不再次添加前缀；`resolveRequestUrl(request: FetchRequest)` 委托给 `build`。`UrlBuilderCapable` 要求 `urlBuilder` 字段。`UrlParams.path` 为可选 `Record<string, any>`，`UrlParams.query` 为可选 `Record<string, any> | URLSearchParams`。
 
 `combineURLs(baseURL, relativeURL)` 去掉拼接处前后多余斜杠。相对 URL 为空时原样返回基础地址；第二个 URL 是绝对地址或协议相对地址时覆盖基础地址。`isAbsoluteURL` 识别可选 scheme 后跟 `//` 的形式，并不识别所有 URI scheme，例如不会把 `data:` 当作绝对地址。
 
-查询值由 `toSearchParams(query)` 序列化：`undefined`/`null` 值被省略，数组按每项生成一个参数（`ids=1&ids=2`，跳过 null/undefined 项），`Date` 转为 ISO 8601 文本，其余值转为 `String(value)`（对象为其字符串表示）。作为 `query` 传入的 `URLSearchParams` 原样使用，保留重复键；`Fetcher` 复制时仍为 `URLSearchParams`，`mergeRequest` 用 `mergeQuery` 合并，后一层中的参数名替换前一层该名称的全部值。另一 realm（同源 iframe、Node `vm` 上下文）创建的 `Date` 或 `URLSearchParams` 与本 realm 创建的同等处理。`formatUrlParam(value)` 是共用的值转文本规则（`Date` → `toISOString()`，其余 `String(value)`）。已有查询保留，新参数追加在 fragment 前；根据已有 `?`、结尾 `?`/`&` 选择分隔符。
+查询值由 `toSearchParams(query)` 序列化：`undefined`/`null` 值被省略，数组按每项生成一个参数（`ids=1&ids=2`，跳过 null/undefined 项），`Date` 转为 ISO 8601 文本，其余值转为 `String(value)`（对象为其字符串表示）。作为 `query` 传入的 `URLSearchParams` 原样使用，保留重复键；`Fetcher` 通过 `copyQuery` 复制它（保持为 `URLSearchParams` 而非展开为空对象），`mergeRequest` 用 `mergeQuery` 合并，后一层中的参数名替换前一层该名称的全部值。另一 realm（同源 iframe、Node `vm` 上下文）创建的 `Date` 或 `URLSearchParams` 与本 realm 创建的同等处理。`formatUrlParam(value)` 是共用的值转文本规则（`Date` → `toISOString()`，其余 `String(value)`）。已有查询保留，新参数追加在 fragment 前；根据已有 `?`、结尾 `?`/`&` 选择分隔符。
 
 ## 模板解析器 {#templates}
 
@@ -20111,19 +20113,21 @@ console.assert(
 | 符号                                                                         | 实现                                                                                                                          |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | <a id="urlparams"></a>`UrlParams`                                            | [urlBuilder.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L29)                     |
-| <a id="urlbuilder"></a>`UrlBuilder`                                          | [urlBuilder.ts:145](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L145)                   |
+| <a id="urlbuilder"></a>`UrlBuilder`                                          | [urlBuilder.ts:148](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L148)                   |
 | <a id="tosearchparams"></a>`toSearchParams`                                  | [urlBuilder.ts:80](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L80)                     |
-| <a id="urlbuildercapable"></a>`UrlBuilderCapable`                            | [urlBuilder.ts:251](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L251)                   |
+| <a id="copyquery"></a>`copyQuery`                                            | [urlBuilder.ts:95](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L95)                     |
+| <a id="mergequery"></a>`mergeQuery`                                          | [urlBuilder.ts:108](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L108)                   |
+| <a id="urlbuildercapable"></a>`UrlBuilderCapable`                            | [urlBuilder.ts:254](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L254)                   |
 | <a id="urltemplatestyle"></a>`UrlTemplateStyle`                              | [urlTemplateResolver.ts:22](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L22)   |
 | <a id="geturltemplateresolver"></a>`getUrlTemplateResolver`                  | [urlTemplateResolver.ts:65](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L65)   |
 | <a id="urltemplateresolver"></a>`UrlTemplateResolver`                        | [urlTemplateResolver.ts:94](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L94)   |
 | <a id="formaturlparam"></a>`formatUrlParam`                                  | [urlTemplateResolver.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L151) |
-| <a id="urltemplateregexresolve"></a>`urlTemplateRegexResolve`                | [urlTemplateResolver.ts:186](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L186) |
-| <a id="urltemplateregexextract"></a>`urlTemplateRegexExtract`                | [urlTemplateResolver.ts:207](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L207) |
-| <a id="uritemplateresolver"></a>`UriTemplateResolver`                        | [urlTemplateResolver.ts:235](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L235) |
-| <a id="uritemplateresolver-instance"></a>`uriTemplateResolver`               | [urlTemplateResolver.ts:327](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L327) |
-| <a id="expressurltemplateresolver"></a>`ExpressUrlTemplateResolver`          | [urlTemplateResolver.ts:346](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L346) |
-| <a id="expressurltemplateresolver-instance"></a>`expressUrlTemplateResolver` | [urlTemplateResolver.ts:429](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L429) |
+| <a id="urltemplateregexresolve"></a>`urlTemplateRegexResolve`                | [urlTemplateResolver.ts:208](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L208) |
+| <a id="urltemplateregexextract"></a>`urlTemplateRegexExtract`                | [urlTemplateResolver.ts:231](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L231) |
+| <a id="uritemplateresolver"></a>`UriTemplateResolver`                        | [urlTemplateResolver.ts:260](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L260) |
+| <a id="uritemplateresolver-instance"></a>`uriTemplateResolver`               | [urlTemplateResolver.ts:352](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L352) |
+| <a id="expressurltemplateresolver"></a>`ExpressUrlTemplateResolver`          | [urlTemplateResolver.ts:371](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L371) |
+| <a id="expressurltemplateresolver-instance"></a>`expressUrlTemplateResolver` | [urlTemplateResolver.ts:454](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L454) |
 | <a id="isabsoluteurl"></a>`isAbsoluteURL`                                    | [urls.ts:27](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urls.ts#L27)                                 |
 | <a id="combineurls"></a>`combineURLs`                                        | [urls.ts:49](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urls.ts#L49)                                 |
 
@@ -20310,7 +20314,7 @@ Fetcher 默认管线拒绝 200–299 之外的 HTTP 状态。原生 fetch 本身
 | `HttpStatusValidationError(exchange, problem?)` | 状态校验创建，包含状态码与 URL；exchange 以它本身拒绝（不包装），`.exchange.error` 是同一个错误。响应为 `application/problem+json` 时，`problem` 保存其[问题详情](#problem-details)。     |
 | `FetchTimeoutError(request)`                    | 保存超时请求，消息包含超时、方法（默认 GET）和 URL。                                                                                                                                      |
 | `ValidateStatus`                                | `(status: number) => boolean`，用于构造选项或 `new ValidateStatusInterceptor(predicate, options?)`。                                                                                      |
-| `ValidateStatusOptions`                         | `{ problemDetails?: boolean }`，默认 `true`：被拒绝的问题响应是否把详情读到错误上。                                                                                                       |     |
+| `ValidateStatusOptions`                         | `{ problemDetails?: boolean }`，默认 `true`：被拒绝的问题响应是否把详情读到错误上。                                                                                                       |
 | `IGNORE_VALIDATE_STATUS`                        | 属性键 `'__ignoreValidateStatus__'`，仅字面量 `true` 绕过校验。                                                                                                                           |
 
 没有响应时状态校验直接跳过。管线失败通常为 `ExchangeError`：状态失败就是 `HttpStatusValidationError` 本身，其他错误（超时、网络、abort reason、请求/响应/错误拦截器抛错）被包装，原错误作为 `cause`。只有后续提取器失败可以不经过此包装。不要假定每个失败都有响应，也不要假定所有拒绝值都是 Error。
@@ -20385,8 +20389,8 @@ try {
 | <a id="fetchtimeouterror"></a>`FetchTimeoutError`                                 | [timeout.ts:35](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L35)                                       |
 | <a id="timeoutcapable"></a>`TimeoutCapable`                                       | [timeout.ts:60](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L60)                                       |
 | <a id="resolvetimeout"></a>`resolveTimeout`                                       | [timeout.ts:81](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L81)                                       |
-| <a id="fetchimplementation"></a>`FetchImplementation`                             | [timeout.ts:138](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L138)                                     |
-| <a id="timeoutfetch"></a>`timeoutFetch`                                           | [timeout.ts:192](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L192)                                     |
+| <a id="fetchimplementation"></a>`FetchImplementation`                             | [timeout.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L151)                                     |
+| <a id="timeoutfetch"></a>`timeoutFetch`                                           | [timeout.ts:205](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L205)                                     |
 | <a id="httpstatusvalidationerror"></a>`HttpStatusValidationError`                 | [validateStatusInterceptor.ts:35](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L35)   |
 | <a id="validatestatus"></a>`ValidateStatus`                                       | [validateStatusInterceptor.ts:87](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L87)   |
 | <a id="validate_status_interceptor_name"></a>`VALIDATE_STATUS_INTERCEPTOR_NAME`   | [validateStatusInterceptor.ts:95](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L95)   |
@@ -20488,17 +20492,19 @@ try {
 | `FetchTimeoutError`                 | [错误、超时与取消](errors-and-cancellation.md#fetchtimeouterror)                 | [timeout.ts:35](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L35)                                       |
 | `TimeoutCapable`                    | [错误、超时与取消](errors-and-cancellation.md#timeoutcapable)                    | [timeout.ts:60](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L60)                                       |
 | `resolveTimeout`                    | [错误、超时与取消](errors-and-cancellation.md#resolvetimeout)                    | [timeout.ts:81](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L81)                                       |
-| `FetchImplementation`               | [错误、超时与取消](errors-and-cancellation.md#fetchimplementation)               | [timeout.ts:138](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L138)                                     |
-| `timeoutFetch`                      | [错误、超时与取消](errors-and-cancellation.md#timeoutfetch)                      | [timeout.ts:192](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L192)                                     |
+| `FetchImplementation`               | [错误、超时与取消](errors-and-cancellation.md#fetchimplementation)               | [timeout.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L151)                                     |
+| `timeoutFetch`                      | [错误、超时与取消](errors-and-cancellation.md#timeoutfetch)                      | [timeout.ts:205](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L205)                                     |
 | `PartialBy`                         | [Exchange 与结果提取](results.md#partialby)                                      | [types.ts:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/types.ts#L31)                                           |
 | `RequiredBy`                        | [Exchange 与结果提取](results.md#requiredby)                                     | [types.ts:50](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/types.ts#L50)                                           |
 | `RemoveReadonlyFields`              | [Exchange 与结果提取](results.md#removereadonlyfields)                           | [types.ts:83](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/types.ts#L83)                                           |
 | `NamedCapable`                      | [客户端与注册](client.md#namedcapable)                                           | [types.ts:141](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/types.ts#L141)                                         |
 | `FetcherConfigurer`                 | [客户端与注册](client.md#fetcherconfigurer)                                      | [fetcherConfigurer.ts:39](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcherConfigurer.ts#L39)                   |
 | `UrlParams`                         | [URL 构建与模板](urls.md#urlparams)                                              | [urlBuilder.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L29)                                 |
-| `UrlBuilder`                        | [URL 构建与模板](urls.md#urlbuilder)                                             | [urlBuilder.ts:145](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L145)                               |
+| `UrlBuilder`                        | [URL 构建与模板](urls.md#urlbuilder)                                             | [urlBuilder.ts:148](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L148)                               |
 | `toSearchParams`                    | [URL 构建与模板](urls.md#tosearchparams)                                         | [urlBuilder.ts:80](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L80)                                 |
-| `UrlBuilderCapable`                 | [URL 构建与模板](urls.md#urlbuildercapable)                                      | [urlBuilder.ts:251](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L251)                               |
+| `copyQuery`                         | [URL 构建与模板](urls.md#copyquery)                                              | [urlBuilder.ts:95](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L95)                                 |
+| `mergeQuery`                        | [URL 构建与模板](urls.md#mergequery)                                             | [urlBuilder.ts:108](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L108)                               |
+| `UrlBuilderCapable`                 | [URL 构建与模板](urls.md#urlbuildercapable)                                      | [urlBuilder.ts:254](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlBuilder.ts#L254)                               |
 | `URL_RESOLVE_INTERCEPTOR_NAME`      | [拦截器管线](interceptors.md#url_resolve_interceptor_name)                       | [urlResolveInterceptor.ts:25](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlResolveInterceptor.ts#L25)           |
 | `URL_RESOLVE_INTERCEPTOR_ORDER`     | [拦截器管线](interceptors.md#url_resolve_interceptor_order)                      | [urlResolveInterceptor.ts:30](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlResolveInterceptor.ts#L30)           |
 | `UrlResolveInterceptor`             | [拦截器管线](interceptors.md#urlresolveinterceptor)                              | [urlResolveInterceptor.ts:57](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlResolveInterceptor.ts#L57)           |
@@ -20506,12 +20512,12 @@ try {
 | `getUrlTemplateResolver`            | [URL 构建与模板](urls.md#geturltemplateresolver)                                 | [urlTemplateResolver.ts:65](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L65)               |
 | `UrlTemplateResolver`               | [URL 构建与模板](urls.md#urltemplateresolver)                                    | [urlTemplateResolver.ts:94](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L94)               |
 | `formatUrlParam`                    | [URL 构建与模板](urls.md#formaturlparam)                                         | [urlTemplateResolver.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L151)             |
-| `urlTemplateRegexResolve`           | [URL 构建与模板](urls.md#urltemplateregexresolve)                                | [urlTemplateResolver.ts:186](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L186)             |
-| `urlTemplateRegexExtract`           | [URL 构建与模板](urls.md#urltemplateregexextract)                                | [urlTemplateResolver.ts:207](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L207)             |
-| `UriTemplateResolver`               | [URL 构建与模板](urls.md#uritemplateresolver)                                    | [urlTemplateResolver.ts:235](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L235)             |
-| `uriTemplateResolver`               | [URL 构建与模板](urls.md#uritemplateresolver-instance)                           | [urlTemplateResolver.ts:327](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L327)             |
-| `ExpressUrlTemplateResolver`        | [URL 构建与模板](urls.md#expressurltemplateresolver)                             | [urlTemplateResolver.ts:346](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L346)             |
-| `expressUrlTemplateResolver`        | [URL 构建与模板](urls.md#expressurltemplateresolver-instance)                    | [urlTemplateResolver.ts:429](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L429)             |
+| `urlTemplateRegexResolve`           | [URL 构建与模板](urls.md#urltemplateregexresolve)                                | [urlTemplateResolver.ts:208](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L208)             |
+| `urlTemplateRegexExtract`           | [URL 构建与模板](urls.md#urltemplateregexextract)                                | [urlTemplateResolver.ts:231](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L231)             |
+| `UriTemplateResolver`               | [URL 构建与模板](urls.md#uritemplateresolver)                                    | [urlTemplateResolver.ts:260](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L260)             |
+| `uriTemplateResolver`               | [URL 构建与模板](urls.md#uritemplateresolver-instance)                           | [urlTemplateResolver.ts:352](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L352)             |
+| `ExpressUrlTemplateResolver`        | [URL 构建与模板](urls.md#expressurltemplateresolver)                             | [urlTemplateResolver.ts:371](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L371)             |
+| `expressUrlTemplateResolver`        | [URL 构建与模板](urls.md#expressurltemplateresolver-instance)                    | [urlTemplateResolver.ts:454](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlTemplateResolver.ts#L454)             |
 | `isAbsoluteURL`                     | [URL 构建与模板](urls.md#isabsoluteurl)                                          | [urls.ts:27](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urls.ts#L27)                                             |
 | `combineURLs`                       | [URL 构建与模板](urls.md#combineurls)                                            | [urls.ts:49](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urls.ts#L49)                                             |
 | `mergeRecords`                      | [请求、请求头与正文](requests.md#mergerecords)                                   | [utils.ts:44](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/utils.ts#L44)                                           |
@@ -20540,7 +20546,7 @@ pnpm add @ahoo-wang/fetcher-decorator @ahoo-wang/fetcher
 
 消费项目需要启用旧版 TypeScript 装饰器：`experimentalDecorators: true`。不需要 `emitDecoratorMetadata`，本包从不读取 `design:*` 元数据。`reflect-metadata` 是包自身导入的普通依赖，会自动安装。
 
-5.0.0 为消费者声明 Node >=18.20.8。仓库开发另要求 Node >=22.12.0 / pnpm 10.34.5。所用功能依赖的浏览器/运行时 API 也必须存在，engine 范围不代表每个 Web API（如 Response.bytes）均可用。
+8.0.0 为消费者声明 Node >=18.20.8。仓库开发另要求 Node >=22.12.0 / pnpm 10.34.9。所用功能依赖的浏览器/运行时 API 也必须存在，engine 范围不代表每个 Web API（如 Response.bytes）均可用。
 
 ## 选择入口
 
@@ -20788,7 +20794,7 @@ void updateUser;
 
 # 元数据与执行生命周期
 
-每次装饰方法调用解析新的 exchange，同时复用实例级、方法级执行器。钩子运行在服务实例上；并发调用可能重叠时，不要把请求专属可变状态存在该实例上。
+每次调用装饰方法都会新建 `RequestExecutor` 并解析新的 exchange（不做执行器缓存）。钩子运行在服务实例上；并发调用可能重叠时，不要把请求专属可变状态存在该实例上。
 
 逐次添加 exchange 属性或选择提取器时使用 `beforeExecute`；检查已通过校验的响应而不消费响应体时使用 `afterExecute`。两者都可省略，没有默认动作。只有构建运行时扩展才直接调用 `RequestExecutor` 或操作 `FunctionMetadata`，普通服务无需使用它们。
 
@@ -20815,7 +20821,7 @@ void updateUser;
 | 成员                          | 返回值 / 优先级                                                                                                  |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `fetcher`                     | 从端点、API、全局注册表解析所需 Fetcher，缺失注册时抛错。                                                        |
-| `resolvePath(parameterPath?)` | 按真值回退选择端点/API basePath 与参数/端点 path，再拼接；绝对端点地址覆盖基础路径。                             |
+| `resolvePath(parameterPath?)` | 按空值合并（`??`）回退选择端点/API basePath 与参数/端点 path，再拼接；绝对端点地址覆盖基础路径。                 |
 | `resolveTimeout()`            | 端点已定义值，再 API；客户端回退随后应用。                                                                       |
 | `resolveResultExtractor()`    | 端点、API、默认 JSON。                                                                                           |
 | `resolveAttributes()`         | 新 Map，API 条目后写入端点条目。                                                                                 |
@@ -20881,7 +20887,7 @@ console.assert((await new Health().check()).ok);
 | <a id="endpointreturntype"></a>`EndpointReturnType`                             | [endpointReturnTypeCapable.ts:14](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointReturnTypeCapable.ts#L14) |
 | <a id="endpointreturntypecapable"></a>`EndpointReturnTypeCapable`               | [endpointReturnTypeCapable.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointReturnTypeCapable.ts#L19) |
 | <a id="executelifecycle"></a>`ExecuteLifeCycle`                                 | [executeLifeCycle.ts:23](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/executeLifeCycle.ts#L23)                   |
-| <a id="functionmetadata"></a>`FunctionMetadata`                                 | [functionMetadata.ts:118](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/functionMetadata.ts#L118)                 |
+| <a id="functionmetadata"></a>`FunctionMetadata`                                 | [functionMetadata.ts:139](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/functionMetadata.ts#L139)                 |
 | <a id="decorator_target_attribute_key"></a>`DECORATOR_TARGET_ATTRIBUTE_KEY`     | [requestExecutor.ts:17](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/requestExecutor.ts#L17)                     |
 | <a id="decorator_metadata_attribute_key"></a>`DECORATOR_METADATA_ATTRIBUTE_KEY` | [requestExecutor.ts:18](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/requestExecutor.ts#L18)                     |
 | <a id="requestexecutor"></a>`RequestExecutor`                                   | [requestExecutor.ts:61](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/requestExecutor.ts#L61)                     |
@@ -20954,7 +20960,7 @@ console.assert((await new Health().check()).ok);
 pnpm add @ahoo-wang/fetcher-eventbus
 ```
 
-5.0.0 为消费者声明 Node >=18.20.8。仓库开发另要求 Node >=22.12.0 / pnpm 10.34.5。所用功能依赖的浏览器/运行时 API 也必须存在，engine 范围不代表每个 Web API（如 Response.bytes）均可用。
+8.0.0 为消费者声明 Node >=18.20.8。仓库开发另要求 Node >=22.12.0 / pnpm 10.34.9。所用功能依赖的浏览器/运行时 API 也必须存在，engine 范围不代表每个 Web API（如 Response.bytes）均可用。
 
 ## 选择入口
 
@@ -21210,7 +21216,7 @@ pnpm add @ahoo-wang/fetcher-eventstream @ahoo-wang/fetcher
 
 所选运行时必须在导入本包前提供 `Response`、`ReadableStream`、`TransformStream`、`TextDecoderStream`。根导入安装文档中的 Response 辅助方法，不提供这些 Web API。
 
-5.0.0 为消费者声明 Node >=18.20.8。仓库开发另要求 Node >=22.12.0 / pnpm 10.34.5。所用功能依赖的浏览器/运行时 API 也必须存在，engine 范围不代表每个 Web API（如 Response.bytes）均可用。
+8.0.0 为消费者声明 Node >=18.20.8。仓库开发另要求 Node >=22.12.0 / pnpm 10.34.9。所用功能依赖的浏览器/运行时 API 也必须存在，engine 范围不代表每个 Web API（如 Response.bytes）均可用。
 
 ## 选择入口
 
@@ -21551,7 +21557,7 @@ pnpm add @ahoo-wang/fetcher-storage @ahoo-wang/fetcher-eventbus
 
 命令包含 peer 链：Storage → EventBus，后者没有依赖。浏览器持久化要求 localStorage 可访问；非浏览器默认创建独立内存存储。
 
-5.0.0 为消费者声明 Node >=18.20.8。仓库开发另要求 Node >=22.12.0 / pnpm 10.34.5。所用功能依赖的浏览器/运行时 API 也必须存在，engine 范围不代表每个 Web API（如 Response.bytes）均可用。
+8.0.0 为消费者声明 Node >=18.20.8。仓库开发另要求 Node >=22.12.0 / pnpm 10.34.9。所用功能依赖的浏览器/运行时 API 也必须存在，engine 范围不代表每个 Web API（如 Response.bytes）均可用。
 
 ## 选择入口
 
@@ -21679,7 +21685,7 @@ settings.destroy();
 
 ## 后端选择 {#runtime}
 
-`isBrowser(): boolean` 只检查 `typeof window !== 'undefined'`。`getStorage(): Storage` 在浏览器返回 `window.localStorage`，否则每次返回**新的** `InMemoryStorage`。它不捕获安全/访问错误，也不会在 localStorage 被阻止时回退。SSR 请求隔离或需要共享时，应显式构造并注入存储。浏览器会话存储通过 `storage: window.sessionStorage` 选择，没有独立的自动会话选择器。
+`isBrowser(): boolean` 只检查 `typeof window !== 'undefined'`。`getStorage(): Storage` 在浏览器环境且 `window.localStorage` 可访问时返回 `window.localStorage`，否则（包括在受限环境中访问 `localStorage` 抛错时）每次返回**新的** `InMemoryStorage`。SSR 请求隔离或需要共享时，应显式构造并注入存储。浏览器会话存储通过 `storage: window.sessionStorage` 选择，没有独立的自动会话选择器。
 
 `InMemoryStorage` 使用 `Map<string, string>` 实现 `Storage`：
 
@@ -21750,7 +21756,7 @@ token.destroy();
 | 符号                                                          | 实现                                                                                                                |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | <a id="isbrowser"></a>`isBrowser`                             | [env.ts:20](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L20)                         |
-| <a id="getstorage"></a>`getStorage`                           | [env.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L29)                         |
+| <a id="getstorage"></a>`getStorage`                           | [env.ts:42](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L42)                         |
 | <a id="inmemorystorage"></a>`InMemoryStorage`                 | [inMemoryStorage.ts:14](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/inMemoryStorage.ts#L14) |
 | <a id="serializer"></a>`Serializer`                           | [serializer.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L19)           |
 | <a id="jsonserializer"></a>`JsonSerializer`                   | [serializer.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L41)           |
@@ -21802,7 +21808,7 @@ token.destroy();
 pnpm add @ahoo-wang/fetcher-openapi
 ```
 
-版本 **5.0.0** 对消费者声明 Node **>=18.20.8**；仓库开发另需 Node **>=22.12.0** 和 pnpm **10.34.5**。
+版本 **8.0.0** 对消费者声明 Node **>=18.20.8**；仓库开发另需 Node **>=22.12.0** 和 pnpm **10.34.9**。
 
 ## 最小示例
 
@@ -23181,7 +23187,7 @@ pnpm add @ahoo-wang/fetcher-openai @ahoo-wang/fetcher @ahoo-wang/fetcher-eventst
 
 命令包含 OpenAI → Decorator/EventStream → Fetcher。使用预构建客户端无需在应用中编写装饰器；自定义装饰器类才需要对应编译配置。流式调用还需要 [EventStream 运行时 API](../eventstream/index.md)。
 
-版本 **5.0.0** 对消费者声明 Node **>=18.20.8**；仓库开发另需 Node **>=22.12.0** 和 pnpm **10.34.5**。
+版本 **8.0.0** 对消费者声明 Node **>=18.20.8**；仓库开发另需 Node **>=22.12.0** 和 pnpm **10.34.9**。
 
 ## 最小示例
 
@@ -23220,7 +23226,7 @@ export async function answer(options: OpenAIOptions, model: string) {
 
 本包实现 Chat Completions，没有 Responses、embeddings、images、files、audio 或 realtime 客户端。以下契约描述 SDK 当前实现，不保证供应商当前模型可用性或限制。
 
-`OpenAI` 始终创建自己的 Fetcher 和 Authorization 头。复用已有认证代理时，应构造 `ChatClient({ fetcher })`，这样也会保留该 Fetcher 的请求头、超时和拦截器。`ChatClientOptions`（去掉 `resultExtractor` 与 `returnType` 的 ApiMetadata；这两项会让 `completions` 返回声明的 ChatResponse 或流以外的值，需要原始 Response 或 FetchExchange 时直接调用 Fetcher）应通过构造器传入：装饰器执行器按方法缓存元数据，只在 `apiMetadata` 对象被替换时重建，原地修改不会生效。
+`OpenAI` 始终创建自己的 Fetcher 和 Authorization 头。复用已有认证代理时，应构造 `ChatClient({ fetcher })`，这样也会保留该 Fetcher 的请求头、超时和拦截器。`ChatClientOptions`（去掉 `resultExtractor` 与 `returnType` 的 ApiMetadata；这两项会让 `completions` 返回声明的 ChatResponse 或流以外的值，需要原始 Response 或 FetchExchange 时直接调用 Fetcher）通过构造器传入，并以 `readonly` 属性保存在客户端上，每次调用都会重新读取。
 
 ## 客户端契约
 
@@ -23274,7 +23280,7 @@ export async function answer(options: OpenAIOptions, model: string) {
 
 <span id="openai"></span>
 
-**`OpenAI`** — [packages/openai/src/openai.ts:63](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/openai.ts#L63)
+**`OpenAI`** — [packages/openai/src/openai.ts:64](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/openai.ts#L64)
 
 <span id="chatclient"></span>
 
@@ -23462,7 +23468,7 @@ React Hook 将异步操作连接到一个挂载组件：状态、执行、查询
 pnpm add @ahoo-wang/fetcher @ahoo-wang/fetcher-eventbus @ahoo-wang/fetcher-react @ahoo-wang/fetcher-storage react react-dom
 ```
 
-库包声明 Node >=18.20.8；仓库开发要求 Node >=22.12.0、pnpm 10.34.5。命令包含全部递归内部 peer（React → 存储 → 事件总线）；直接运行依赖（`dequal`、`immer`）自动安装。外部 peer 为 React ^19.0.0；渲染器按应用需要安装（浏览器用 `react-dom`）。即使不使用某项功能，peer 仍是安装前提。消费者无需复制仓库的 React Compiler 工具链。
+库包声明 Node >=18.20.8；仓库开发要求 Node >=22.12.0、pnpm 10.34.9。命令包含全部递归内部 peer（React → 存储 → 事件总线）；直接运行依赖（`dequal`、`immer`）自动安装。外部 peer 为 React ^19.0.0；渲染器按应用需要安装（浏览器用 `react-dom`）。即使不使用某项功能，peer 仍是安装前提。消费者无需复制仓库的 React Compiler 工具链。
 
 ::: info 6.0 变更
 这些 Hook 已按上述模型重构（破坏性变更）。移除了全屏 Hook、`useRefs`、`useForceUpdate`、`useMounted`、`useRequestId`、`useQueryState`、`propagateError` 选项、`initialQuery`/`setQuery`/`getQuery` 和 `onBeforeExecute`。各专题页说明其 Hook 的变化；[最新值与稳定值](./utilities#removed-in-6-0)列出被移除工具的替代方案。
@@ -23576,7 +23582,7 @@ export function ReactRequests({ baseURL = '/api' }: { baseURL?: string }) {
 
 Fetcher 注册在发送请求时解析，缺失的命名注册会进入错误状态。`useFetcher` 本身不会独立于选定的 Fetcher/options 默认使用 JSON；需要 JSON 时显式选提取器。HTTP 状态、超时和提取失败遵循该 Fetcher 的拦截器管线。
 
-`exchange` 不单独存储，而是跟随 `result` 和 `error`。HTTP 404 之后，`error` 是 `ExchangeError`，`exchange.response?.status` 为 `404`；`abort()` 或 `reset()` 之后两者都被清除。`useFetcherQuery` 遵循[受控查询契约](./promise-and-query-state#controlled-queries)：查询保存在你的状态中，`undefined` 表示未就绪，深相等的查询不会重新发送。其他查询都以 JSON 发送，`Content-Type: application/json`：字符串、数字、布尔值和 `null` 查询同样会编码（`'Ada'` 发送为 `"Ada"`，`null` 发送为 `null`），`useDebouncedFetcherQuery` 发送相同的正文。`url` 或其他选项变化只更新下次执行读取的值，本身不会发送新请求。卸载与重叠请求见 [Promise 状态](./promise-and-query-state)。
+`exchange` 不单独存储，而是跟随 `result` 和 `error`。HTTP 404 之后，`error` 是 `ExchangeError`，`exchange.response?.status` 为 `404`；`abort()` 或 `reset()` 之后两者都被清除。`useFetcherQuery` 遵循[受控查询契约](./promise-and-query-state#controlled-queries)：查询保存在你的状态中，`undefined` 表示未就绪，深相等的查询不会重新发送。其他查询都以 JSON 发送，`Content-Type: application/json`：字符串、数字、布尔值和 `null` 查询同样会编码（`'Ada'` 发送为 `"Ada"`，`null` 发送为 `null`），`useDebouncedFetcherQuery` 发送相同的正文。当 `autoExecute` 开启且 `query` 已定义时，`url` 变化会触发新的请求（中止在途请求并在新请求完成前保留上一份 `result`）；其他选项变化只更新下次执行读取的值，本身不会发送新请求。卸载与重叠请求见 [Promise 状态](./promise-and-query-state)。
 
 ## HTTP 取消与超时 {#http-cancellation}
 
@@ -24282,14 +24288,14 @@ export type QueryAPIHooks<API extends Record<string, any>, E = FetcherError> = {
 
 防抖分两类，暴露的控制不同。回调防抖（`useDebouncedCallback`、`useDebouncedExecutePromise`、`useDebouncedFetcher`）延迟调用：`run(...args): void`、`cancel(): void`、`isPending(): boolean`。值防抖（`useDebouncedValue`、`useDebouncedQuery`、`useDebouncedFetcherQuery`）延迟一个值：值停止变化后 Hook 才跟上，并暴露 `pending: boolean` 和 `flush(): void`。`run` 不返回可等待的结果；`isPending()` 和 `pending` 描述定时器，不是请求 loading。
 
-| 选项 / Hook                                          | 行为                                                                                                                                                                                |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `debounce.delay`                                     | 必填毫秒值，没有默认延迟。                                                                                                                                                          |
-| `leading` / `trailing`                               | 默认 false / true；显式都关闭会在 Hook 执行时抛错。                                                                                                                                 |
-| `useDebouncedCallback(callback, options)`            | 使用最新的回调和选项；返回的函数是稳定的。新 run 替换等待中的 trailing 定时器并保留最新参数。                                                                                       |
-| `useDebouncedExecutePromise` / `useDebouncedFetcher` | 用 `run`/`cancel`/`isPending` 替换 `execute`；保留 result/error/abort/reset，Fetcher 还带 `exchange`。                                                                              |
-| `useDebouncedValue(value, options)`                  | 返回 `{ value, pending, flush }`。首次渲染直接返回 `value`；之后的变化（按深比较）在延迟后应用。                                                                                    |
-| `useDebouncedQuery` / `useDebouncedFetcherQuery`     | `query` 被防抖的[受控查询](./promise-and-query-state#controlled-queries)：首个查询立即执行，之后的变化在延迟后执行。增加 `pending` 和 `flush()`；`execute()` 重新执行已应用的查询。 |
+| 选项 / Hook                                          | 行为                                                                                                                                                                                                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `debounce.delay`                                     | 必填毫秒值，没有默认延迟。                                                                                                                                                                                                            |
+| `leading` / `trailing`                               | 默认 false / true；显式都关闭会在 Hook 执行时抛错。                                                                                                                                                                                   |
+| `useDebouncedCallback(callback, options)`            | 使用最新的回调和选项；返回的函数是稳定的。新 run 替换等待中的 trailing 定时器并保留最新参数。                                                                                                                                         |
+| `useDebouncedExecutePromise` / `useDebouncedFetcher` | 用 `run`/`cancel`/`isPending` 替换 `execute`；保留 result/error/abort/reset，Fetcher 还带 `exchange`。                                                                                                                                |
+| `useDebouncedValue(value, options)`                  | 返回 `{ value, pending, flush }`。首次渲染直接返回 `value`；之后的变化（按深比较）在延迟后应用。                                                                                                                                      |
+| `useDebouncedQuery` / `useDebouncedFetcherQuery`     | 对 `query`（在 `useDebouncedFetcherQuery` 中同时包含 `url`）防抖的[受控查询](./promise-and-query-state#controlled-queries)：首个查询立即执行，之后的变化在延迟后执行。增加 `pending` 和 `flush()`；`execute()` 重新执行已应用的查询。 |
 
 一轮连续调用（burst）指相邻间隔都小于 `delay` 的一串调用，在 `delay` 内没有新调用时结束。`leading` 立即执行这一轮的首个调用，`trailing` 在这一轮结束时执行最后一个调用。两者都开启时，孤立的 leading 调用不会额外执行一次 trailing，持续落在延迟内的调用也不会再次触发 leading。`cancel()` 删除计划任务但不结束这一轮，紧接着的调用不算新的 leading 调用；它也不取消已运行请求；反之，请求 `abort()` 不清除等待中的定时器，要取消整个用户操作应两者都调用。卸载清除定时器，请求 Hook 还会取消当前执行。卸载以及 StrictMode 重放、`Activity` 隐藏时的 effect 清理都会结束这一轮：重放后挂载 effect 的首个调用会再次立即执行。
 
@@ -24582,7 +24588,7 @@ export interface UseDebouncedFetcherQueryReturn<
 | `useImmerKeyStorage(storage, defaultValue?)` | 相同元组，但 setter 接受 Immer draft updater；返回 null 删除键。updater 接收 `Draft<T>`（没有非空默认值时为 `Draft<T> \| null`），因此 readonly 状态在其中可修改。                                                                                                 |
 | `useEventSubscription({ bus, handler })`     | 以 `handler.name` 自动订阅；返回值为 boolean 的 subscribe/unsubscribe；清理（包括 `unsubscribe()`）只移除该 Hook 自己的订阅（也包括由 `subscribe()` 注册的订阅，例如在 layout effect 中调用），不会移除 `once` 处理器执行后或 `unsubscribe()` 后复用同名的新订阅。 |
 
-存储使用 `useSyncExternalStore`，实例变化时重订阅。服务端快照为 `defaultValue ?? null`，因此服务端渲染不读取存储：在服务端和 hydration 期间 Hook 先渲染默认值（因此 `useSecurity` 与 `SecurityProvider` 以未认证开始），随后渲染存储值。纯客户端渲染从首次渲染起读取存储。存储值按 `KeyStorage.get()` 返回的引用作为快照，不做内容比较，因此自定义 serializer 恢复的值（含私有字段的类实例、循环结构）都会更新 Hook；只有默认回退值按深比较，内联默认对象在多次渲染间保持同一引用。序列化/存储异常直接传播，不会转换成 Promise 错误状态。Immer updater 调用时读取当前存储，连续更新不依赖某次渲染的旧快照。保留的回调继续操作其捕获的存储。
+存储使用 `useSyncExternalStore`，实例变化时重订阅。服务端快照为 `defaultValue ?? null`，因此服务端渲染不读取存储：在服务端和 hydration 期间 `useKeyStorage`（以及 `useImmerKeyStorage`）先渲染默认值，随后渲染存储值。纯客户端渲染从首次渲染起读取存储。存储值按 `KeyStorage.get()` 返回的引用作为快照，不做内容比较，因此自定义 serializer 恢复的值（含私有字段的类实例、循环结构）都会更新 Hook；只有默认回退值按深比较，内联默认对象在多次渲染间保持同一引用。序列化/存储异常直接传播，不会转换成 Promise 错误状态。Immer updater 调用时读取当前存储，连续更新不依赖某次渲染的旧快照。保留的回调继续操作其捕获的存储。
 
 事件处理器带名称，应为每个订阅者使用唯一名称。重复名称可能导致注册失败并记录警告；此时清理不动该名称，另一订阅者的处理器保持注册。Hook 按 `bus` 及 handler 的 `name`/`order`/`once` 只订阅一次，每个事件调用最新的 `handle`，因此内联 handler 对象不会每次渲染都重新订阅；改变 bus、name、order 或 once 才会。处理器失败传播与投递顺序由总线决定，本 Hook 不改变这些策略，也不代发布者等待投递。
 

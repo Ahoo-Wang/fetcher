@@ -100,30 +100,30 @@
 
 - [Find the API for your task](/reference/) — Find the API for your task
 - [Fetcher reference](/reference/fetcher/) — HTTP requests with explicit result extraction, ordered interceptors, and native Fetch cancellation.
-- [Client and registration](/reference/fetcher/client) — Client and registration — @ahoo-wang/fetcher 5.0.0
-- [Requests, headers, and bodies](/reference/fetcher/requests) — Requests, headers, and bodies — @ahoo-wang/fetcher 5.0.0
-- [URL construction and templates](/reference/fetcher/urls) — URL construction and templates — @ahoo-wang/fetcher 5.0.0
-- [Exchanges and result extraction](/reference/fetcher/results) — Exchanges and result extraction — @ahoo-wang/fetcher 5.0.0
-- [Interceptor pipeline](/reference/fetcher/interceptors) — Interceptor pipeline — @ahoo-wang/fetcher 5.0.0
-- [Errors, timeouts, and cancellation](/reference/fetcher/errors-and-cancellation) — Errors, timeouts, and cancellation — @ahoo-wang/fetcher 5.0.0
+- [Client and registration](/reference/fetcher/client) — Client and registration — @ahoo-wang/fetcher 8.0.0
+- [Requests, headers, and bodies](/reference/fetcher/requests) — Requests, headers, and bodies — @ahoo-wang/fetcher 8.0.0
+- [URL construction and templates](/reference/fetcher/urls) — URL construction and templates — @ahoo-wang/fetcher 8.0.0
+- [Exchanges and result extraction](/reference/fetcher/results) — Exchanges and result extraction — @ahoo-wang/fetcher 8.0.0
+- [Interceptor pipeline](/reference/fetcher/interceptors) — Interceptor pipeline — @ahoo-wang/fetcher 8.0.0
+- [Errors, timeouts, and cancellation](/reference/fetcher/errors-and-cancellation) — Errors, timeouts, and cancellation — @ahoo-wang/fetcher 8.0.0
 - [fetcher public symbols](/reference/fetcher/symbols) — Complete root exports with behavior contracts and source locations.
 - [Decorator reference](/reference/decorator/) — Legacy TypeScript class, method, and parameter decorators for declarative Fetcher services.
-- [Services and endpoints](/reference/decorator/services-and-endpoints) — Services and endpoints — @ahoo-wang/fetcher-decorator 5.0.0
-- [Parameter binding](/reference/decorator/parameters) — Parameter binding — @ahoo-wang/fetcher-decorator 5.0.0
-- [Metadata and execution lifecycle](/reference/decorator/execution) — Metadata and execution lifecycle — @ahoo-wang/fetcher-decorator 5.0.0
+- [Services and endpoints](/reference/decorator/services-and-endpoints) — Services and endpoints — @ahoo-wang/fetcher-decorator 8.0.0
+- [Parameter binding](/reference/decorator/parameters) — Parameter binding — @ahoo-wang/fetcher-decorator 8.0.0
+- [Metadata and execution lifecycle](/reference/decorator/execution) — Metadata and execution lifecycle — @ahoo-wang/fetcher-decorator 8.0.0
 - [decorator public symbols](/reference/decorator/symbols) — Complete root exports with behavior contracts and source locations.
 - [Eventbus reference](/reference/eventbus/) — Local serial/parallel delivery and optional cross-context broadcasting.
-- [Events and local delivery](/reference/eventbus/events-and-delivery) — Events and local delivery — @ahoo-wang/fetcher-eventbus 5.0.0
-- [Broadcast buses and messengers](/reference/eventbus/broadcast-and-messengers) — Broadcast buses and messengers — @ahoo-wang/fetcher-eventbus 5.0.0
+- [Events and local delivery](/reference/eventbus/events-and-delivery) — Events and local delivery — @ahoo-wang/fetcher-eventbus 8.0.0
+- [Broadcast buses and messengers](/reference/eventbus/broadcast-and-messengers) — Broadcast buses and messengers — @ahoo-wang/fetcher-eventbus 8.0.0
 - [eventbus public symbols](/reference/eventbus/symbols) — Complete root exports with behavior contracts and source locations.
 - [Eventstream reference](/reference/eventstream/) — Web Streams transforms for UTF-8 text, SSE frames, JSON data, and cancellable consumption.
-- [The SSE parsing pipeline](/reference/eventstream/sse-pipeline) — The SSE parsing pipeline — @ahoo-wang/fetcher-eventstream 5.0.0
-- [JSON events, Response helpers, and extractors](/reference/eventstream/json-and-results) — JSON events, Response helpers, and extractors — @ahoo-wang/fetcher-eventstream 5.0.0
-- [Consumption, cancellation, and safe transforms](/reference/eventstream/consumption-and-cancellation) — Consumption, cancellation, and safe transforms — @ahoo-wang/fetcher-eventstream 5.0.0
+- [The SSE parsing pipeline](/reference/eventstream/sse-pipeline) — The SSE parsing pipeline — @ahoo-wang/fetcher-eventstream 8.0.0
+- [JSON events, Response helpers, and extractors](/reference/eventstream/json-and-results) — JSON events, Response helpers, and extractors — @ahoo-wang/fetcher-eventstream 8.0.0
+- [Consumption, cancellation, and safe transforms](/reference/eventstream/consumption-and-cancellation) — Consumption, cancellation, and safe transforms — @ahoo-wang/fetcher-eventstream 8.0.0
 - [eventstream public symbols](/reference/eventstream/symbols) — Complete root exports with behavior contracts and source locations.
 - [Storage reference](/reference/storage/) — Typed values backed by browser Storage or memory, with explicit notification ownership.
-- [KeyStorage and change listeners](/reference/storage/key-storage) — KeyStorage and change listeners — @ahoo-wang/fetcher-storage 5.0.0
-- [Serialization and runtime storage](/reference/storage/serialization-and-runtime) — Serialization and runtime storage — @ahoo-wang/fetcher-storage 5.0.0
+- [KeyStorage and change listeners](/reference/storage/key-storage) — KeyStorage and change listeners — @ahoo-wang/fetcher-storage 8.0.0
+- [Serialization and runtime storage](/reference/storage/serialization-and-runtime) — Serialization and runtime storage — @ahoo-wang/fetcher-storage 8.0.0
 - [storage public symbols](/reference/storage/symbols) — Complete root exports with behavior contracts and source locations.
 - [Openapi reference](/reference/openapi/) — Openapi reference — Fetcher 8.0.0
 - [Documents and operations](/reference/openapi/documents-and-operations) — Documents and operations — Fetcher 8.0.0

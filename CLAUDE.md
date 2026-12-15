@@ -99,7 +99,7 @@ The React package also uses `@vitejs/plugin-react` with React Compiler.
 - **Vitest globals**: `globals: true` — use `describe`, `it`, `expect`, `vi` without imports
 - **React tests**: Run in `jsdom` environment
 - Test files live in each package's `test/` directory and follow the `*.test.ts` / `*.test.tsx` naming convention
-- ESLint: 7 of 8 packages lint test files (ignoring only `['dist', 'node_modules']`); `packages/react` ignores `*.test.ts`, `*.test.tsx`, and `*.stories.tsx`, and root `eslint.config.js` ignores `**/dist/**`, `**/**.test.ts`, and `**/node_modules/**`
+- ESLint: 7 of 8 packages lint test files (ignoring only `['dist', 'coverage', 'node_modules']`); `packages/react` ignores `*.test.ts`, `*.test.tsx`, and `*.stories.tsx`, and root `eslint.config.js` ignores `**/dist/**`, `**/coverage/**`, `**/**.test.ts`, and `**/node_modules/**`
 
 ## Architecture
 
