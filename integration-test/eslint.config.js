@@ -19,6 +19,7 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      '**/coverage/**',
       '**/**.test.ts',
       '**/node_modules/**',
       '**/expected/**',

@@ -12,7 +12,7 @@
  */
 
 import { configDefaults, defineConfig, mergeConfig } from 'vitest/config';
-import viteConfig from './vite.config';
+import viteConfig from './vite.config.ts';
 
 // Two projects. `required` is what `pnpm test` (and the required Integration
 // Test workflow) runs: cases that need nothing outside the CI job. The

@@ -23,6 +23,7 @@
 
 import { pageSections as PAGE_SECTIONS } from '../.vitepress/config/pages.mjs';
 import { expandCodeReferences } from './code-references.mjs';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,7 +31,38 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const wikiDir = join(__dirname, '..');
 
-const TODAY = new Date().toISOString().slice(0, 10);
+/**
+ * Resolve a deterministic generation date (YYYY-MM-DD):
+ * 1. `SOURCE_DATE_EPOCH` (Unix seconds, UTC) when set and valid
+ * 2. Latest git commit date touching `wiki/` (`git log -1 --format=%cs -- .`)
+ * 3. Current UTC date when neither is available
+ */
+function resolveGeneratedDate() {
+  const epoch = process.env.SOURCE_DATE_EPOCH?.trim();
+  if (epoch && /^\d+$/.test(epoch)) {
+    const ms = Number(epoch) * 1000;
+    if (Number.isFinite(ms)) {
+      return new Date(ms).toISOString().slice(0, 10);
+    }
+  }
+  try {
+    const gitDate = execFileSync(
+      'git',
+      ['log', '-1', '--format=%cs', '--', '.'],
+      {
+        cwd: wikiDir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      },
+    ).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(gitDate)) {
+      return gitDate;
+    }
+  } catch {
+    // Fall back when git metadata is unavailable (e.g. source archive).
+  }
+  return new Date().toISOString().slice(0, 10);
+}
 
 /** Strip YAML frontmatter (--- ... ---) from markdown content */
 function stripFrontmatter(content) {
@@ -98,12 +130,13 @@ function generate() {
     '> Typed HTTP clients, streaming, React hooks, and data viewers.',
     '',
   ];
+  const generatedDate = resolveGeneratedDate();
   const parts = [];
 
   parts.push('# Fetcher Wiki — Full Content');
   parts.push('');
   parts.push(
-    `> All documentation pages inlined for LLM consumption. Generated ${TODAY}.`,
+    `> All documentation pages inlined for LLM consumption. Generated ${generatedDate}.`,
   );
   parts.push('');
 
