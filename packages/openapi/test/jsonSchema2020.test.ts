@@ -12,6 +12,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import ts from 'typescript';
+import { resolve } from 'node:path';
 import type { OpenAPI, Reference, Schema } from '../src';
 
 // A 3.1 document using JSON Schema 2020-12 keywords. The value of this test is
@@ -38,7 +40,8 @@ const cursorPage: Schema = {
     range: {
       type: 'array',
       prefixItems: [{ type: 'integer' }, { type: 'integer' }],
-      items: false,
+      // Keep Schema.items as `Schema | Reference` (excluding boolean) for
+      // downstream compatibility with `wow-generator`.
       unevaluatedItems: false,
     },
   },
@@ -70,4 +73,39 @@ describe('OpenAPI 3.1 schemas', () => {
     expect(refOrSchema({ $ref: '#/$defs/row' })).toBe('#/$defs/row');
     expect(refOrSchema(cursorPage)).toBe('object');
   });
+
+  it('keep Schema.items as Schema | Reference for downstream wow-generator compatibility', () => {
+    const fileName = resolve('test/schema-items-compat-contract.ts');
+    const source = `import type { Reference, Schema } from '../src';
+function resolveItem(item: Reference | Schema): Reference | Schema {
+  return item;
+}
+export function readItems(schema: Schema) {
+  return schema.items ? resolveItem(schema.items) : undefined;
+}
+// Schema.items intentionally stays \`Schema | Reference\` (no boolean) to keep
+// downstream \`wow-generator\` compatible.
+// @ts-expect-error boolean schema is intentionally disallowed on Schema.items.
+export const booleanItems: Schema = { type: 'array', items: false };
+`;
+    const options: ts.CompilerOptions = {
+      strict: true,
+      noEmit: true,
+      skipLibCheck: true,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      types: [],
+    };
+    const host = ts.createCompilerHost(options);
+    const getSourceFile = host.getSourceFile.bind(host);
+    host.getSourceFile = (name, version, onError, shouldCreateNewSourceFile) =>
+      name === fileName
+        ? ts.createSourceFile(name, source, version)
+        : getSourceFile(name, version, onError, shouldCreateNewSourceFile);
+    const program = ts.createProgram([fileName], options, host);
+    const diagnostics = ts
+      .getPreEmitDiagnostics(program)
+      .map(d => ts.flattenDiagnosticMessageText(d.messageText, '\n'));
+    expect(diagnostics).toEqual([]);
+  }, 30_000);
 });
