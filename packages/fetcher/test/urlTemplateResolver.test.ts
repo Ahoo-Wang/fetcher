@@ -69,6 +69,27 @@ describe('UriTemplateResolver', () => {
       );
       expect(result).toEqual(['resource', 'id']);
     });
+
+    it('should ignore braces in query strings and fragments', () => {
+      expect(
+        uriTemplateResolver.extractPathParams(
+          '/search?filter={"status":"open"}',
+        ),
+      ).toEqual([]);
+      expect(uriTemplateResolver.extractPathParams('/docs#{section}')).toEqual(
+        [],
+      );
+      expect(
+        uriTemplateResolver.extractPathParams(
+          '/users/{id}?filter={"a":1}#{section}',
+        ),
+      ).toEqual(['id']);
+      expect(
+        uriTemplateResolver.extractPathParams(
+          '/users/{id}#section?q={ignored}',
+        ),
+      ).toEqual(['id']);
+    });
   });
 
   describe('resolve', () => {
@@ -142,6 +163,26 @@ describe('UriTemplateResolver', () => {
         uriTemplateResolver.resolve('/users/{id}', {});
       }).toThrow('Missing required path parameter: id');
     });
+
+    it('should preserve braces in query strings and fragments untouched', () => {
+      expect(
+        uriTemplateResolver.resolve('/search?filter={"status":"open"}'),
+      ).toBe('/search?filter={"status":"open"}');
+      expect(uriTemplateResolver.resolve('/docs#{section}')).toBe(
+        '/docs#{section}',
+      );
+      expect(
+        uriTemplateResolver.resolve('/users/{id}?filter={"a":1}#{section}', {
+          id: 42,
+        }),
+      ).toBe('/users/42?filter={"a":1}#{section}');
+      expect(
+        uriTemplateResolver.resolve('/users/{id}#section?q={ignored}', {
+          id: 42,
+          ignored: 'should-not-replace',
+        }),
+      ).toBe('/users/42#section?q={ignored}');
+    });
   });
 });
 
@@ -163,6 +204,27 @@ describe('ExpressUrlTemplateResolver', () => {
       const result =
         expressUrlTemplateResolver.extractPathParams('/users/profile');
       expect(result).toEqual([]);
+    });
+
+    it('should ignore :param patterns in query strings and fragments', () => {
+      expect(
+        expressUrlTemplateResolver.extractPathParams(
+          '/auth?redirect=https://a.com/:next',
+        ),
+      ).toEqual([]);
+      expect(
+        expressUrlTemplateResolver.extractPathParams('/docs#/:section'),
+      ).toEqual([]);
+      expect(
+        expressUrlTemplateResolver.extractPathParams(
+          '/auth/:id?redirect=https://a.com/:next#/:section',
+        ),
+      ).toEqual(['id']);
+      expect(
+        expressUrlTemplateResolver.extractPathParams(
+          '/auth/:id#/:section?next=/:other',
+        ),
+      ).toEqual(['id']);
     });
   });
 
@@ -217,6 +279,23 @@ describe('ExpressUrlTemplateResolver', () => {
         { id: 1, '8080': 'HACKED' },
       );
       expect(result).toBe('http://localhost:8080/users/1');
+    });
+
+    it('should preserve :param patterns in query strings and fragments untouched', () => {
+      expect(
+        expressUrlTemplateResolver.resolve(
+          '/auth?redirect=https://a.com/:next',
+        ),
+      ).toBe('/auth?redirect=https://a.com/:next');
+      expect(expressUrlTemplateResolver.resolve('/docs#/:section')).toBe(
+        '/docs#/:section',
+      );
+      expect(
+        expressUrlTemplateResolver.resolve(
+          '/auth/:id?redirect=https://a.com/:next#/:section',
+          { id: 7, next: 'WRONG', section: 'WRONG' },
+        ),
+      ).toBe('/auth/7?redirect=https://a.com/:next#/:section');
     });
   });
 });

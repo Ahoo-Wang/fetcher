@@ -11,7 +11,15 @@
  * limitations under the License.
  */
 
-import { describe, expect, it, beforeAll, afterAll, afterEach } from 'vitest';
+import {
+  describe,
+  expect,
+  it,
+  vi,
+  beforeAll,
+  afterAll,
+  afterEach,
+} from 'vitest';
 import type { FetchRequest } from '../src';
 import { FetchTimeoutError, resolveTimeout, timeoutFetch } from '../src';
 import { setupServer } from 'msw/node';
@@ -189,6 +197,49 @@ describe('timeoutFetch', () => {
         }),
       ).rejects.toBe(reason);
     });
+
+    it('should remove detached timeout signal from active signals while still forwarding caller abort', async () => {
+      const caller = new AbortController();
+      let receivedSignal: AbortSignal | undefined;
+      const customFetch = vi.fn(async (_url: string, init?: RequestInit) => {
+        receivedSignal = init?.signal ?? undefined;
+        return new Response('ok');
+      });
+      const removedSignals: AbortSignal[] = [];
+      const origRemove = AbortSignal.prototype.removeEventListener;
+      const removeSpy = vi
+        .spyOn(AbortSignal.prototype, 'removeEventListener')
+        .mockImplementation(function (
+          this: AbortSignal,
+          ...args: Parameters<AbortSignal['removeEventListener']>
+        ) {
+          removedSignals.push(this);
+          return origRemove.apply(this, args);
+        });
+
+      const response = await timeoutFetch(
+        {
+          url: 'https://api.example.com/test',
+          timeout: 1000,
+          signal: caller.signal,
+        },
+        customFetch,
+      );
+      expect(await response.text()).toBe('ok');
+      // After headers arrive, only the internal timeout signal was detached.
+      expect(removedSignals).toHaveLength(1);
+      const detachedTimeoutSignal = removedSignals[0];
+      expect(detachedTimeoutSignal).not.toBe(caller.signal);
+
+      // Aborting the caller signal afterwards still forwards to the combined signal
+      // and only removes the listener from the caller signal (not the already-detached timeout signal).
+      const reason = new Error('cancel body read');
+      caller.abort(reason);
+      expect(receivedSignal?.aborted).toBe(true);
+      expect(receivedSignal?.reason).toBe(reason);
+      expect(removedSignals).toEqual([detachedTimeoutSignal, caller.signal]);
+      removeSpy.mockRestore();
+    });
   });
 
   it('should not write to the request', async () => {
@@ -354,5 +405,64 @@ describe('timeoutFetch', () => {
     await expect(timeoutFetch(request)).rejects.toThrow(FetchTimeoutError);
     // Aborting it would make the caller read a timeout as its own cancel.
     expect(userController.signal.aborted).toBe(false);
+  });
+
+  it.each([
+    0,
+    -100,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+  ])('should disable timeout when timeout is %s', async timeout => {
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+    const result = await timeoutFetch(
+      {
+        url: 'https://api.example.com/slow',
+        timeout,
+      },
+      async () => new Response('ok'),
+    );
+    expect(await result.text()).toBe('ok');
+    expect(setTimeoutSpy).not.toHaveBeenCalled();
+    setTimeoutSpy.mockRestore();
+  });
+
+  it('should not immediately time out when timeout exceeds 32-bit signed integer max', async () => {
+    const hugeTimeout = 2_147_483_647 + 500;
+    const result = await timeoutFetch({
+      url: 'https://api.example.com/slow',
+      timeout: hugeTimeout,
+    });
+    expect(await result.text()).toBe('slow response');
+  });
+
+  it('should enforce timeout accurately when timeout exceeds 32-bit signed integer max', async () => {
+    vi.useFakeTimers();
+    try {
+      const max32 = 2_147_483_647;
+      const extra = 500;
+      const neverResolvingFetch = vi.fn(() => new Promise<Response>(() => {}));
+      const promise = timeoutFetch(
+        {
+          url: 'https://api.example.com/slow',
+          timeout: max32 + extra,
+        },
+        neverResolvingFetch,
+      );
+      let settled = false;
+      const caught = promise.catch(err => {
+        settled = true;
+        return err;
+      });
+
+      await vi.advanceTimersByTimeAsync(max32);
+      expect(settled).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(extra);
+      expect(settled).toBe(true);
+      expect(await caught).toBeInstanceOf(FetchTimeoutError);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

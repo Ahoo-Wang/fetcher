@@ -60,5 +60,16 @@ describe('urls.ts', () => {
         'http://base.com',
       );
     });
+
+    it('should handle empty or missing baseURL safely', () => {
+      expect(combineURLs('', '/users')).toBe('/users');
+      expect(combineURLs('', 'users')).toBe('/users');
+      expect(combineURLs('', '')).toBe('');
+      expect(combineURLs(undefined as any, '/users')).toBe('/users');
+      expect(combineURLs(undefined as any, 'users')).toBe('/users');
+      expect(combineURLs(undefined as any, '')).toBe('');
+      expect(combineURLs(null as any, '/users')).toBe('/users');
+      expect(combineURLs(null as any, '')).toBe('');
+    });
   });
 });

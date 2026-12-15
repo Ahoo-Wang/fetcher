@@ -50,8 +50,11 @@ export function combineURLs(baseURL: string, relativeURL: string) {
   if (isAbsoluteURL(relativeURL)) {
     return relativeURL;
   }
+  const normalizedBaseURL = baseURL ?? '';
   // If relative URL exists, combine base URL and relative URL, otherwise return base URL
   return relativeURL
-    ? baseURL.replace(/\/+$/, '') + '/' + relativeURL.replace(/^\/+/, '')
-    : baseURL;
+    ? normalizedBaseURL.replace(/\/+$/, '') +
+        '/' +
+        relativeURL.replace(/^\/+/, '')
+    : normalizedBaseURL;
 }

@@ -23,7 +23,7 @@ import { type UrlParams } from './urlBuilder.js';
 export interface BaseURLCapable {
   /**
    * The base URL for requests
-   * When empty, indicates no base URL is set. Default is undefined.
+   * When empty, indicates no base URL is set.
    */
   baseURL: string;
 }
