@@ -14,7 +14,7 @@ description: '存储与事件订阅 — @ahoo-wang/fetcher-react 8.0.0'
 | `useImmerKeyStorage(storage, defaultValue?)` | 相同元组，但 setter 接受 Immer draft updater；返回 null 删除键。updater 接收 `Draft<T>`（没有非空默认值时为 `Draft<T> \| null`），因此 readonly 状态在其中可修改。                                                                                                 |
 | `useEventSubscription({ bus, handler })`     | 以 `handler.name` 自动订阅；返回值为 boolean 的 subscribe/unsubscribe；清理（包括 `unsubscribe()`）只移除该 Hook 自己的订阅（也包括由 `subscribe()` 注册的订阅，例如在 layout effect 中调用），不会移除 `once` 处理器执行后或 `unsubscribe()` 后复用同名的新订阅。 |
 
-存储使用 `useSyncExternalStore`，实例变化时重订阅。服务端快照为 `defaultValue ?? null`，因此服务端渲染不读取存储：在服务端和 hydration 期间 Hook 先渲染默认值（因此 `useSecurity` 与 `SecurityProvider` 以未认证开始），随后渲染存储值。纯客户端渲染从首次渲染起读取存储。存储值按 `KeyStorage.get()` 返回的引用作为快照，不做内容比较，因此自定义 serializer 恢复的值（含私有字段的类实例、循环结构）都会更新 Hook；只有默认回退值按深比较，内联默认对象在多次渲染间保持同一引用。序列化/存储异常直接传播，不会转换成 Promise 错误状态。Immer updater 调用时读取当前存储，连续更新不依赖某次渲染的旧快照。保留的回调继续操作其捕获的存储。
+存储使用 `useSyncExternalStore`，实例变化时重订阅。服务端快照为 `defaultValue ?? null`，因此服务端渲染不读取存储：在服务端和 hydration 期间 `useKeyStorage`（以及 `useImmerKeyStorage`）先渲染默认值，随后渲染存储值。纯客户端渲染从首次渲染起读取存储。存储值按 `KeyStorage.get()` 返回的引用作为快照，不做内容比较，因此自定义 serializer 恢复的值（含私有字段的类实例、循环结构）都会更新 Hook；只有默认回退值按深比较，内联默认对象在多次渲染间保持同一引用。序列化/存储异常直接传播，不会转换成 Promise 错误状态。Immer updater 调用时读取当前存储，连续更新不依赖某次渲染的旧快照。保留的回调继续操作其捕获的存储。
 
 事件处理器带名称，应为每个订阅者使用唯一名称。重复名称可能导致注册失败并记录警告；此时清理不动该名称，另一订阅者的处理器保持注册。Hook 按 `bus` 及 handler 的 `name`/`order`/`once` 只订阅一次，每个事件调用最新的 `handle`，因此内联 handler 对象不会每次渲染都重新订阅；改变 bus、name、order 或 once 才会。处理器失败传播与投递顺序由总线决定，本 Hook 不改变这些策略，也不代发布者等待投递。
 

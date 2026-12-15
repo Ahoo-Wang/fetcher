@@ -309,8 +309,7 @@ boolean.
 Reactive state for `KeyStorage` with automatic subscription. Returns
 `[value, set, remove]`; `value` is `T | null` without a default. On the server
 and during hydration it renders the default (`defaultValue ?? null`), then the
-stored value, so SSR markup matches. `useSecurity` / `SecurityProvider` inherit
-this.
+stored value, so SSR markup matches.
 
 ```tsx
 const [theme, setTheme, removeTheme] = useKeyStorage(themeStorage); // T | null
