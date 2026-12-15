@@ -75,12 +75,16 @@ export function useFetcherQuery<Q, R, E = FetcherError>(
     ),
   });
   const latestOptions = useLatest(options);
-  const execute = useQueryTrigger(query, autoExecute, (query: Q) =>
-    send({
-      url: latestOptions.current.url,
-      method: 'POST',
-      body: toJsonBody(query),
-    }),
+  const execute = useQueryTrigger(
+    query,
+    autoExecute,
+    (query: Q) =>
+      send({
+        url: latestOptions.current.url,
+        method: 'POST',
+        body: toJsonBody(query),
+      }),
+    state.abort,
   );
   return { ...state, execute };
 }

@@ -99,20 +99,68 @@ describe('useDebouncedExecutePromise', () => {
     expect(mockPromise).not.toHaveBeenCalled();
   });
 
-  it('should reset state correctly', () => {
+  it('should cancel pending debounced execution and clear state on reset', async () => {
+    const first = vi.fn().mockResolvedValue('first-result');
+    const second = vi.fn().mockResolvedValue('ghost-result');
     const { result } = renderHook(() =>
-      useDebouncedExecutePromise({
+      useDebouncedExecutePromise<string>({
         debounce: { delay: 300 },
       }),
     );
 
-    // Simulate some state change (in real usage, this would happen after execution)
-    // Since we can't easily trigger execution without complex setup, we test the reset function exists and is callable
-    expect(() => {
-      act(() => {
-        result.current.reset();
-      });
-    }).not.toThrow();
+    act(() => {
+      result.current.run(first);
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(result.current.status).toBe(PromiseStatus.SUCCESS);
+    expect(result.current.result).toBe('first-result');
+
+    act(() => {
+      result.current.run(second);
+    });
+    expect(result.current.isPending()).toBe(true);
+
+    act(() => {
+      result.current.reset();
+    });
+    expect(result.current.isPending()).toBe(false);
+    expect(result.current.status).toBe(PromiseStatus.IDLE);
+    expect(result.current.result).toBeUndefined();
+
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(second).not.toHaveBeenCalled();
+    expect(result.current.status).toBe(PromiseStatus.IDLE);
+    expect(result.current.result).toBeUndefined();
+  });
+
+  it('should cancel pending debounced execution on abort', async () => {
+    const supplier = vi.fn().mockResolvedValue('ghost-result');
+    const { result } = renderHook(() =>
+      useDebouncedExecutePromise<string>({
+        debounce: { delay: 300 },
+      }),
+    );
+
+    act(() => {
+      result.current.run(supplier);
+    });
+    expect(result.current.isPending()).toBe(true);
+
+    act(() => {
+      result.current.abort();
+    });
+    expect(result.current.isPending()).toBe(false);
+    expect(result.current.status).toBe(PromiseStatus.IDLE);
+
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(supplier).not.toHaveBeenCalled();
+    expect(result.current.status).toBe(PromiseStatus.IDLE);
   });
 
   it('should handle leading edge debouncing', () => {

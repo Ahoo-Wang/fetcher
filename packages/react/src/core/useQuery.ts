@@ -68,10 +68,14 @@ export function useQuery<Q, R, E = FetcherError>(
     ),
   });
   const latestOptions = useLatest(options);
-  const execute = useQueryTrigger(query, autoExecute, (query: Q) =>
-    executePromise(abortController =>
-      latestOptions.current.execute(query, abortController),
-    ),
+  const execute = useQueryTrigger(
+    query,
+    autoExecute,
+    (query: Q) =>
+      executePromise(abortController =>
+        latestOptions.current.execute(query, abortController),
+      ),
+    state.abort,
   );
   return { ...state, execute };
 }

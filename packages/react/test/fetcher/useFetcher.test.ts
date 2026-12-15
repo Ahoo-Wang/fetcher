@@ -269,14 +269,10 @@ describe('useFetcher', () => {
             })
           : Promise.resolve(latestExchange),
       );
-      const { result } = renderHook(() =>
-        useFetcher<string>({ propagateError: true }),
-      );
-      let stale!: Promise<void>;
+      const { result } = renderHook(() => useFetcher<string>());
+      let stale!: ReturnType<typeof result.current.execute>;
       act(() => {
-        stale = result.current
-          .execute({ url: '/stale' })
-          .catch(() => undefined);
+        stale = result.current.execute({ url: '/stale' });
       });
       await act(async () => {
         await result.current.execute({ url: '/latest' });
@@ -361,7 +357,7 @@ describe('useFetcher', () => {
     expect(result.current.exchange).toBeUndefined();
   });
 
-  it('should abort ongoing request manually', async () => {
+  it('should abort ongoing request manually', () => {
     const onAbortMock = vi.fn();
     const mockResult = 'success data';
     // Make the mock take longer so we can abort it
@@ -384,8 +380,8 @@ describe('useFetcher', () => {
     expect(result.current.status).toBe(PromiseStatus.LOADING);
 
     // Abort the request
-    await act(async () => {
-      await result.current.abort();
+    act(() => {
+      result.current.abort();
     });
 
     expect(onAbortMock).toHaveBeenCalledTimes(1);
@@ -395,12 +391,12 @@ describe('useFetcher', () => {
     expect(result.current.result).toBeUndefined();
   });
 
-  it('should handle abort when no request is ongoing', async () => {
+  it('should handle abort when no request is ongoing', () => {
     const { result } = renderHook(() => useFetcher<string>());
 
     // Try to abort when no request is running
-    await act(async () => {
-      await result.current.abort();
+    act(() => {
+      result.current.abort();
     });
 
     // Should not change state
@@ -410,7 +406,7 @@ describe('useFetcher', () => {
     expect(result.current.result).toBeUndefined();
   });
 
-  it('should call onAbort callback when request is aborted manually', async () => {
+  it('should call onAbort callback when request is aborted manually', () => {
     const onAbortMock = vi.fn();
     const mockResult = 'success data';
     mockExchange.extractResult.mockImplementation(
@@ -429,8 +425,8 @@ describe('useFetcher', () => {
     });
 
     // Abort the request
-    await act(async () => {
-      await result.current.abort();
+    act(() => {
+      result.current.abort();
     });
 
     expect(onAbortMock).toHaveBeenCalledTimes(1);

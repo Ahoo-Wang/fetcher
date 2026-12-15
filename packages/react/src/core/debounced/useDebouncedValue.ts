@@ -21,7 +21,7 @@ import { useDebouncedCallback } from './useDebouncedCallback.js';
 export interface UseDebouncedValueReturn<T> {
   /** The value, `delay` milliseconds after it last changed. */
   value: T;
-  /** Whether `value` is behind the latest one. */
+  /** Whether a value change is waiting for the debounce delay. */
   pending: boolean;
   /** Applies the latest value now. */
   flush: () => void;
@@ -45,11 +45,16 @@ export function useDebouncedValue<T>(
     (next: T) => setDebounced(() => next),
     options,
   );
-  const pending = !dequal(debounced, latestValue);
+  const trailing = options.trailing ?? true;
+  const changed = !dequal(debounced, latestValue);
+  const pending = trailing && changed;
   useEffect(() => {
-    if (pending) run(latestValue);
+    if (!trailing) cancel();
+  }, [trailing, cancel]);
+  useEffect(() => {
+    if (changed) run(latestValue);
     else cancel();
-  }, [latestValue, pending, run, cancel]);
+  }, [latestValue, changed, run, cancel]);
   const latest = useLatest(latestValue);
   const flush = useCallback(() => {
     cancel();

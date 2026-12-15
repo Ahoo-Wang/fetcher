@@ -83,6 +83,46 @@ describe('useFetcherQuery', () => {
     expect(result.current.status).toBe('idle');
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('aborts an in-flight request when the query becomes undefined', async () => {
+    let signal!: AbortSignal;
+    let resolveFetch!: (response: Response) => void;
+    const onSuccess = vi.fn();
+    const onAbort = vi.fn();
+    fetchMock.mockImplementation(
+      (_url, init) =>
+        new Promise<Response>(resolve => {
+          signal = init!.signal!;
+          resolveFetch = resolve;
+        }),
+    );
+
+    const { result, rerender } = renderHook(
+      ({ query }: { query: { id: number } | undefined }) =>
+        useFetcherQuery<{ id: number }, { echo: { id: number } }>({
+          fetcher,
+          url: '/search',
+          query,
+          onSuccess,
+          onAbort,
+        }),
+      { initialProps: { query: { id: 1 } as { id: number } | undefined } },
+    );
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    rerender({ query: undefined });
+
+    expect(signal.aborted).toBe(true);
+    expect(onAbort).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe('idle');
+    expect(result.current.loading).toBe(false);
+
+    await act(async () => {
+      resolveFetch(Response.json({ echo: { id: 1 } }));
+    });
+    expect(result.current.result).toBeUndefined();
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
 });
 
 describe('useDebouncedFetcherQuery', () => {
@@ -111,6 +151,51 @@ describe('useDebouncedFetcherQuery', () => {
       expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
         id: 3,
       });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('aborts an in-flight request when the debounced query becomes undefined', async () => {
+    vi.useFakeTimers();
+    try {
+      let signal!: AbortSignal;
+      let resolveFetch!: (response: Response) => void;
+      const onSuccess = vi.fn();
+      fetchMock.mockImplementation(
+        (_url, init) =>
+          new Promise<Response>(resolve => {
+            signal = init!.signal!;
+            resolveFetch = resolve;
+          }),
+      );
+
+      const { result, rerender } = renderHook(
+        ({ query }: { query: { id: number } | undefined }) =>
+          useDebouncedFetcherQuery<{ id: number }, { echo: { id: number } }>({
+            fetcher,
+            url: '/search',
+            query,
+            debounce: { delay: 100 },
+            onSuccess,
+          }),
+        { initialProps: { query: { id: 1 } as { id: number } | undefined } },
+      );
+      await act(async () => {});
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      rerender({ query: undefined });
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(signal.aborted).toBe(true);
+      expect(result.current.status).toBe('idle');
+
+      await act(async () => {
+        resolveFetch(Response.json({ echo: { id: 1 } }));
+      });
+      expect(result.current.result).toBeUndefined();
+      expect(onSuccess).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
