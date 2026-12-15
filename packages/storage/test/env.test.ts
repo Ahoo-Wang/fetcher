@@ -49,5 +49,41 @@ describe('env', () => {
     it('should return InMemoryStorage in Node.js environment', () => {
       expect(getStorage()).toBeInstanceOf(InMemoryStorage);
     });
+
+    it('should fall back to InMemoryStorage when window.localStorage throws SecurityError', () => {
+      const originalWindow = global.window;
+      const restrictedWindow = {};
+      Object.defineProperty(restrictedWindow, 'localStorage', {
+        get() {
+          throw new DOMException('Access denied', 'SecurityError');
+        },
+      });
+      global.window = restrictedWindow as any;
+      try {
+        expect(getStorage()).toBeInstanceOf(InMemoryStorage);
+      } finally {
+        global.window = originalWindow;
+      }
+    });
+
+    it('should fall back to InMemoryStorage when window exists without localStorage', () => {
+      const originalWindow = global.window;
+      global.window = {} as any;
+      try {
+        expect(getStorage()).toBeInstanceOf(InMemoryStorage);
+      } finally {
+        global.window = originalWindow;
+      }
+    });
+
+    it('should fall back to InMemoryStorage when localStorage lacks Storage methods', () => {
+      const originalWindow = global.window;
+      global.window = { localStorage: {} } as any;
+      try {
+        expect(getStorage()).toBeInstanceOf(InMemoryStorage);
+      } finally {
+        global.window = originalWindow;
+      }
+    });
   });
 });

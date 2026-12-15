@@ -175,4 +175,115 @@ describe('StorageMessenger', () => {
       '_storage_msg_test-channel_1_invalid',
     );
   });
+
+  it('should remove empty or non-finite timestamp dirty keys in cleanup', () => {
+    const entries: [string, string | null][] = [
+      ['_storage_msg_test-channel_1_empty', ''],
+      ['_storage_msg_test-channel_2_null', 'null'],
+      ['_storage_msg_test-channel_3_missing', JSON.stringify({ data: 'x' })],
+      [
+        '_storage_msg_test-channel_4_stringts',
+        JSON.stringify({ data: 'x', timestamp: 'not-a-number' }),
+      ],
+      [
+        '_storage_msg_test-channel_5_fresh',
+        JSON.stringify({ data: 'ok', timestamp: Date.now() }),
+      ],
+    ];
+    (storageMock as any).length = entries.length;
+    (storageMock.key as any).mockImplementation(
+      (i: number) => entries[i]?.[0] ?? null,
+    );
+    (storageMock.getItem as any).mockImplementation(
+      (k: string) => entries.find(([key]) => key === k)?.[1] ?? null,
+    );
+
+    vi.advanceTimersByTime(500);
+
+    expect(storageMock.removeItem).toHaveBeenCalledWith(
+      '_storage_msg_test-channel_1_empty',
+    );
+    expect(storageMock.removeItem).toHaveBeenCalledWith(
+      '_storage_msg_test-channel_2_null',
+    );
+    expect(storageMock.removeItem).toHaveBeenCalledWith(
+      '_storage_msg_test-channel_3_missing',
+    );
+    expect(storageMock.removeItem).toHaveBeenCalledWith(
+      '_storage_msg_test-channel_4_stringts',
+    );
+    expect(storageMock.removeItem).not.toHaveBeenCalledWith(
+      '_storage_msg_test-channel_5_fresh',
+    );
+  });
+
+  it('should not catch synchronous errors thrown by messageHandler as JSON parse errors', () => {
+    const consoleWarnSpy = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => {});
+    const handlerError = new Error('listener boom');
+    messenger.onmessage = () => {
+      throw handlerError;
+    };
+
+    const validEvent = {
+      storageArea: storageMock,
+      key: '_storage_msg_test-channel_123_abc',
+      newValue: JSON.stringify({ data: 'payload', timestamp: Date.now() }),
+    };
+
+    expect(() => eventHandler(validEvent)).toThrow(handlerError);
+    expect(consoleWarnSpy).not.toHaveBeenCalled();
+    consoleWarnSpy.mockRestore();
+  });
+
+  it('should ignore postMessage and release messageHandler after close, including timer ID 0', () => {
+    messenger.cleanupTimer = 0;
+    messenger.close();
+
+    expect(global.clearInterval).toHaveBeenCalledWith(0);
+    expect(messenger.cleanupTimer).toBeUndefined();
+    expect(messenger.messageHandler).toBeUndefined();
+
+    (storageMock.setItem as any).mockClear();
+    messenger.postMessage('after-close');
+    expect(storageMock.setItem).not.toHaveBeenCalled();
+    expect(messenger.pendingTimeouts.size).toBe(0);
+
+    // Calling close again should be a no-op
+    (global.clearInterval as any).mockClear();
+    messenger.close();
+    expect(global.clearInterval).not.toHaveBeenCalled();
+  });
+
+  it('should use custom options.storage even when global localStorage is unavailable', () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      'localStorage',
+    );
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('Access denied', 'SecurityError');
+      },
+    });
+    let customMessenger: StorageMessenger | undefined;
+    try {
+      customMessenger = new StorageMessenger({
+        channelName: 'custom-storage-channel',
+        storage: storageMock,
+      });
+      expect(customMessenger.storage).toBe(storageMock);
+      expect(
+        () => new StorageMessenger({ channelName: 'no-storage-channel' }),
+      ).toThrow();
+    } finally {
+      customMessenger?.close();
+      if (originalDescriptor) {
+        Object.defineProperty(globalThis, 'localStorage', originalDescriptor);
+      } else {
+        delete (globalThis as Record<string, unknown>).localStorage;
+      }
+    }
+  });
 });

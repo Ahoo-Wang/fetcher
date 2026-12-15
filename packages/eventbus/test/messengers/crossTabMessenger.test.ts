@@ -125,14 +125,40 @@ describe('CrossTabMessenger utilities', () => {
       expect(isStorageEventSupported()).toBe(false);
     });
 
-    it('should return true when sessionStorage is available but localStorage is not', () => {
+    it('should return false when only sessionStorage is available without localStorage', () => {
       (globalThis as Record<string, unknown>).window = {
         addEventListener: vi.fn(),
       };
       (globalThis as Record<string, unknown>).StorageEvent = function () {};
       delete (globalThis as Record<string, unknown>).localStorage;
       (globalThis as Record<string, unknown>).sessionStorage = {};
-      expect(isStorageEventSupported()).toBe(true);
+      expect(isStorageEventSupported()).toBe(false);
+    });
+
+    it('should return false when accessing localStorage throws SecurityError', () => {
+      (globalThis as Record<string, unknown>).window = {
+        addEventListener: vi.fn(),
+      };
+      (globalThis as Record<string, unknown>).StorageEvent = function () {};
+      const originalDescriptor = Object.getOwnPropertyDescriptor(
+        globalThis,
+        'localStorage',
+      );
+      Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        get() {
+          throw new DOMException('Access denied', 'SecurityError');
+        },
+      });
+      try {
+        expect(isStorageEventSupported()).toBe(false);
+      } finally {
+        if (originalDescriptor) {
+          Object.defineProperty(globalThis, 'localStorage', originalDescriptor);
+        } else {
+          delete (globalThis as Record<string, unknown>).localStorage;
+        }
+      }
     });
   });
 
@@ -170,6 +196,28 @@ describe('CrossTabMessenger utilities', () => {
 
       const messenger = createCrossTabMessenger('test-channel');
       expect(messenger).toBeUndefined();
+    });
+
+    it('should return undefined instead of throwing when only sessionStorage is available', () => {
+      const originalWindow = globalThis.window;
+      const originalStorageEvent = globalThis.StorageEvent;
+      const originalLocalStorage = globalThis.localStorage;
+      const originalSessionStorage = globalThis.sessionStorage;
+      delete globalThis.BroadcastChannel;
+      (globalThis as Record<string, unknown>).window = {
+        addEventListener: vi.fn(),
+      };
+      (globalThis as Record<string, unknown>).StorageEvent = function () {};
+      delete (globalThis as Record<string, unknown>).localStorage;
+      (globalThis as Record<string, unknown>).sessionStorage = {};
+      try {
+        expect(createCrossTabMessenger('test-channel')).toBeUndefined();
+      } finally {
+        globalThis.window = originalWindow;
+        globalThis.StorageEvent = originalStorageEvent;
+        globalThis.localStorage = originalLocalStorage;
+        globalThis.sessionStorage = originalSessionStorage;
+      }
     });
   });
 });

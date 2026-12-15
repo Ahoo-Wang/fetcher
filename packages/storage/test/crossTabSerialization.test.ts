@@ -881,3 +881,36 @@ it('preserves class snapshots for both dispatches when a once listener immediate
     receiver.eventBus.destroy();
   }
 });
+
+it.each([
+  ['null', null],
+  ['undefined', undefined],
+  ['a string primitive', 'hello'],
+  ['a number primitive', 42],
+  ['a null snapshot property', { __fetcher_storage_snapshot__: null }],
+  ['a non-object snapshot property', { __fetcher_storage_snapshot__: 'bad' }],
+])(
+  'does not throw TypeError in automatic codec when receiving %s',
+  (_, message) => {
+    const bus = new BroadcastTypedEventBus<StorageEvent<Counter>>({
+      delegate: new SerialTypedEventBus('malformed-wire'),
+      messenger: {
+        postMessage() {},
+        set onmessage(_handler: CrossTabMessageHandler) {},
+        close() {},
+      },
+    });
+    const storage = new KeyStorage({
+      key: 'malformed-wire',
+      storage: new InMemoryStorage(),
+      serializer,
+      eventBus: bus,
+    });
+    try {
+      expect(() => bus.messageTransformer!.deserialize(message)).not.toThrow();
+    } finally {
+      storage.destroy();
+      bus.destroy();
+    }
+  },
+);
