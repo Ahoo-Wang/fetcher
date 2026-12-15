@@ -12,13 +12,20 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    "outDir": "./dist",
-    "rootDir": "./packages/*/src",
     "composite": true,
     "incremental": true,
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true
   },
-  "include": ["packages/*/src", ".storybook"],
-  "exclude": ["node_modules", "dist"]
+  "files": [],
+  "references": [
+    { "path": "./packages/fetcher" },
+    { "path": "./packages/eventbus" },
+    { "path": "./packages/openapi" },
+    { "path": "./packages/decorator" },
+    { "path": "./packages/eventstream" },
+    { "path": "./packages/storage" },
+    { "path": "./packages/react" },
+    { "path": "./packages/openai" }
+  ]
 }
