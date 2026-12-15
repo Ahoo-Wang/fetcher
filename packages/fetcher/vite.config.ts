@@ -23,7 +23,7 @@ export default defineConfig({
       fileName: format =>
         format === 'es' ? 'index.es.js' : `index.${format}.cjs`,
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [],
       output: {
         globals: {},

@@ -22,7 +22,7 @@ export default defineConfig({
       name: 'FetcherIt',
       fileName: format => `index.${format}.js`,
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [
         '@ahoo-wang/fetcher',
         '@ahoo-wang/fetcher-decorator',
