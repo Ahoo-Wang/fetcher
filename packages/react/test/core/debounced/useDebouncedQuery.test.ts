@@ -69,6 +69,54 @@ describe('useDebouncedValue', () => {
     act(() => vi.advanceTimersByTime(100));
     expect(result.current.value).toBe('c');
   });
+
+  it('does not leave pending stuck at true with leading: true and trailing: false', () => {
+    vi.setSystemTime(0);
+    const { result, rerender } = renderHook(
+      ({ value }) =>
+        useDebouncedValue(value, {
+          delay: 100,
+          leading: true,
+          trailing: false,
+        }),
+      { initialProps: { value: 'a' } },
+    );
+    expect(result.current).toMatchObject({ value: 'a', pending: false });
+
+    rerender({ value: 'b' });
+    expect(result.current).toMatchObject({ value: 'b', pending: false });
+
+    act(() => vi.advanceTimersByTime(50));
+    rerender({ value: 'c' });
+    expect(result.current).toMatchObject({ value: 'b', pending: false });
+
+    act(() => vi.advanceTimersByTime(100));
+    expect(result.current).toMatchObject({ value: 'b', pending: false });
+
+    // A change after the quiet period starts a new leading burst.
+    rerender({ value: 'd' });
+    expect(result.current).toMatchObject({ value: 'd', pending: false });
+  });
+
+  it('cancels a scheduled trailing update if trailing switches to false', () => {
+    const { result, rerender } = renderHook(
+      ({ value, trailing }: { value: string; trailing: boolean }) =>
+        useDebouncedValue(value, {
+          delay: 100,
+          leading: !trailing,
+          trailing,
+        }),
+      { initialProps: { value: 'a', trailing: true } },
+    );
+    rerender({ value: 'b', trailing: true });
+    expect(result.current).toMatchObject({ value: 'a', pending: true });
+
+    rerender({ value: 'b', trailing: false });
+    expect(result.current).toMatchObject({ value: 'a', pending: false });
+
+    act(() => vi.advanceTimersByTime(100));
+    expect(result.current).toMatchObject({ value: 'a', pending: false });
+  });
 });
 
 describe('useDebouncedQuery', () => {
@@ -125,5 +173,45 @@ describe('useDebouncedQuery', () => {
     unmount();
     vi.advanceTimersByTime(100);
     expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('aborts an in-flight query when the debounced query becomes undefined', async () => {
+    let controller!: AbortController;
+    let resolve!: (value: string) => void;
+    const onSuccess = vi.fn();
+    const execute = vi.fn(
+      (_query: string, abortController: AbortController) => {
+        controller = abortController;
+        return new Promise<string>(res => {
+          resolve = res;
+        });
+      },
+    );
+
+    const { result, rerender } = renderHook(
+      ({ query }: { query: string | undefined }) =>
+        useDebouncedQuery({
+          query,
+          execute,
+          debounce: { delay: 100 },
+          onSuccess,
+        }),
+      { initialProps: { query: 'a' as string | undefined } },
+    );
+    await act(async () => {});
+    expect(result.current.loading).toBe(true);
+
+    rerender({ query: undefined });
+    await act(async () => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(controller.signal.aborted).toBe(true);
+    expect(result.current.status).toBe('idle');
+
+    await act(async () => {
+      resolve('late');
+    });
+    expect(result.current.result).toBeUndefined();
+    expect(onSuccess).not.toHaveBeenCalled();
   });
 });

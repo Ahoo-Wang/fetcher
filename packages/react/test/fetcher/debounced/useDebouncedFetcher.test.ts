@@ -278,6 +278,67 @@ describe('useDebouncedFetcher', () => {
       expect(result.current.loading).toBe(false);
       expect(result.current.status).toBe(PromiseStatus.IDLE);
     });
+
+    it('should cancel pending debounced request on reset without firing later', async () => {
+      mockExchange.extractResult.mockResolvedValue('initial');
+      const { result } = renderHook(() =>
+        useDebouncedFetcher<string>({
+          debounce: { delay: 100 },
+        }),
+      );
+
+      act(() => {
+        result.current.run({ url: '/initial' });
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(result.current.result).toBe('initial');
+      expect(mockFetcher.exchange).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        result.current.run({ url: '/ghost' });
+      });
+      expect(result.current.isPending()).toBe(true);
+
+      act(() => {
+        result.current.reset();
+      });
+      expect(result.current.isPending()).toBe(false);
+      expect(result.current.status).toBe(PromiseStatus.IDLE);
+      expect(result.current.result).toBeUndefined();
+
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(mockFetcher.exchange).toHaveBeenCalledTimes(1);
+      expect(result.current.status).toBe(PromiseStatus.IDLE);
+    });
+
+    it('should cancel pending debounced request on abort without firing later', async () => {
+      const { result } = renderHook(() =>
+        useDebouncedFetcher<string>({
+          debounce: { delay: 100 },
+        }),
+      );
+
+      act(() => {
+        result.current.run({ url: '/ghost' });
+      });
+      expect(result.current.isPending()).toBe(true);
+
+      act(() => {
+        result.current.abort();
+      });
+      expect(result.current.isPending()).toBe(false);
+      expect(result.current.status).toBe(PromiseStatus.IDLE);
+
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(mockFetcher.exchange).not.toHaveBeenCalled();
+      expect(result.current.status).toBe(PromiseStatus.IDLE);
+    });
   });
 
   describe('error handling', () => {

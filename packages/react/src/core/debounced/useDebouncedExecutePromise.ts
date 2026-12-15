@@ -11,6 +11,7 @@
  * limitations under the License.
  */
 
+import { useCallback } from 'react';
 import type { FetcherError } from '@ahoo-wang/fetcher';
 import type {
   UseExecutePromiseOptions,
@@ -39,7 +40,21 @@ export interface UseDebouncedExecutePromiseReturn<R, E = FetcherError>
 export function useDebouncedExecutePromise<R = unknown, E = FetcherError>(
   options: UseDebouncedExecutePromiseOptions<R, E>,
 ): UseDebouncedExecutePromiseReturn<R, E> {
-  const { execute, ...state } = useExecutePromise<R, E>(options);
+  const {
+    execute,
+    abort: abortExecution,
+    reset: resetExecution,
+    ...state
+  } = useExecutePromise<R, E>(options);
   const debounced = useDebouncedCallback(execute, options.debounce);
-  return { ...state, ...debounced };
+  const { cancel } = debounced;
+  const abort = useCallback(() => {
+    cancel();
+    abortExecution();
+  }, [cancel, abortExecution]);
+  const reset = useCallback(() => {
+    cancel();
+    resetExecution();
+  }, [cancel, resetExecution]);
+  return { ...state, ...debounced, abort, reset };
 }

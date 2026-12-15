@@ -11,7 +11,7 @@
  * limitations under the License.
  */
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { FetcherError } from '@ahoo-wang/fetcher';
 import type {
   PromiseState,
@@ -91,6 +91,11 @@ async function invokeCallback<T>(
 
 type Settled<R> = { ok: true; result: R } | { ok: false; error: unknown };
 
+interface Execution {
+  readonly controller: AbortController;
+  started: boolean;
+}
+
 // Kept outside the hook: React Compiler does not compile hooks with try/catch.
 async function settle<R>(
   supplier: PromiseSupplier<R>,
@@ -111,52 +116,63 @@ async function settle<R>(
  * may write state, and every cancellation — a newer execution, `abort()`,
  * `reset()`, unmounting — aborts it. An execution is current before the one
  * it replaces is aborted, so an `execute` called from `onAbort` (or from an
- * abort listener) replaces it in turn instead of being lost.
+ * abort listener) replaces it in turn instead of being lost, without firing
+ * `onAbort` again for the preempted execution that has not started yet.
  */
 export function useExecutePromise<R = unknown, E = FetcherError>(
   options?: UseExecutePromiseOptions<R, E>,
 ): UseExecutePromiseReturn<R, E> {
   const { setLoading, setSuccess, setError, setIdle, ...state } =
     usePromiseState<R, E>(options);
-  const controllerRef = useRef<AbortController | undefined>(undefined);
-  // Set once unmounted: nothing would cancel a new execution any more.
+  const executionRef = useRef<Execution | undefined>(undefined);
+  // Set once unmounted or hidden: nothing would cancel a new execution any more.
   const disposedRef = useRef(false);
   const latestOptions = useLatest(options);
 
   /**
-   * Aborts a controller that is no longer current. Its abort listeners and
+   * Aborts an execution that is no longer current. Its abort listeners and
    * `onAbort` may call `execute`, so it must not be current any more.
+   * Only executions that have actually started notify `onAbort`: one preempted
+   * before its supplier runs was never in flight.
    */
   const release = useCallback(
-    (controller: AbortController | undefined): void => {
-      if (!controller) return;
-      controller.abort();
-      invokeCallback('onAbort', latestOptions.current?.onAbort, undefined);
+    (execution: Execution | undefined): void => {
+      if (!execution) return;
+      execution.controller.abort();
+      if (execution.started) {
+        invokeCallback('onAbort', latestOptions.current?.onAbort, undefined);
+      }
     },
     [latestOptions],
   );
 
   const execute = useCallback(
     async (supplier: PromiseSupplier<R>): Promise<PromiseState<R, E>> => {
-      const controller = new AbortController();
-      const previous = controllerRef.current;
-      controllerRef.current = controller;
+      const execution: Execution = {
+        controller: new AbortController(),
+        started: false,
+      };
+      const previous = executionRef.current;
+      executionRef.current = execution;
       release(previous);
       if (disposedRef.current) {
-        // Layout effects reconnect before passive ones (a StrictMode replay,
-        // a revealed Activity), so an execution from such a layout effect
-        // sees the hook disposed until the passive setup, in the same task.
-        // It stays current meanwhile: a later execute or abort() cancels it.
+        // A child component's layout effect runs before its parent's during a
+        // StrictMode replay or revealed Activity, so it may see the hook
+        // disposed until the parent's layout effect runs in the same commit.
+        // Waiting one microtask lets the commit finish (even if passive effects
+        // are deferred to the next macrotask) while keeping this execution
+        // current so a later execute or abort() can cancel it.
         await Promise.resolve();
-        if (disposedRef.current && controllerRef.current === controller) {
-          controllerRef.current = undefined;
+        if (disposedRef.current && executionRef.current === execution) {
+          executionRef.current = undefined;
         }
       }
-      if (controllerRef.current !== controller) return idleState();
+      if (executionRef.current !== execution) return idleState();
+      execution.started = true;
       setLoading();
-      const settled = await settle(supplier, controller);
-      if (controllerRef.current !== controller) return idleState();
-      controllerRef.current = undefined;
+      const settled = await settle(supplier, execution.controller);
+      if (executionRef.current !== execution) return idleState();
+      executionRef.current = undefined;
       if (settled.ok) {
         setSuccess(settled.result);
         await invokeCallback(
@@ -182,19 +198,26 @@ export function useExecutePromise<R = unknown, E = FetcherError>(
   // Both settle the state before aborting, so an execution started from
   // `onAbort` keeps its `loading` state.
   const abort = useCallback(() => {
-    const controller = controllerRef.current;
-    if (!controller) return;
-    controllerRef.current = undefined;
+    const execution = executionRef.current;
+    if (!execution) return;
+    executionRef.current = undefined;
     setIdle();
-    release(controller);
+    release(execution);
   }, [release, setIdle]);
 
   const reset = useCallback(() => {
-    const controller = controllerRef.current;
-    controllerRef.current = undefined;
+    const execution = executionRef.current;
+    executionRef.current = undefined;
     setIdle();
-    release(controller);
+    release(execution);
   }, [release, setIdle]);
+
+  // Re-arm during the commit phase (including StrictMode replays and revealed
+  // <Activity> subtrees, where useInsertionEffect does not re-run and passive
+  // effects may be deferred to a later macrotask).
+  useLayoutEffect(() => {
+    disposedRef.current = false;
+  }, []);
 
   // Unmounting cancels. Under StrictMode the component survives the simulated
   // unmount, so the cancelled execution must leave `loading` too.

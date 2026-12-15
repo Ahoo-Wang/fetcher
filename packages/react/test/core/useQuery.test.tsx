@@ -161,4 +161,79 @@ describe('useQuery', () => {
     await waitFor(() => expect(result.current.status).toBe('success'));
     expect(result.current.result).toBe('result:a');
   });
+
+  it.each(['resolve', 'reject'] as const)(
+    'aborts an in-flight query when query becomes undefined and ignores its late %s',
+    async outcome => {
+      let resolve!: (value: string) => void;
+      let reject!: (error: Error) => void;
+      let controller!: AbortController;
+      const onSuccess = vi.fn();
+      const onError = vi.fn();
+      const onAbort = vi.fn();
+      const execute = vi.fn(
+        (_query: Query, abortController: AbortController) => {
+          controller = abortController;
+          return new Promise<string>((res, rej) => {
+            resolve = res;
+            reject = rej;
+          });
+        },
+      );
+
+      const { result, rerender } = renderHook(
+        ({ query }: { query: Query | undefined }) =>
+          useQuery<Query, string>({
+            query,
+            execute,
+            onSuccess,
+            onError,
+            onAbort,
+          }),
+        { initialProps: { query: { keyword: 'a' } as Query | undefined } },
+      );
+
+      expect(result.current.loading).toBe(true);
+      rerender({ query: undefined });
+
+      expect(controller.signal.aborted).toBe(true);
+      expect(onAbort).toHaveBeenCalledTimes(1);
+      expect(result.current.status).toBe('idle');
+      expect(result.current.loading).toBe(false);
+
+      await act(async () => {
+        if (outcome === 'resolve') resolve('stale-result');
+        else reject(new Error('stale-error'));
+      });
+
+      expect(result.current.status).toBe('idle');
+      expect(result.current.result).toBeUndefined();
+      expect(result.current.error).toBeUndefined();
+      expect(onSuccess).not.toHaveBeenCalled();
+      expect(onError).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps the previous result while loading a replacement query', async () => {
+    let resolveSecond!: (value: string) => void;
+    const execute = vi.fn((query: Query) =>
+      query.keyword === 'a'
+        ? Promise.resolve('result:a')
+        : new Promise<string>(res => {
+            resolveSecond = res;
+          }),
+    );
+    const { result, rerender } = setup({ query: { keyword: 'a' } }, execute);
+    await waitFor(() => expect(result.current.result).toBe('result:a'));
+
+    rerender({ query: { keyword: 'b' } });
+    expect(result.current.loading).toBe(true);
+    expect(result.current.result).toBe('result:a');
+
+    await act(async () => {
+      resolveSecond('result:b');
+    });
+    expect(result.current.status).toBe('success');
+    expect(result.current.result).toBe('result:b');
+  });
 });

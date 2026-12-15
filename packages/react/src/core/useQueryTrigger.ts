@@ -32,21 +32,27 @@ export function initialQueryStatus(
 
 /**
  * Drives a controlled query: runs `run` whenever `autoExecute` is on and the
- * query is defined and its content changed. Returns `execute`, which runs the
+ * query is defined and its content changed; aborts any execution in flight
+ * when the query becomes `undefined`. Returns `execute`, which runs the
  * current query on demand.
  */
 export function useQueryTrigger<Q, R, E>(
   query: Q | undefined,
   autoExecute: boolean,
   run: (query: Q) => Promise<PromiseState<R, E>>,
+  abort: () => void,
 ): () => Promise<PromiseState<R, E>> {
   const stableQuery = useStableValue(query);
-  const latest = useRef({ query, run });
+  const latest = useRef({ query, run, abort });
   useInsertionEffect(() => {
-    latest.current = { query, run };
+    latest.current = { query, run, abort };
   });
   useEffect(() => {
-    if (autoExecute && stableQuery !== undefined) {
+    if (stableQuery === undefined) {
+      latest.current.abort();
+      return;
+    }
+    if (autoExecute) {
       latest.current.run(stableQuery);
     }
   }, [autoExecute, stableQuery, latest]);

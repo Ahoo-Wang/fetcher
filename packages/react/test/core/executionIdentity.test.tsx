@@ -13,11 +13,14 @@
 
 import {
   Activity,
+  memo,
   StrictMode,
   useEffect,
   useLayoutEffect,
   type ReactNode,
 } from 'react';
+import { createRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { act, render, renderHook, waitFor } from '@testing-library/react';
 import {
   ExchangeError,
@@ -92,10 +95,15 @@ describe('re-entering execute from a cancellation keeps every execution cancelab
     unmount();
   });
 
-  it('re-entering from an abort listener of the signal', () => {
+  it('re-entering from an abort listener of the signal fires onAbort once', async () => {
     const controllers: AbortController[] = [];
+    const onAbort = vi.fn();
     let reenter = true;
-    const { result, unmount } = renderHook(() => useExecutePromise<string>());
+    const { result, unmount } = renderHook(() =>
+      useExecutePromise<string>({ onAbort }),
+    );
+    const preempted = vi.fn(() => never());
+    let resolveReentered!: (value: string) => void;
     const supplier = (controller: AbortController) => {
       controllers.push(controller);
       controller.signal.addEventListener('abort', () => {
@@ -103,7 +111,9 @@ describe('re-entering execute from a cancellation keeps every execution cancelab
         reenter = false;
         void result.current.execute(inner => {
           controllers.push(inner);
-          return never();
+          return new Promise<string>(resolve => {
+            resolveReentered = resolve;
+          });
         });
       });
       return never();
@@ -112,12 +122,58 @@ describe('re-entering execute from a cancellation keeps every execution cancelab
       void result.current.execute(supplier);
     });
     act(() => {
-      void result.current.execute(supplier);
+      void result.current.execute(preempted);
     });
+    expect(onAbort).toHaveBeenCalledTimes(1);
+    expect(preempted).not.toHaveBeenCalled();
+    expect(controllers[0].signal.aborted).toBe(true);
+    expect(controllers[1].signal.aborted).toBe(false);
+    await act(async () => {
+      resolveReentered('from-listener');
+    });
+    expect(result.current.status).toBe('success');
+    expect(result.current.result).toBe('from-listener');
     unmount();
-    expect(controllers.map(c => c.signal.aborted)).toEqual(
-      controllers.map(() => true),
-    );
+  });
+
+  it('re-entering from onAbort without a guard neither overflows nor double-fires onAbort', async () => {
+    const controllers: AbortController[] = [];
+    let resolveFallback!: (value: string) => void;
+    let hook!: UseExecutePromiseReturn<string>;
+    const onAbort = vi.fn(() => {
+      void hook.execute(controller => {
+        controllers.push(controller);
+        return new Promise<string>(resolve => {
+          resolveFallback = resolve;
+        });
+      });
+    });
+    const { result } = renderHook(() => {
+      hook = useExecutePromise<string>({ onAbort });
+      return hook;
+    });
+    const preempted = vi.fn(() => never());
+    act(() => {
+      void result.current.execute(controller => {
+        controllers.push(controller);
+        return never();
+      });
+    });
+    act(() => {
+      void result.current.execute(preempted);
+    });
+    expect(onAbort).toHaveBeenCalledTimes(1);
+    expect(preempted).not.toHaveBeenCalled();
+    expect(controllers).toHaveLength(2);
+    expect(controllers[0].signal.aborted).toBe(true);
+    expect(controllers[1].signal.aborted).toBe(false);
+    expect(result.current.status).toBe('loading');
+    await act(async () => {
+      resolveFallback('recovered');
+    });
+    expect(result.current.status).toBe('success');
+    expect(result.current.result).toBe('recovered');
+    expect(onAbort).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -278,12 +334,169 @@ describe('an execution waiting for effects to reconnect has its identity (#2023)
       </Activity>,
     );
     await act(async () => {});
-    expect(calls.slice(-3)).toEqual([
+    expect(calls.slice(-4)).toEqual([
       'request:layout',
+      'supplier:layout',
       'request:passive',
       'supplier:passive',
     ]);
     expect(latest.result).toBe('passive');
+  });
+
+  it('Activity reveal: layout-effect execute still runs when passive effects are deferred to a later task', async () => {
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const trace: string[] = [];
+    let latest!: UseExecutePromiseReturn<string>;
+    const counter = { current: 0 };
+
+    const Probe = memo(function Probe({
+      counter,
+    }: {
+      counter: { current: number };
+    }) {
+      latest = useExecutePromise<string>();
+      const { execute } = latest;
+      useLayoutEffect(() => {
+        counter.current += 1;
+        const runId = counter.current;
+        trace.push(`layout:${runId}`);
+        void execute(async () => {
+          trace.push(`supplier:${runId}`);
+          return `layout:${runId}`;
+        });
+        void Promise.resolve().then(() => trace.push(`microtask:${runId}`));
+        // Keep the commit busy so React schedules passive effects in the next task.
+        const until = performance.now() + 10;
+        while (performance.now() < until) {
+          // intentional busy-wait
+        }
+      }, [execute, counter]);
+      useEffect(() => {
+        trace.push('passive');
+      }, [execute]);
+      return <output>{latest.result ?? latest.status}</output>;
+    });
+
+    const probeElement = <Probe counter={counter} />;
+    const actEnv = (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean })
+      .IS_REACT_ACT_ENVIRONMENT;
+    try {
+      await act(async () => {
+        root.render(<Activity mode="visible">{probeElement}</Activity>);
+      });
+      await waitFor(() => expect(latest.result).toBe('layout:1'));
+
+      await act(async () => {
+        root.render(<Activity mode="hidden">{probeElement}</Activity>);
+      });
+
+      // Reveal outside act() so passive effects are NOT flushed synchronously.
+      (
+        globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+      ).IS_REACT_ACT_ENVIRONMENT = false;
+      root.render(<Activity mode="visible">{probeElement}</Activity>);
+
+      await waitFor(() => {
+        expect(latest.status).toBe('success');
+        expect(latest.result).toBe('layout:2');
+      });
+      expect(trace).toContain('supplier:2');
+    } finally {
+      (
+        globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+      ).IS_REACT_ACT_ENVIRONMENT = actEnv;
+      await act(async () => {
+        root.unmount();
+      });
+    }
+  });
+
+  it('Activity reveal: child layout effect calling parent execute still runs before passive effects', async () => {
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    let latest!: UseExecutePromiseReturn<string>;
+    const counter = { current: 0 };
+
+    const Child = memo(function Child({
+      execute,
+      counter,
+    }: {
+      execute: UseExecutePromiseReturn<string>['execute'];
+      counter: { current: number };
+    }) {
+      useLayoutEffect(() => {
+        counter.current += 1;
+        const id = counter.current;
+        void execute(async () => `child:${id}`);
+        const until = performance.now() + 10;
+        while (performance.now() < until) {
+          // intentional busy-wait
+        }
+      }, [execute, counter]);
+      return null;
+    });
+
+    const Parent = memo(function Parent() {
+      latest = useExecutePromise<string>();
+      return (
+        <>
+          <Child execute={latest.execute} counter={counter} />
+          <output>{latest.result ?? latest.status}</output>
+        </>
+      );
+    });
+
+    const parentElement = <Parent />;
+    const actEnv = (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean })
+      .IS_REACT_ACT_ENVIRONMENT;
+    try {
+      await act(async () => {
+        root.render(<Activity mode="visible">{parentElement}</Activity>);
+      });
+      await waitFor(() => expect(latest.result).toBe('child:1'));
+
+      await act(async () => {
+        root.render(<Activity mode="hidden">{parentElement}</Activity>);
+      });
+
+      (
+        globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+      ).IS_REACT_ACT_ENVIRONMENT = false;
+      root.render(<Activity mode="visible">{parentElement}</Activity>);
+
+      await waitFor(() => {
+        expect(latest.status).toBe('success');
+        expect(latest.result).toBe('child:2');
+      });
+    } finally {
+      (
+        globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+      ).IS_REACT_ACT_ENVIRONMENT = actEnv;
+      await act(async () => {
+        root.unmount();
+      });
+    }
+  });
+
+  it('renders under SSR without React warnings', () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    function SsrProbe() {
+      const { status } = useExecutePromise<string>();
+      return <span>{status}</span>;
+    }
+    try {
+      const html = renderToString(<SsrProbe />);
+      expect(html).toContain('idle');
+      expect(consoleError).not.toHaveBeenCalled();
+      expect(consoleWarn).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+      consoleWarn.mockRestore();
+    }
   });
 
   it.each([
