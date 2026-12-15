@@ -13,7 +13,7 @@ description: 使用真实 React Hook 状态验证 Fetcher 请求的成功、失�
 
 ## 运行已验证的 fixture
 
-仓库贡献者需要 Node `>=22.12.0`、pnpm `10.34.5`，并已安装仓库依赖。在仓库根目录运行：
+仓库贡献者需要 Node `>=22.12.0`、pnpm `10.34.9`，并已安装仓库依赖。在仓库根目录运行：
 
 ```bash
 pnpm exec vitest run --project=storybook stories/docs/ReactRequests.test.stories.tsx
@@ -25,7 +25,7 @@ Storybook fixture 会拦截发往 `https://api.example.test` 的 `fetch`：`/use
 
 ## 在 Vite 应用中使用
 
-下面的消费者设置假设已有 React + TypeScript Vite 应用。本仓库使用 Node `>=22.12.0`、pnpm `10.34.5`、Vite `^8.2.2`、TypeScript `^6.0.3` 以及 React/React DOM `^19.3.0` 验证。已发布的 Fetcher 包自身声明 Node `>=18.20.8`。
+下面的消费者设置假设已有 React + TypeScript Vite 应用。本仓库使用 Node `>=22.12.0`、pnpm `10.34.9`、Vite `^8.3.8`、TypeScript `^6.0.3` 以及 React/React DOM `^19.3.1` 验证。已发布的 Fetcher 包自身声明 Node `>=18.20.8`。
 
 显式安装 React 包及其声明的 peer 包图：
 
@@ -34,7 +34,7 @@ pnpm add @ahoo-wang/fetcher@^8.0.0 \
   @ahoo-wang/fetcher-react@^8.0.0 \
   @ahoo-wang/fetcher-eventbus@^8.0.0 \
   @ahoo-wang/fetcher-storage@^8.0.0 \
-  react@^19.3.0 react-dom@^19.3.0
+  react@^19.3.1 react-dom@^19.3.1
 ```
 
 这些是 8.x 线的 Hook（peer 为 React ^19.0.0），沿用 6.0 引入的 Hook 模型；CoSec 安全 Hook 不在其中（见 [CoSec 迁移](../guides/integrations/cosec.md)）。Wow 查询 Hook 只属于 5.x 线（`@ahoo-wang/fetcher-react@^5.1.3`）；从 6.0 起位于 [Wow 仓库](https://github.com/Ahoo-Wang/Wow/tree/main/typescript)（[wow.ahoo.me](https://wow.ahoo.me)）。

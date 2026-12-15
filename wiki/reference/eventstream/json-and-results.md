@@ -1,6 +1,6 @@
 ---
 title: 'JSON events, Response helpers, and extractors'
-description: 'JSON events, Response helpers, and extractors — @ahoo-wang/fetcher-eventstream 5.0.0'
+description: 'JSON events, Response helpers, and extractors — @ahoo-wang/fetcher-eventstream 8.0.0'
 ---
 
 # JSON events, Response helpers, and extractors

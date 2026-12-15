@@ -16,7 +16,7 @@
 - [Serializers](#serializers)
   - [`jsonSerializer` (singleton, recommended)](#jsonserializer-singleton-recommended)
   - [`IdentitySerializer<T>` — Generic passthrough](#identityserializert--generic-passthrough)
-  - [`typedIdentitySerializer<T>()` — Type-safe singleton](#typedidentityserializert--type-safe-singleton)
+  - [`identitySerializer` & `typedIdentitySerializer<T>()` — Passthrough singletons](#identityserializer--typedidentityserializert--passthrough-singletons)
   - [Custom Serializer](#custom-serializer)
 - [InMemoryStorage](#inmemorystorage)
 - [Installation](#installation)
@@ -34,7 +34,7 @@ isBrowser(); // true in browser, false in Node/SSR
 const storage = getStorage(); // window.localStorage or InMemoryStorage
 ```
 
-`getStorage()` checks only `typeof window !== 'undefined'`; it does not probe whether `localStorage` is accessible. Each call without a window returns a new, unshared `InMemoryStorage`.
+`getStorage()` returns `window.localStorage` when `isBrowser()` is true and `window.localStorage` is an accessible `Storage` object; otherwise (including Node/SSR or restricted environments where accessing `localStorage` throws) each call returns a new, unshared `InMemoryStorage`.
 
 ## Core Interfaces
 
@@ -194,13 +194,21 @@ const stringStorage = new KeyStorage<string>({
 });
 ```
 
-### `typedIdentitySerializer<T>()` — Type-safe singleton
+### `identitySerializer` & `typedIdentitySerializer<T>()` — Passthrough singletons
+
+`identitySerializer` is the shared `IdentitySerializer<any>` singleton; `typedIdentitySerializer<T>()` returns the same singleton cast to `IdentitySerializer<T>`.
 
 ```typescript
 import {
   KeyStorage,
+  identitySerializer,
   typedIdentitySerializer,
 } from '@ahoo-wang/fetcher-storage';
+
+const untypedStringStorage = new KeyStorage<string>({
+  key: 'raw',
+  serializer: identitySerializer,
+});
 
 const typedStringStorage = new KeyStorage<string>({
   key: 'label',

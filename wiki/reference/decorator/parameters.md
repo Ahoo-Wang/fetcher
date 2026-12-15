@@ -1,6 +1,6 @@
 ---
 title: 'Parameter binding'
-description: 'Parameter binding — @ahoo-wang/fetcher-decorator 5.0.0'
+description: 'Parameter binding — @ahoo-wang/fetcher-decorator 8.0.0'
 ---
 
 # Parameter binding

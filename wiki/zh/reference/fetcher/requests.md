@@ -1,6 +1,6 @@
 ---
 title: '请求、请求头与正文'
-description: '请求、请求头与正文 — @ahoo-wang/fetcher 5.0.0'
+description: '请求、请求头与正文 — @ahoo-wang/fetcher 8.0.0'
 ---
 
 # 请求、请求头与正文

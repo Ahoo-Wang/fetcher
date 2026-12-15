@@ -1,6 +1,6 @@
 ---
 title: 'Client and registration'
-description: 'Client and registration — @ahoo-wang/fetcher 5.0.0'
+description: 'Client and registration — @ahoo-wang/fetcher 8.0.0'
 ---
 
 # Client and registration

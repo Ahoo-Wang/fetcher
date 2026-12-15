@@ -38,16 +38,13 @@ src/
   schema.ts          — JSON Schema types (SchemaObject, ReferenceObject)
   parameters.ts      — Parameter types (query, path, header, cookie)
   responses.ts       — Response types
-  requestBody.ts     — (if present) Request body types
   security.ts        — Security scheme types
   tags.ts            — Tag types
   extensions.ts      — Vendor extension (x-*) types
   components.ts      — Components object types
   reference.ts       — $ref reference types
   base-types.ts      — Base/shared type definitions
-  client/            — (empty) Client type placeholders
   index.ts           — Barrel export
-  stories/           — Storybook stories
 ```
 
 ### Key Concepts

@@ -1,6 +1,6 @@
 ---
 title: 'Serialization and runtime storage'
-description: 'Serialization and runtime storage — @ahoo-wang/fetcher-storage 5.0.0'
+description: 'Serialization and runtime storage — @ahoo-wang/fetcher-storage 8.0.0'
 ---
 
 # Serialization and runtime storage
@@ -9,7 +9,7 @@ Use a string serializer with `KeyStorage`; use a native `Storage` backend or the
 
 ## Backend selection {#runtime}
 
-`isBrowser(): boolean` only checks `typeof window !== 'undefined'`. `getStorage(): Storage` returns `window.localStorage` in that case, otherwise a **new** `InMemoryStorage` on each call. It does not catch security/access errors or fall back when localStorage is blocked. For SSR request isolation or deliberate sharing, construct and inject the storage explicitly. Browser session storage is selected by passing `storage: window.sessionStorage`; there is no separate automatic session selector.
+`isBrowser(): boolean` only checks `typeof window !== 'undefined'`. `getStorage(): Storage` returns `window.localStorage` when running in a browser and `window.localStorage` is an accessible `Storage` object; otherwise (including when accessing `localStorage` throws in restricted environments) it returns a **new** `InMemoryStorage` on each call. For SSR request isolation or deliberate sharing, construct and inject the storage explicitly. Browser session storage is selected by passing `storage: window.sessionStorage`; there is no separate automatic session selector.
 
 `InMemoryStorage` implements `Storage` using `Map<string, string>`:
 
@@ -80,7 +80,7 @@ token.destroy();
 | Symbol                                                        | Implementation                                                                                                      |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | <a id="isbrowser"></a>`isBrowser`                             | [env.ts:20](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L20)                         |
-| <a id="getstorage"></a>`getStorage`                           | [env.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L29)                         |
+| <a id="getstorage"></a>`getStorage`                           | [env.ts:42](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L42)                         |
 | <a id="inmemorystorage"></a>`InMemoryStorage`                 | [inMemoryStorage.ts:14](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/inMemoryStorage.ts#L14) |
 | <a id="serializer"></a>`Serializer`                           | [serializer.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L19)           |
 | <a id="jsonserializer"></a>`JsonSerializer`                   | [serializer.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L41)           |

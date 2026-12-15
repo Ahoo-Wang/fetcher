@@ -1,6 +1,6 @@
 ---
 title: '拦截器管线'
-description: '拦截器管线 — @ahoo-wang/fetcher 5.0.0'
+description: '拦截器管线 — @ahoo-wang/fetcher 8.0.0'
 ---
 
 # 拦截器管线

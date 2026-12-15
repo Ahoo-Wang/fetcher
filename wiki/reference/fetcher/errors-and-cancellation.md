@@ -1,6 +1,6 @@
 ---
 title: 'Errors, timeouts, and cancellation'
-description: 'Errors, timeouts, and cancellation — @ahoo-wang/fetcher 5.0.0'
+description: 'Errors, timeouts, and cancellation — @ahoo-wang/fetcher 8.0.0'
 ---
 
 # Errors, timeouts, and cancellation

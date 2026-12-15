@@ -1,6 +1,6 @@
 ---
 title: 'Events and local delivery'
-description: 'Events and local delivery — @ahoo-wang/fetcher-eventbus 5.0.0'
+description: 'Events and local delivery — @ahoo-wang/fetcher-eventbus 8.0.0'
 ---
 
 # Events and local delivery

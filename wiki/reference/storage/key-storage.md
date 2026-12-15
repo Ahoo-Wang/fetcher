@@ -1,6 +1,6 @@
 ---
 title: 'KeyStorage and change listeners'
-description: 'KeyStorage and change listeners — @ahoo-wang/fetcher-storage 5.0.0'
+description: 'KeyStorage and change listeners — @ahoo-wang/fetcher-storage 8.0.0'
 ---
 
 # KeyStorage and change listeners

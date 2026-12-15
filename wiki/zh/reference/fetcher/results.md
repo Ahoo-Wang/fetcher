@@ -1,6 +1,6 @@
 ---
 title: 'Exchange 与结果提取'
-description: 'Exchange 与结果提取 — @ahoo-wang/fetcher 5.0.0'
+description: 'Exchange 与结果提取 — @ahoo-wang/fetcher 8.0.0'
 ---
 
 # Exchange 与结果提取

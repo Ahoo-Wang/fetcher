@@ -1,6 +1,6 @@
 ---
 title: '参数绑定'
-description: '参数绑定 — @ahoo-wang/fetcher-decorator 5.0.0'
+description: '参数绑定 — @ahoo-wang/fetcher-decorator 8.0.0'
 ---
 
 # 参数绑定

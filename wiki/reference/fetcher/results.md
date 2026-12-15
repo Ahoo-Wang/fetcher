@@ -1,6 +1,6 @@
 ---
 title: 'Exchanges and result extraction'
-description: 'Exchanges and result extraction — @ahoo-wang/fetcher 5.0.0'
+description: 'Exchanges and result extraction — @ahoo-wang/fetcher 8.0.0'
 ---
 
 # Exchanges and result extraction

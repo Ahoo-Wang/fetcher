@@ -39,7 +39,6 @@ src/
   serializer.ts          — Serialization/deserialization for storage values
   env.ts                 — Environment detection (browser vs. server)
   index.ts               — Barrel export
-  stories/               — Storybook stories
 ```
 
 ### Key Concepts

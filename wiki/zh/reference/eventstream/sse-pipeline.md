@@ -1,6 +1,6 @@
 ---
 title: 'SSE 解析管线'
-description: 'SSE 解析管线 — @ahoo-wang/fetcher-eventstream 5.0.0'
+description: 'SSE 解析管线 — @ahoo-wang/fetcher-eventstream 8.0.0'
 ---
 
 # SSE 解析管线

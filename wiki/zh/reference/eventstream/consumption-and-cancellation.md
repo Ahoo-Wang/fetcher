@@ -1,6 +1,6 @@
 ---
 title: '消费、取消与安全转换器'
-description: '消费、取消与安全转换器 — @ahoo-wang/fetcher-eventstream 5.0.0'
+description: '消费、取消与安全转换器 — @ahoo-wang/fetcher-eventstream 8.0.0'
 ---
 
 # 消费、取消与安全转换器

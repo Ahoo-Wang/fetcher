@@ -32,15 +32,17 @@ pnpm --filter @ahoo-wang/fetcher-eventstream clean
 ```
 src/
   responses.ts                            — Side-effect: patches Response.prototype with eventStream/jsonEventStream
+  responseEventStreams.ts                 — Internal realm-safe Response event stream helpers
   eventStreamConverter.ts                 — Converts ReadableStream to SSE event stream
   eventStreamResultExtractor.ts           — Extracts results from event streams
   serverSentEventTransformStream.ts       — SSE TransformStream parser
   jsonServerSentEventTransformStream.ts   — JSON-encoded SSE TransformStream
-  textLineTransformStream.ts             — Line-based text TransformStream
+  safeTransformer.ts                      — Safe TransformStream transformer base class
+  streamController.ts                     — Internal stream controller helpers
+  textLineTransformStream.ts              — Line-based text TransformStream
   readableStreamAsyncIterable.ts          — Async iterable wrapper for ReadableStream
   readableStreams.ts                      — ReadableStream utilities
   index.ts                                — Barrel export
-  stories/                                — Storybook stories
 ```
 
 ### Key Concepts

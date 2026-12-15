@@ -13,7 +13,7 @@ This component uses a stable `Fetcher` instance and the real `useFetcher` hook. 
 
 ## Run the verified fixture
 
-Contributors need Node `>=22.12.0`, pnpm `10.34.5`, and the repository dependencies installed. From the repository root, run:
+Contributors need Node `>=22.12.0`, pnpm `10.34.9`, and the repository dependencies installed. From the repository root, run:
 
 ```bash
 pnpm exec vitest run --project=storybook stories/docs/ReactRequests.test.stories.tsx
@@ -25,7 +25,7 @@ The Storybook fixture intercepts `fetch` for `https://api.example.test`: `/users
 
 ## Use it in a Vite application
 
-The consumer setup below assumes an existing React + TypeScript Vite application. This repository is validated with Node `>=22.12.0`, pnpm `10.34.5`, Vite `^8.2.2`, TypeScript `^6.0.3`, and React/React DOM `^19.3.0`. The published Fetcher packages themselves declare Node `>=18.20.8`.
+The consumer setup below assumes an existing React + TypeScript Vite application. This repository is validated with Node `>=22.12.0`, pnpm `10.34.9`, Vite `^8.3.8`, TypeScript `^6.0.3`, and React/React DOM `^19.3.1`. The published Fetcher packages themselves declare Node `>=18.20.8`.
 
 Install the React package and its declared peer package graph explicitly:
 
@@ -34,7 +34,7 @@ pnpm add @ahoo-wang/fetcher@^8.0.0 \
   @ahoo-wang/fetcher-react@^8.0.0 \
   @ahoo-wang/fetcher-eventbus@^8.0.0 \
   @ahoo-wang/fetcher-storage@^8.0.0 \
-  react@^19.3.0 react-dom@^19.3.0
+  react@^19.3.1 react-dom@^19.3.1
 ```
 
 These are the hooks of the 8.x line (React ^19.0.0 peer), the hook model introduced in 6.0; the CoSec security hooks are not part of it (see [CoSec migration](../guides/integrations/cosec.md)). The Wow query hooks belong to the 5.x line only (`@ahoo-wang/fetcher-react@^5.1.3`); from 6.0 they live in the [Wow repository](https://github.com/Ahoo-Wang/Wow/tree/main/typescript) ([wow.ahoo.me](https://wow.ahoo.me)).

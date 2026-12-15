@@ -17,7 +17,7 @@ description: Choose the verification boundary — Fetcher
 | Documentation          | `pnpm --dir wiki build`                        | Build and internal links                         |
 | Reference coverage     | `node --test wiki/test/documentation.test.mjs` | Bilingual page metadata and generated corpus     |
 
-Tests belong in the package’s existing test layout. React and Viewer use jsdom; Viewer loads test/setup.ts. Storybook browser tests are separate from test:unit.
+Tests belong in the package’s existing test layout. React uses jsdom. Storybook browser tests are separate from test:unit.
 
 ## Check Mermaid in a browser
 

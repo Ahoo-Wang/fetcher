@@ -1,6 +1,6 @@
 ---
 title: 'Consumption, cancellation, and safe transforms'
-description: 'Consumption, cancellation, and safe transforms — @ahoo-wang/fetcher-eventstream 5.0.0'
+description: 'Consumption, cancellation, and safe transforms — @ahoo-wang/fetcher-eventstream 8.0.0'
 ---
 
 # Consumption, cancellation, and safe transforms

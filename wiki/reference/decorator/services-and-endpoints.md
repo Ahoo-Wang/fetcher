@@ -1,6 +1,6 @@
 ---
 title: 'Services and endpoints'
-description: 'Services and endpoints — @ahoo-wang/fetcher-decorator 5.0.0'
+description: 'Services and endpoints — @ahoo-wang/fetcher-decorator 8.0.0'
 ---
 
 # Services and endpoints
