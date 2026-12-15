@@ -10,7 +10,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 async function runAndExpect(canvasElement: HTMLElement, text: string) {
   const canvas = within(canvasElement);
@@ -86,8 +86,15 @@ export const Debounce: Story = {
 export const StaleResultSuppression: Story = {
   ...DisplayStaleResultSuppression,
   tags: ['!dev', '!autodocs', 'test'],
-  play: ({ canvasElement }) =>
-    runAndExpect(canvasElement, 'success · Fast result'),
+  play: async ({ canvasElement }) => {
+    await runAndExpect(canvasElement, 'success · Fast result');
+    const canvas = within(canvasElement);
+    const output = canvas.getByRole('status');
+    await waitFor(() =>
+      expect(output).toHaveAttribute('data-stale-settled', 'true'),
+    );
+    await expect(output).toHaveTextContent('success · Fast result');
+  },
 };
 
 export const UnmountCleanup: Story = {

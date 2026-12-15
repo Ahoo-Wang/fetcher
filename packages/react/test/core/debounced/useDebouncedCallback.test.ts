@@ -320,6 +320,132 @@ describe('useDebouncedCallback', () => {
     expect(mockCallback).toHaveBeenCalledTimes(1);
   });
 
+  it.each([0, -50])(
+    'groups same-tick calls into one burst when leading is true and delay is %d',
+    delay => {
+      const callback = vi.fn();
+      const { result } = renderHook(() =>
+        useDebouncedCallback(callback, {
+          delay,
+          leading: true,
+          trailing: true,
+        }),
+      );
+
+      act(() => {
+        result.current.run('first');
+        result.current.run('second');
+        result.current.run('third');
+      });
+
+      expect(callback.mock.calls).toEqual([['first']]);
+      expect(result.current.isPending()).toBe(true);
+
+      act(() => {
+        vi.advanceTimersByTime(0);
+      });
+
+      expect(callback.mock.calls).toEqual([['first'], ['third']]);
+      expect(result.current.isPending()).toBe(false);
+
+      act(() => {
+        result.current.run('next');
+      });
+
+      expect(callback.mock.calls).toEqual([['first'], ['third'], ['next']]);
+    },
+  );
+
+  it.each([0, -50])(
+    'suppresses duplicate leading calls in the same burst when trailing is false and delay is %d',
+    delay => {
+      const callback = vi.fn();
+      const { result } = renderHook(() =>
+        useDebouncedCallback(callback, {
+          delay,
+          leading: true,
+          trailing: false,
+        }),
+      );
+
+      act(() => {
+        result.current.run('first');
+        result.current.run('second');
+        result.current.run('third');
+      });
+
+      expect(callback.mock.calls).toEqual([['first']]);
+      expect(result.current.isPending()).toBe(false);
+
+      act(() => {
+        vi.advanceTimersByTime(0);
+      });
+
+      expect(callback.mock.calls).toEqual([['first']]);
+
+      act(() => {
+        result.current.run('next');
+      });
+
+      expect(callback.mock.calls).toEqual([['first'], ['next']]);
+    },
+  );
+
+  it('normalizes negative delay to 0 for trailing-only calls', () => {
+    const callback = vi.fn();
+    const { result } = renderHook(() =>
+      useDebouncedCallback(callback, { delay: -100 }),
+    );
+
+    act(() => {
+      result.current.run('a');
+      result.current.run('b');
+    });
+
+    expect(callback).not.toHaveBeenCalled();
+    expect(result.current.isPending()).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
+
+    expect(callback.mock.calls).toEqual([['b']]);
+    expect(result.current.isPending()).toBe(false);
+  });
+
+  it('keeps the burst window independent of wall-clock jumps', () => {
+    vi.setSystemTime(10_000);
+    const callback = vi.fn();
+    const { result } = renderHook(() =>
+      useDebouncedCallback(callback, {
+        delay: 100,
+        leading: true,
+        trailing: false,
+      }),
+    );
+
+    act(() => {
+      result.current.run('first');
+    });
+    expect(callback.mock.calls).toEqual([['first']]);
+
+    // Wall clock jumps far forward, but only 50ms of the burst timer elapsed.
+    vi.setSystemTime(99_999);
+    act(() => {
+      vi.advanceTimersByTime(50);
+      result.current.run('still-in-burst');
+    });
+    expect(callback.mock.calls).toEqual([['first']]);
+
+    // Wall clock jumps backwards; once the 100ms quiet timer elapses, a new burst starts.
+    vi.setSystemTime(1_000);
+    act(() => {
+      vi.advanceTimersByTime(100);
+      result.current.run('second-burst');
+    });
+    expect(callback.mock.calls).toEqual([['first'], ['second-burst']]);
+  });
+
   it('should execute immediately with leading and not on trailing when trailing is false', () => {
     const mockCallback = vi.fn();
     const { result } = renderHook(() =>

@@ -60,8 +60,10 @@ export function useDebouncedCallback<T extends (...args: any[]) => any>(
   }
   const latest = useLatest({ callback, options });
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // When `run` was last called: a burst lasts while calls are `delay` apart.
-  const lastCallRef = useRef<number | undefined>(undefined);
+  // Active while a burst is open; survives `cancel()` and resets on each `run()`.
+  const burstTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
 
   const cancel = useCallback(() => {
     clearTimeout(timerRef.current);
@@ -72,20 +74,25 @@ export function useDebouncedCallback<T extends (...args: any[]) => any>(
     (...args: Parameters<T>) => {
       cancel();
       const {
-        delay,
+        delay: rawDelay,
         leading = false,
         trailing = true,
       } = latest.current.options;
-      const now = Date.now();
-      const lastCall = lastCallRef.current;
-      lastCallRef.current = now;
-      if (leading && (lastCall === undefined || now - lastCall >= delay)) {
+      const delay = rawDelay > 0 ? rawDelay : 0;
+      const inBurst = burstTimerRef.current !== undefined;
+      clearTimeout(burstTimerRef.current);
+      burstTimerRef.current = setTimeout(() => {
+        burstTimerRef.current = undefined;
+      }, delay);
+      if (leading && !inBurst) {
         latest.current.callback(...args);
         return;
       }
       if (!trailing) return;
       timerRef.current = setTimeout(() => {
         timerRef.current = undefined;
+        clearTimeout(burstTimerRef.current);
+        burstTimerRef.current = undefined;
         latest.current.callback(...args);
       }, delay);
     },
@@ -99,7 +106,8 @@ export function useDebouncedCallback<T extends (...args: any[]) => any>(
   useEffect(
     () => () => {
       cancel();
-      lastCallRef.current = undefined;
+      clearTimeout(burstTimerRef.current);
+      burstTimerRef.current = undefined;
     },
     [cancel],
   );

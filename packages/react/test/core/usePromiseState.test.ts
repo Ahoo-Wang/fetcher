@@ -14,6 +14,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { PromiseStatus as PromiseStatusType } from '../../src';
 import { PromiseStatus, usePromiseState } from '../../src';
+import { idleState, promiseStateReducer } from '../../src/core/usePromiseState';
 
 describe('usePromiseState', () => {
   it('starts idle, or in the given status', () => {
@@ -74,10 +75,38 @@ describe('usePromiseState', () => {
     const first = result.current;
     rerender();
     expect(result.current).toBe(first);
+    act(() => result.current.setIdle());
+    expect(result.current).toBe(first);
     act(() => result.current.setLoading());
     expect(result.current.setLoading).toBe(first.setLoading);
     expect(result.current.setSuccess).toBe(first.setSuccess);
     expect(result.current.setError).toBe(first.setError);
     expect(result.current.setIdle).toBe(first.setIdle);
+  });
+
+  it('short-circuits idle transitions in promiseStateReducer when already cleanly idle', () => {
+    const idle = idleState<string, Error>();
+    expect(promiseStateReducer(idle, { type: 'idle' })).toBe(idle);
+
+    const idleWithResult = { ...idle, result: 'stale' };
+    const normalizedFromResult = promiseStateReducer(idleWithResult, {
+      type: 'idle',
+    });
+    expect(normalizedFromResult).not.toBe(idleWithResult);
+    expect(normalizedFromResult).toEqual(idle);
+
+    const idleWithError = { ...idle, error: new Error('stale') };
+    const normalizedFromError = promiseStateReducer(idleWithError, {
+      type: 'idle',
+    });
+    expect(normalizedFromError).not.toBe(idleWithError);
+    expect(normalizedFromError).toEqual(idle);
+
+    const idleWithLoading = { ...idle, loading: true };
+    const normalizedFromLoading = promiseStateReducer(idleWithLoading, {
+      type: 'idle',
+    });
+    expect(normalizedFromLoading).not.toBe(idleWithLoading);
+    expect(normalizedFromLoading).toEqual(idle);
   });
 });

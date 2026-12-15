@@ -30,6 +30,7 @@ function resolveAfter(value: string, milliseconds: number): Promise<string> {
 
 function AsyncStateDemo({ scenario }: { scenario: Scenario }) {
   const attempts = useRef(0);
+  const [staleSettled, setStaleSettled] = useState(false);
   const latestScenario = useLatest(scenario);
   const execution = useExecutePromise<string, Error>();
   const debounced = useDebouncedExecutePromise<string, Error>({
@@ -46,7 +47,10 @@ function AsyncStateDemo({ scenario }: { scenario: Scenario }) {
     }
 
     if (scenario === 'stale') {
-      void execution.execute(() => resolveAfter('Slow result', 20));
+      setStaleSettled(false);
+      void execution
+        .execute(() => resolveAfter('Slow result', 20))
+        .finally(() => setStaleSettled(true));
       void execution.execute(() => resolveAfter('Fast result', 5));
       return;
     }
@@ -68,7 +72,11 @@ function AsyncStateDemo({ scenario }: { scenario: Scenario }) {
   return (
     <section className="story-stack" aria-label="Async state">
       <button onClick={run}>Run operation</button>
-      <output className="story-output" aria-live="polite">
+      <output
+        className="story-output"
+        aria-live="polite"
+        data-stale-settled={staleSettled ? 'true' : undefined}
+      >
         {state.status}
         {detail ? ` · ${detail}` : ''}
       </output>

@@ -57,6 +57,10 @@ const config: StorybookConfig = {
             projectRoot,
             'packages/react/src/core/index.ts',
           ),
+          '@ahoo-wang/fetcher-react/fetcher': join(
+            projectRoot,
+            'packages/react/src/fetcher/index.ts',
+          ),
           ...workspaceAliases,
         },
       },
