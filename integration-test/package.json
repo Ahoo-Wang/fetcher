@@ -13,7 +13,7 @@
   ],
   "author": "Ahoo-Wang",
   "license": "Apache-2.0",
-  "homepage": "https://github.com/Ahoo-Wang/fetcher/tree/master/examples",
+  "homepage": "https://github.com/Ahoo-Wang/fetcher/tree/main/integration-test",
   "repository": {
     "type": "git",
     "url": "https://github.com/Ahoo-Wang/fetcher.git",

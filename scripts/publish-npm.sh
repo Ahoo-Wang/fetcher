@@ -1,5 +1,18 @@
 #!/bin/bash
 
+#
+# Copyright [2021-present] [ahoo wang <ahoowang@qq.com> (https://github.com/Ahoo-Wang)].
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#      http://www.apache.org/licenses/LICENSE-2.0
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
 # Publish the packages in the monorepo to NPM
 # This script is called from the GitHub Actions release workflow
 #
@@ -31,6 +44,12 @@ published=0
 skipped=0
 while IFS=$'\t' read -r -u 3 package package_name tag state; do
   [ -n "$package" ] || continue
+  is_private=$(node -e 'const fs = require("node:fs"); const pkg = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(pkg.private === true ? "true" : "false");' "${package%/}/package.json" < /dev/null)
+  if [ "$is_private" = "true" ]; then
+    echo "Skipping $package_name@$version: private package"
+    skipped=$((skipped + 1))
+    continue
+  fi
   if [ "$state" = "published" ]; then
     echo "Skipping $package_name@$version: already on npm"
     skipped=$((skipped + 1))

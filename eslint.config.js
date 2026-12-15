@@ -21,7 +21,12 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/**.test.ts', '**/node_modules/**'],
+    ignores: [
+      '**/dist/**',
+      '**/coverage/**',
+      '**/**.test.ts',
+      '**/node_modules/**',
+    ],
   },
   {
     files: ['**/*.{ts,tsx}'],
