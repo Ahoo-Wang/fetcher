@@ -123,6 +123,244 @@ describe('useFetcherQuery', () => {
     expect(result.current.result).toBeUndefined();
     expect(onSuccess).not.toHaveBeenCalled();
   });
+
+  it('re-executes when url changes with an unchanged query', async () => {
+    fetchMock.mockImplementation(async (url, init) =>
+      Response.json({
+        url: String(url),
+        echo: JSON.parse(String(init?.body)),
+      }),
+    );
+    const query = { id: 1 };
+    const { result, rerender } = renderHook(
+      ({ url }) =>
+        useFetcherQuery<{ id: number }, { url: string; echo: { id: number } }>({
+          fetcher,
+          url,
+          query,
+        }),
+      { initialProps: { url: '/api/tenants/alpha/search' } },
+    );
+
+    await waitFor(() => expect(result.current.status).toBe('success'));
+    expect(result.current.result).toEqual({
+      url: 'https://query.test/api/tenants/alpha/search',
+      echo: { id: 1 },
+    });
+    expect(result.current.exchange?.request.url).toBe(
+      'https://query.test/api/tenants/alpha/search',
+    );
+
+    rerender({ url: '/api/tenants/beta/search' });
+    await waitFor(() =>
+      expect(result.current.result).toEqual({
+        url: 'https://query.test/api/tenants/beta/search',
+        echo: { id: 1 },
+      }),
+    );
+    expect(result.current.exchange?.request.url).toBe(
+      'https://query.test/api/tenants/beta/search',
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the previous result while loading a new url', async () => {
+    let resolveSecond!: (response: Response) => void;
+    fetchMock.mockImplementation(url => {
+      if (String(url).endsWith('/tenants/a/search')) {
+        return Promise.resolve(Response.json({ tenant: 'a' }));
+      }
+      return new Promise<Response>(resolve => {
+        resolveSecond = resolve;
+      });
+    });
+
+    const { result, rerender } = renderHook(
+      ({ url }) =>
+        useFetcherQuery<{ id: number }, { tenant: string }>({
+          fetcher,
+          url,
+          query: { id: 1 },
+        }),
+      { initialProps: { url: '/tenants/a/search' } },
+    );
+
+    await waitFor(() => expect(result.current.result).toEqual({ tenant: 'a' }));
+
+    rerender({ url: '/tenants/b/search' });
+    await waitFor(() => expect(result.current.loading).toBe(true));
+    expect(result.current.result).toEqual({ tenant: 'a' });
+
+    await act(async () => {
+      resolveSecond(Response.json({ tenant: 'b' }));
+    });
+    expect(result.current.status).toBe('success');
+    expect(result.current.loading).toBe(false);
+    expect(result.current.result).toEqual({ tenant: 'b' });
+  });
+
+  it('aborts superseded in-flight requests and suppresses stale responses across rapid url changes', async () => {
+    const requests: {
+      url: string;
+      signal: AbortSignal;
+      resolve: (response: Response) => void;
+      reject: (error: Error) => void;
+    }[] = [];
+    const onSuccess = vi.fn();
+    const onError = vi.fn();
+    const onAbort = vi.fn();
+
+    fetchMock.mockImplementation(
+      (url, init) =>
+        new Promise<Response>((resolve, reject) => {
+          requests.push({
+            url: String(url),
+            signal: init!.signal!,
+            resolve,
+            reject,
+          });
+        }),
+    );
+
+    const { result, rerender } = renderHook(
+      ({ url }) =>
+        useFetcherQuery<{ id: number }, { tenant: string }>({
+          fetcher,
+          url,
+          query: { id: 1 },
+          onSuccess,
+          onError,
+          onAbort,
+        }),
+      { initialProps: { url: '/tenants/1/search' } },
+    );
+
+    await waitFor(() => expect(requests).toHaveLength(1));
+
+    rerender({ url: '/tenants/2/search' });
+    await waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[0].signal.aborted).toBe(true);
+
+    rerender({ url: '/tenants/3/search' });
+    await waitFor(() => expect(requests).toHaveLength(3));
+    expect(requests[1].signal.aborted).toBe(true);
+    expect(requests[2].signal.aborted).toBe(false);
+    expect(onAbort).toHaveBeenCalledTimes(2);
+
+    // Late resolution and late rejection from superseded URLs must be ignored.
+    await act(async () => {
+      requests[0].resolve(Response.json({ tenant: 'stale-1' }));
+      requests[1].reject(new Error('stale-error-2'));
+    });
+    expect(result.current.loading).toBe(true);
+    expect(result.current.result).toBeUndefined();
+    expect(result.current.error).toBeUndefined();
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+
+    await act(async () => {
+      requests[2].resolve(Response.json({ tenant: '3' }));
+    });
+    expect(result.current.status).toBe('success');
+    expect(result.current.result).toEqual({ tenant: '3' });
+    expect(result.current.exchange?.request.url).toBe(
+      'https://query.test/tenants/3/search',
+    );
+    expect(onSuccess).toHaveBeenCalledExactlyOnceWith({ tenant: '3' });
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('does not auto-execute when url changes with autoExecute false', async () => {
+    fetchMock.mockImplementation(async url =>
+      Response.json({ url: String(url) }),
+    );
+    const { result, rerender } = renderHook(
+      ({ url }) =>
+        useFetcherQuery<{ id: number }, { url: string }>({
+          fetcher,
+          url,
+          query: { id: 1 },
+          autoExecute: false,
+        }),
+      { initialProps: { url: '/tenants/a/search' } },
+    );
+
+    await act(async () => {});
+    expect(result.current.status).toBe('idle');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    rerender({ url: '/tenants/b/search' });
+    await act(async () => {});
+    expect(result.current.status).toBe('idle');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.execute();
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe('success');
+    expect(result.current.result).toEqual({
+      url: 'https://query.test/tenants/b/search',
+    });
+  });
+
+  it('does not execute when url changes while query is undefined', async () => {
+    const onAbort = vi.fn();
+    respondWithJson();
+    const { result, rerender } = renderHook(
+      ({ url }) =>
+        useFetcherQuery<{ id: number }, { echo: { id: number } }>({
+          fetcher,
+          url,
+          query: undefined,
+          onAbort,
+        }),
+      { initialProps: { url: '/tenants/a/search' } },
+    );
+
+    await act(async () => {});
+    rerender({ url: '/tenants/b/search' });
+    await act(async () => {});
+
+    expect(result.current.status).toBe('idle');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onAbort).not.toHaveBeenCalled();
+  });
+
+  it('aborts in-flight request without fetching the new url when url changes and query becomes undefined', async () => {
+    let signal!: AbortSignal;
+    const onAbort = vi.fn();
+    fetchMock.mockImplementation(
+      (_url, init) =>
+        new Promise<Response>(() => {
+          signal = init!.signal!;
+        }),
+    );
+
+    const { result, rerender } = renderHook(
+      ({ url, query }: { url: string; query: { id: number } | undefined }) =>
+        useFetcherQuery<{ id: number }, { echo: { id: number } }>({
+          fetcher,
+          url,
+          query,
+          onAbort,
+        }),
+      {
+        initialProps: {
+          url: '/tenants/a/search',
+          query: { id: 1 } as { id: number } | undefined,
+        },
+      },
+    );
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    rerender({ url: '/tenants/b/search', query: undefined });
+    expect(signal.aborted).toBe(true);
+    expect(onAbort).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe('idle');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('useDebouncedFetcherQuery', () => {
