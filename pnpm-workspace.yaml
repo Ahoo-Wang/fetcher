@@ -5,7 +5,7 @@ packages:
 
 catalog:
   '@arethetypeswrong/cli': ^0.18.5
-  '@chromatic-com/storybook': ^5.4.0
+  '@chromatic-com/storybook': ^5.6.1
   '@eslint/js': ^10.0.1
   '@rolldown/plugin-babel': ^0.2.4
   '@storybook/addon-a11y': ^10.6.1
