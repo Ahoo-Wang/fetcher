@@ -143,8 +143,12 @@ test('the required integration run reaches no host outside the CI job', () => {
     read('.github/workflows/integration-test.yml'),
     /secrets\./,
   );
-  assert.match(
-    read('.github/workflows/integration-external.yml'),
-    /pnpm test:it:external/,
+  const external = read('.github/workflows/integration-external.yml');
+  assert.match(external, /pnpm test:it:external/);
+  // Nightly and on dispatch: a provider outage must not turn a change red.
+  const triggers = external.match(/^on:\n((?: .*\n|\n)+)/m)[1];
+  assert.deepEqual(
+    [...triggers.matchAll(/^ {2}(\w+):/gm)].map(match => match[1]),
+    ['schedule', 'workflow_dispatch'],
   );
 });

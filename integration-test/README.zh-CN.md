@@ -6,10 +6,10 @@
 
 用例按是否离开本机分为两组。
 
-| 项目       | 位置                      | 命令                    | CI                                   |
-| ---------- | ------------------------- | ----------------------- | ------------------------------------ |
-| `required` | `test/`（除 `external/`） | `pnpm test:it`          | `integration-test.yml`，必需检查     |
-| `external` | `test/external/`          | `pnpm test:it:external` | `integration-external.yml`，仅供参考 |
+| 项目       | 位置                      | 命令                    | CI                                             |
+| ---------- | ------------------------- | ----------------------- | ---------------------------------------------- |
+| `required` | `test/`（除 `external/`） | `pnpm test:it`          | `integration-test.yml`，必需检查               |
+| `external` | `test/external/`          | `pnpm test:it:external` | `integration-external.yml`，隔夜运行，仅供参考 |
 
 `required` 覆盖核心 Fetcher 与 Decorator 请求（`test/fetcher/`、`test/decorator/`），对着本地
 JSONPlaceholder 运行。运行前，`test/jsonplaceholder/globalSetup.ts` 在空闲端口上按
@@ -27,9 +27,9 @@ JSONPLACEHOLDER_BASE_URL=https://jsonplaceholder.typicode.com pnpm test:it
 `test/external/` 收纳所有访问公网主机的用例：提供 LLM 测试变量时，对 `FETCHER_LLM_BASE_URL`
 指向的 OpenAI 兼容服务执行流式与非流式调用。
 
-第三方超时并不说明本仓库有问题，所以这些用例不阻塞合并与发布：参考性工作流在改动其所测包的
-PR、每次推送 `main` 与 `5.x`、以及每天定时运行它们，随后再对着线上站点跑一遍 JSONPlaceholder
-用例，以发现本地数据与真实服务之间的偏差。参考运行变红仍值得一看。
+第三方超时并不说明本仓库有问题，所以这些用例不阻塞合并与发布：参考性工作流每晚在默认分支上运行，
+也可手动触发，不在 PR 或推送时运行；随后再对着线上站点跑一遍 JSONPlaceholder 用例，以发现本地
+数据与真实服务之间的偏差。想在合并前对着真实服务验证改动，就在该分支上手动触发。参考运行变红仍值得一看。
 
 只依赖本地资源的新用例放在 `test/`；访问 CI 作业之外主机的用例放在 `test/external/`。
 JSONPlaceholder 用例需要本地数据中没有的记录时，从真实数据集复制到 `db.json`。

@@ -7,10 +7,10 @@ intentionally separate from deterministic package unit tests.
 
 The cases are split by whether they leave the machine.
 
-| Project    | Location                  | Command                 | CI                                       |
-| ---------- | ------------------------- | ----------------------- | ---------------------------------------- |
-| `required` | `test/` (not `external/`) | `pnpm test:it`          | `integration-test.yml`, a required check |
-| `external` | `test/external/`          | `pnpm test:it:external` | `integration-external.yml`, advisory     |
+| Project    | Location                  | Command                 | CI                                            |
+| ---------- | ------------------------- | ----------------------- | --------------------------------------------- |
+| `required` | `test/` (not `external/`) | `pnpm test:it`          | `integration-test.yml`, a required check      |
+| `external` | `test/external/`          | `pnpm test:it:external` | `integration-external.yml`, nightly, advisory |
 
 `required` covers the core Fetcher and decorator requests (`test/fetcher/`,
 `test/decorator/`) against a local JSONPlaceholder. Before the run,
@@ -34,11 +34,11 @@ OpenAI-compatible streaming and non-streaming calls against the provider in
 `FETCHER_LLM_BASE_URL`, when the LLM test variables are available.
 
 A third-party timeout says nothing about this repository, so these cases do not
-block merges or releases: the advisory workflow runs them on pull requests that
-touch the packages they exercise, on every push to `main` and `5.x`, and daily,
-followed by the JSONPlaceholder suites against the live site to catch drift
-between the fixture and the real service. A red advisory run is still worth a
-look.
+block merges or releases: the advisory workflow runs them nightly on the default
+branch and on dispatch, never on a pull request or a push, followed by the
+JSONPlaceholder suites against the live site to catch drift between the fixture
+and the real service. To try a change against the live services before merging,
+dispatch the workflow on its branch. A red advisory run is still worth a look.
 
 A new case that needs only local resources goes under `test/`; one that talks
 to a host outside the CI job goes under `test/external/`. A JSONPlaceholder case
