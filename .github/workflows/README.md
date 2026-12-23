@@ -14,7 +14,7 @@ tests, 30 for browser acceptance and 45 for the Node test matrix).
 | `build-storybook.yml`            | Package build, story type check, one Storybook production build with its static index check, and Chromium interaction tests in two shards on separate runners, run from source without a package build. `STORYBOOK_BROWSERS` widens the matrix; see below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `integration-test.yml`           | Build the integration workspace and dependencies, type-check it, and run its `required` project: the integration cases that reach nothing outside the job, including the Fetcher and decorator suites against a local JSONPlaceholder (json-server, started by the Vitest globalSetup). Required, and part of release admission.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `integration-external.yml`       | Advisory, not required and not in release admission: the `external` integration project (`integration-test/test/external/`, the OpenAI-compatible provider behind the `FETCHER_LLM_*` secrets), then the JSONPlaceholder suites again against the live site. Runs on pull requests touching the packages they exercise, on every push to `main`/`5.x`, daily and on dispatch. See below.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `downstream-wow.yml`             | Advisory, not required: on changes to the core packages Wow consumes, build and pack them with `pnpm pack`, install the tarballs into a checkout of Ahoo-Wang/Wow through `pnpm.overrides`, and run Wow's TypeScript build, type checks and unit tests.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `downstream-wow.yml`             | Advisory, not required: on changes to the core packages Wow consumes, build and pack them with `pnpm pack`, install the tarballs into a checkout of Ahoo-Wang/Wow through `pnpm.overrides`, and run Wow's TypeScript build and type checks, then its unit tests with one job per Wow package.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `downstream-cosec.yml`           | Advisory, not required: on changes to the packages CoSec takes as peers (`fetcher`, `eventbus`, `storage`), pack them, install the tarballs into a checkout of Ahoo-Wang/CoSec's `typescript/` workspace, and run its build, type checks and tests on CoSec's Node 22/24 legs with CoSec's pnpm; the job summary says whether CoSec's peer ranges admit the packed versions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `pr-labeler.yml`                 | Apply labels using trusted base configuration; never check out PR code in the write-permission workflow.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `deploy-wiki.yml`                | Build packages once, then Wiki and Storybook, deploy GitHub Pages.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -75,7 +75,8 @@ would block it; and a job whose dependency failed reports `skipped`, which a
 required check counts as passing. Each gate always runs and fails unless every
 job it needs succeeded or was skipped by scope.
 
-Leave advisory checks optional: `Wow TypeScript against this fetcher`
+Leave advisory checks optional: `Wow TypeScript against this fetcher` and the
+jobs it sums up, `Build and type-check Wow` and `Test wow-…`
 (`downstream-wow.yml`), `Pack fetcher packages` and `CoSec TypeScript against
 this fetcher / Node …` (`downstream-cosec.yml`), `Integration External`,
 `Label Pull Request` and the `changes / changes` scope jobs. Codecov stays a release admission condition,
@@ -277,15 +278,37 @@ secrets.
 
 `downstream-wow.yml` runs when a pull request or a push touches a core package
 the Wow TypeScript packages consume — `fetcher`, `decorator`, `eventstream`,
-`openapi`, or `react` (plus `pnpm-workspace.yaml`, `downstream-wow.yml`, or
-`.github/scripts/downstream-overrides.mjs`). It builds all workspace packages,
-packs each with `pnpm pack` (rewriting `workspace:` and `catalog:` ranges so
-each tarball installs like a published package), checks out Ahoo-Wang/Wow's
-`main`, merges the packed tarballs into Wow's `pnpm.overrides` via
-`.github/scripts/downstream-overrides.mjs`, installs without a frozen lockfile,
-and runs Wow's TypeScript build, type checks and unit tests. It is advisory:
-nothing requires it, and a failure means "Wow will need a change when it picks
-up this fetcher version", not "this change is wrong".
+`openapi`, or `react` (plus `pnpm-workspace.yaml`, `downstream-wow.yml`,
+`.github/scripts/downstream-overrides.mjs` or
+`.github/scripts/downstream-wow.mjs`). It is advisory: nothing requires it, and
+a failure means "Wow will need a change when it picks up this fetcher version",
+not "this change is wrong".
+
+- `Build and type-check Wow` builds all workspace packages, packs each with
+  `pnpm pack` (rewriting `workspace:` and `catalog:` ranges so each tarball
+  installs like a published package), checks out Ahoo-Wang/Wow's `main`, merges
+  the packed tarballs into Wow's `pnpm.overrides` via
+  `downstream-overrides.mjs`, installs without a frozen lockfile, and runs Wow's
+  TypeScript build and type checks. It hands the tarballs, the lockfile and the
+  built `dist` directories to the test jobs as one artifact.
+- `Test wow-…` runs one Wow package's tests on its own runner, at the Wow commit
+  the first job resolved, so the jobs agree even when Wow's `main` moves
+  meanwhile. The red job names the package.
+- `Wow TypeScript against this fetcher` fails unless the build and every test
+  job succeeded.
+
+`downstream-wow.mjs` reads the test jobs from Wow's `typescript/` directory, so
+a package Wow adds is tested without a change here. It leaves out
+`wow-integration-test` and `wow-storybook`, as Wow's own `pnpm test` does, and
+splits `wow-view-engine` into four Vitest shards, as Wow's `ci.yml` does; the
+type checks in its `test` script run with the first shard, and coverage is off
+in the shards.
+
+The tests used to share one runner. On a slow one they ran into Wow's own time
+limits: run 51217748318 (2026-12-23) failed twice on timeouts alone, which hid
+whether anything was incompatible. The limits themselves are unchanged. The case
+that failed both times, in `wow-generator`'s `regeneration.test.ts`, took 5.9 to
+10.8 of its 15 seconds in 12 runs of Wow's own CI, one package to a runner.
 
 ## Downstream CoSec check
 
