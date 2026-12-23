@@ -11,6 +11,13 @@
  * limitations under the License.
  */
 
+import {
+  defineHidden,
+  describeError,
+  publicMessage,
+  publicUrl,
+  withStack,
+} from './errorDetails.js';
 import type { FetchExchange } from './fetchExchange.js';
 
 /**
@@ -56,6 +63,21 @@ export class FetcherError extends Error {
     // and its stack stay on `cause`, which runtimes print after this one.
     this.name = 'FetcherError';
   }
+
+  /**
+   * What `JSON.stringify()` writes: the error's own enumerable fields with its
+   * message, and the name and message of its cause. An `Error` alone
+   * serializes to `{}`. The stack is not written; log `error.stack` for it.
+   */
+  toJSON(): object {
+    const { cause } = this;
+    const json = {
+      ...this,
+      message: this.message,
+      cause: cause instanceof Error ? describeError(cause) : cause,
+    };
+    return withStack(json, this);
+  }
 }
 
 /**
@@ -64,6 +86,14 @@ export class FetcherError extends Error {
  * This error is thrown when there are issues with the HTTP exchange process,
  * such as when a request fails and no response is generated. It provides
  * comprehensive information about the failed request through the exchange object.
+ *
+ * The exchange holds the request's headers and body, credentials included, so
+ * logging the error does not show it: `exchange` is not enumerable, and
+ * `toJSON()` names only the request's method and URL and the response's status.
+ * There and in the message, a URL comes without its query, fragment and
+ * credentials, and a header value the platform quotes is hidden. The `cause` is
+ * the platform's own error, unchanged: printing it, as `console.error()` does,
+ * may still show the URL a request could not be sent to.
  *
  * @example
  * ```typescript
@@ -81,22 +111,42 @@ export class FetcherError extends Error {
  * ```
  */
 export class ExchangeError extends FetcherError {
+  /** The failed exchange. Not enumerable: it may hold credentials. */
+  declare readonly exchange: FetchExchange;
+
   /**
    * Creates a new ExchangeError instance.
    *
    * @param exchange - The FetchExchange object containing request/response/error information.
    * @param errorMsg - An optional error message.
    */
-  constructor(
-    public readonly exchange: FetchExchange,
-    errorMsg?: string,
-  ) {
+  constructor(exchange: FetchExchange, errorMsg?: string) {
+    const { error, request } = exchange;
     const errorMessage =
       errorMsg ||
-      exchange.error?.message ||
+      (error?.message && publicMessage(error.message, request)) ||
       exchange.response?.statusText ||
-      `Request to ${exchange.request.url} failed during exchange`;
-    super(errorMessage, exchange.error);
+      `Request to ${publicUrl(request?.url)} failed during exchange`;
+    super(errorMessage, error);
     this.name = 'ExchangeError';
+    defineHidden(this, 'exchange', exchange);
+  }
+
+  override toJSON(): object {
+    // A subclass may have declared `exchange` again, as an enumerable field.
+    const { exchange, ...fields } = super.toJSON() as Partial<this>;
+    const { request, response } = exchange ?? this.exchange ?? {};
+    const { cause } = this;
+    const json = {
+      method: request?.method,
+      url: request?.url && publicUrl(request.url),
+      status: response?.status,
+      // Last: a subclass may have fields of these names.
+      ...fields,
+      ...(cause instanceof Error && {
+        cause: describeError(cause, publicMessage(cause.message, request)),
+      }),
+    };
+    return withStack(json, this);
   }
 }

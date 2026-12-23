@@ -217,7 +217,7 @@ interface UrlParams {
 }
 ```
 
-- A placeholder with no `path` value (`undefined`, `null`, or no `path` object at all) throws `Error('Missing required path parameter: <name>')` during the request phase (surfaces as `ExchangeError`). A `Date` path value becomes its ISO 8601 text. Express names are identifiers: `/files/:name.json` is the parameter `name`.
+- A placeholder with no `path` value (`undefined`, `null`, or no `path` object at all) throws `Error('Missing required path parameter: <name>')` during the request phase (surfaces as `ExchangeError`). So does (`Invalid path parameter: <name>`) a value that makes a whole segment `.` or `..`, or an empty one that would turn the next segment into the host (`/{org}/{repo}` with an empty `org`). A `Date` path value becomes its ISO 8601 text. Express names are identifiers: `/files/:name.json` is the parameter `name`.
 - `query` is serialized by `toSearchParams`: `undefined`/`null` values are omitted, arrays become one parameter per item (`ids=1&ids=2`, null/undefined items skipped), a `Date` becomes `toISOString()`, anything else `String(value)`. A `URLSearchParams` passed as `query` is used as is.
 
 ## 5. Timeout Configuration
@@ -244,6 +244,16 @@ FetcherError (base)
   └── ExchangeError (has .exchange property)
         └── HttpStatusValidationError (status code validation failed; optional .problem?: ProblemDetails)
 ```
+
+What logging these errors shows: `exchange` and `request` are not enumerable, so
+`console.error(error)`, `{ ...error }` and key-copying loggers leave out the
+headers and body. `JSON.stringify(error)` (`toJSON()`) writes `name`, `message`,
+`method`, `url`, `status`, `problem`, the cause's `name` and `message` and a
+subclass's own fields, not the stack. URLs there and in messages have no query,
+fragment or credentials. Do not log `error.exchange`. The `cause` is the
+platform's own error: `console.error(error)` prints it, and for a request that
+could not be sent (an invalid URL or header value) it quotes that value, so log
+`error.message` or the JSON where that matters.
 
 ```typescript
 import {

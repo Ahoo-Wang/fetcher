@@ -66,9 +66,9 @@ console.assert(first === second && first.name === 'Ada');
 
 | 符号                                                                | 实现                                                                                                                  |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| <a id="attributescapable"></a>`AttributesCapable`                   | [fetchExchange.ts:23](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L23)       |
-| <a id="fetchexchangeinit"></a>`FetchExchangeInit`                   | [fetchExchange.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L41)       |
-| <a id="fetchexchange"></a>`FetchExchange`                           | [fetchExchange.ts:105](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L105)     |
+| <a id="attributescapable"></a>`AttributesCapable`                   | [fetchExchange.ts:24](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L24)       |
+| <a id="fetchexchangeinit"></a>`FetchExchangeInit`                   | [fetchExchange.ts:42](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L42)       |
+| <a id="fetchexchange"></a>`FetchExchange`                           | [fetchExchange.ts:106](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L106)     |
 | <a id="resultextractor"></a>`ResultExtractor`                       | [resultExtractor.ts:23](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L23)   |
 | <a id="resultextractorcapable"></a>`ResultExtractorCapable`         | [resultExtractor.ts:35](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L35)   |
 | <a id="exchangeresultextractor"></a>`ExchangeResultExtractor`       | [resultExtractor.ts:46](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/resultExtractor.ts#L46)   |

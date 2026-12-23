@@ -35,7 +35,8 @@ interface Theme {
   mode: 'light' | 'dark';
 }
 
-// Browser only: BroadcastTypedEventBus throws when no cross-tab messenger exists.
+// For a page. On a server the bus stays local, but every request would share
+// this module-level store: create one per request there.
 export const themeStorage = new KeyStorage<Theme>({
   key: 'app:theme',
   defaultValue: { mode: 'light' },

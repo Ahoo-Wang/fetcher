@@ -49,6 +49,6 @@ try {
 
 显示应用错误状态，为可安全重复的操作提供手动重试。核心 Fetcher 没有安装通用重试循环。结果不确定的写操作可能已经生效，请求 ID 和幂等规则必须来自服务契约。错误拦截器可以清除 `exchange.error` 恢复，但必须提供有效响应；响应阶段不会自动再次执行。错误拦截器自己抛出异常时会中止错误阶段（后续错误拦截器不再执行）；抛出的值会替换 `exchange.error`，且调用仍以 `ExchangeError` 拒绝（原始异常在 `cause` 上，除非它本身已是该 exchange 的 `ExchangeError`）。
 
-记录 exchange 时不要泄露 token 或敏感请求体。页面或任务结束时取消活动请求，验证结束后停止本地夹具。
+请记录 `error.message` 或 `JSON.stringify(error)`，不要记录 `error.exchange`，其中含有 token 和请求体；参见[记录错误会显示什么](../../reference/fetcher/errors-and-cancellation.md)。页面或任务结束时取消活动请求，验证结束后停止本地夹具。
 
 参阅[错误类型](../../reference/fetcher/errors-and-cancellation.md)、[拦截器](./interceptors.md)与[失败边界](../../architecture/failure-model.md)。

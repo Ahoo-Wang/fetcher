@@ -129,7 +129,7 @@ storage.destroy(); // prevent memory leaks
 
 ## Cross-tab Synchronization
 
-`KeyStorage` defaults to a local `SerialTypedEventBus`, so change notifications stay in the current JavaScript context. Pass a `BroadcastTypedEventBus` to sync tabs: a `set()`/`remove()` in one tab updates the other tabs' caches and calls their listeners. The value is written to the backend (`localStorage`) by the writing tab only; the bus carries the event. Native `window` `storage` events are not used. `BroadcastTypedEventBus` throws `Error('Messenger setup failed')` where no cross-tab messenger exists (SSR/Node without `BroadcastChannel`), so create it only in the browser.
+`KeyStorage` defaults to a local `SerialTypedEventBus`, so change notifications stay in the current JavaScript context. Pass a `BroadcastTypedEventBus` to sync tabs (on a server it stays local unless given a `messenger`): a `set()`/`remove()` in one tab updates the other tabs' caches and calls their listeners. The value is written to the backend (`localStorage`) by the writing tab only; the bus carries the event. Native `window` `storage` events are not used. It throws `Error('Messenger setup failed')` only in a page or worker scope without any cross-tab messenger. A module-level store is shared by every request of a server, so create one per request there.
 
 Rules:
 
