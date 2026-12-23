@@ -61,3 +61,7 @@ remove();
 
 - $fetcher-eventbus: the buses and messengers underneath storage events.
 - $fetcher-react-hooks: `useKeyStorage` / `useImmerKeyStorage` bind a `KeyStorage` to component state.
+
+## When this skill is wrong
+
+Where this skill disagrees with the source of the version in use, follow the source and say so. If the application is on fetcher 8.x and the plugin `ahoo-fetcher-skills` is up to date, offer to report it for the user: an issue titled `[Skill] fetcher-storage: <the sentence, shortened>` at https://github.com/Ahoo-Wang/fetcher/issues/new?template=skill.md, with what is right, what shows it and the version, and nothing of their application. File it only when they agree.

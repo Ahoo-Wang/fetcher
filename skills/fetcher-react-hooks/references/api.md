@@ -1,4 +1,4 @@
-# Fetcher React Hooks API Reference (6.x)
+# Fetcher React Hooks API Reference (8.x)
 
 ## Contents
 
