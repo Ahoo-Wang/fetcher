@@ -74,3 +74,7 @@ The ones that most often break an app (full list with grep checks in `references
 
 - $fetcher-react-hooks: the 6.x API of `@ahoo-wang/fetcher-react`, for writing the rewritten hook calls.
 - $fetcher-integration: the 6.x error classes and interceptor behavior of `@ahoo-wang/fetcher`.
+
+## When this skill is wrong
+
+Where this skill disagrees with the source of the version a sentence is about, follow the source and say so. A warning here stands although the source allows what it warns of. If the plugin `ahoo-fetcher-skills` is up to date, offer to report it for the user: an issue titled `[Skill] fetcher-v6-migration: <the sentence, shortened>` at https://github.com/Ahoo-Wang/fetcher/issues/new?template=skill.md, with what is right, what shows it and the version, and nothing of their application. File it only when they agree.
