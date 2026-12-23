@@ -43,7 +43,8 @@ const state = sharedState('event-order', () => ({
   stamps: new WeakMap<object, StorageEventStamp>(),
 }));
 
-function now(): number {
+/** The device time in milliseconds. */
+export function now(): number {
   const performance = globalThis.performance;
   return typeof performance?.now === 'function' &&
     typeof performance.timeOrigin === 'number'

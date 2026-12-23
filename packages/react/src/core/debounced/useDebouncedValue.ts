@@ -11,12 +11,8 @@
  * limitations under the License.
  */
 
-import { useCallback, useEffect, useState } from 'react';
-import { dequal } from 'dequal';
-import { useLatest } from '../useLatest.js';
-import { useStableValue } from '../useStableValue.js';
 import type { UseDebouncedCallbackOptions } from './useDebouncedCallback.js';
-import { useDebouncedCallback } from './useDebouncedCallback.js';
+import { useDebouncedSnapshot } from './useDebouncedSnapshot.js';
 
 export interface UseDebouncedValueReturn<T> {
   /** The value, `delay` milliseconds after it last changed. */
@@ -39,26 +35,10 @@ export function useDebouncedValue<T>(
   value: T,
   options: UseDebouncedCallbackOptions,
 ): UseDebouncedValueReturn<T> {
-  const latestValue = useStableValue(value);
-  const [debounced, setDebounced] = useState(() => latestValue);
-  const { run, cancel } = useDebouncedCallback(
-    (next: T) => setDebounced(() => next),
-    options,
-  );
-  const trailing = options.trailing ?? true;
-  const changed = !dequal(debounced, latestValue);
-  const pending = trailing && changed;
-  useEffect(() => {
-    if (!trailing) cancel();
-  }, [trailing, cancel]);
-  useEffect(() => {
-    if (changed) run(latestValue);
-    else cancel();
-  }, [latestValue, changed, run, cancel]);
-  const latest = useLatest(latestValue);
-  const flush = useCallback(() => {
-    cancel();
-    setDebounced(() => latest.current);
-  }, [cancel, latest]);
+  const {
+    value: debounced,
+    pending,
+    flush,
+  } = useDebouncedSnapshot(value, undefined, options);
   return { value: debounced, pending, flush };
 }

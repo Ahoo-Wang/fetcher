@@ -36,10 +36,12 @@ pnpm add @ahoo-wang/fetcher-openai @ahoo-wang/fetcher @ahoo-wang/fetcher-decorat
 import {
   OpenAI,
   ChatClient,
+  ChatStreamError,
   CompletionStreamResultExtractor,
   DoneDetector,
   type OpenAIOptions,
   type ChatClientOptions,
+  type ChatErrorDetail,
   type ChatRequest,
   type ChatResponse,
   type ChatTool,
@@ -136,7 +138,7 @@ Key behaviors:
 - The constructor takes optional `ChatClientOptions` (`ApiMetadata` without `resultExtractor` or `returnType`, since `ChatClient` controls its return shape), so `new ChatClient({ fetcher })` accepts a `Fetcher` instance or a registered fetcher name; omitting it uses the default registered fetcher
 - Conditional return type: literal `stream: true` yields `JsonServerSentEventStream<ChatResponse>`; literal `false`, `undefined`, or an omitted flag yields `ChatResponse`. A broad `boolean` flag, `ChatRequest`, or a union of streaming and non-streaming requests yields their union; narrow with `result instanceof ReadableStream` before consuming it.
 - The optional `signal` cancels the request and, for a stream, the connection when it aborts
-- Stream terminates when `DoneDetector` detects `event.data === '[DONE]'`; that event is not yielded. A stream that ends before `[DONE]` errors during iteration with `EventStreamIncompleteError` (from `@ahoo-wang/fetcher-eventstream`)
+- Stream terminates when `DoneDetector` detects `event.data === '[DONE]'`; that event is not yielded. A stream that ends before `[DONE]` errors during iteration with `EventStreamIncompleteError` (from `@ahoo-wang/fetcher-eventstream`). An event with a top-level `error`, or named `error`, errors it with `ChatStreamError`
 
 ### DoneDetector and CompletionStreamResultExtractor
 
@@ -146,10 +148,15 @@ export const DoneDetector: TerminateDetector = (event: ServerSentEvent) => {
   return event.data === '[DONE]';
 };
 
-// jsonEventStreamResultExtractor comes from @ahoo-wang/fetcher-eventstream
+// The JSON event stream up to DoneDetector's event; an event that reports an
+// `error` errors the stream with ChatStreamError
 export const CompletionStreamResultExtractor: ResultExtractor<
   JsonServerSentEventStream<ChatResponse>
-> = jsonEventStreamResultExtractor<ChatResponse>(DoneDetector);
+>;
+
+export class ChatStreamError extends FetcherError {
+  readonly error: ChatErrorDetail | string; // as the server sent it
+}
 ```
 
 Both work without `ChatClient`, e.g. on a plain Fetcher call:
@@ -377,7 +384,7 @@ try {
 
 ### Streaming Error Handling
 
-HTTP and connection failures reject the `completions()` promise. Failures after the stream starts surface from `for await`: a chunk that is not JSON throws `SyntaxError`, a stream that ends before `data: [DONE]` throws `EventStreamIncompleteError`, and a dropped connection throws the underlying stream error -- none is an `ExchangeError`, so rethrow them. Breaking out of the loop cancels the stream.
+HTTP and connection failures reject the `completions()` promise. Failures after the stream starts surface from `for await`: a chunk that is not JSON throws `SyntaxError`, an error the server reports inside the 200 stream (`data: {"error": …}`, with or without `choices`, or `event: error`) throws `ChatStreamError` (its `error` is what the server sent, `message` the server's message when it is text), a stream that ends before `data: [DONE]` throws `EventStreamIncompleteError`, and a dropped connection throws the underlying stream error -- none is an `ExchangeError`, so rethrow them. Breaking out of the loop cancels the stream.
 
 ```typescript
 try {
@@ -396,7 +403,7 @@ try {
   if (error instanceof ExchangeError) {
     console.error('Exchange failed:', error.exchange.response?.status);
   } else {
-    throw error; // mid-stream SyntaxError / EventStreamIncompleteError / network error
+    throw error; // mid-stream ChatStreamError / SyntaxError / EventStreamIncompleteError / network error
   }
 }
 ```

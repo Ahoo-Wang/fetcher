@@ -85,7 +85,7 @@ The reader lock is released after success or failure. If the consumer fails befo
 
 Mock fetch with a `Response` whose content type is `text/event-stream` and body is `data: {"choices":[{"delta":{"content":"Hello"}}]}\n\ndata: [DONE]\n\n`. Assert that `onText` receives `Hello`. Also test malformed JSON, a body that ends before `[DONE]`, and an aborted request. Restore fetch after the isolated test. This checks the client without spending provider quota.
 
-Network/status errors reject the initial request; malformed SSE/JSON, transport failure, or a stream that ends before `[DONE]` (`EventStreamIncompleteError`) can reject a later read. Handle both. Avoid automatically replaying a partially displayed answer: retry starts a new completion.
+Network/status errors reject the initial request; malformed SSE/JSON, transport failure, an error the server reports inside the stream (`ChatStreamError`), or a stream that ends before `[DONE]` (`EventStreamIncompleteError`) can reject a later read. Handle both. Avoid automatically replaying a partially displayed answer: retry starts a new completion.
 
 ## When you do not need caller-owned cancellation
 
@@ -109,6 +109,6 @@ Pass `stream: true` for a `JsonServerSentEventStream<ChatResponse>`. The public 
 
 See [streaming contracts](../../reference/openai/streaming), [ChatClient and request types](../../reference/openai/client-and-completions), and [stream consumption](../../reference/eventstream/consumption-and-cancellation).
 
-[completionStreamResultExtractor.ts:75](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L75) connects response extraction to the done detector.
+[completionStreamResultExtractor.ts:101](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L101) connects response extraction to the done detector.
 
 [Review integration boundaries](../../architecture/integration-decisions.md); [return to this task group](./index.md).
