@@ -43,6 +43,23 @@ const listenerRegistrations = sharedState(
   () => new WeakMap<object, WeakMap<object, object>>(),
 );
 
+/**
+ * The events that only tell this tab's listeners what a cache read from its
+ * backend. They are no change, so the caches on the bus ignore them.
+ */
+const backendNotices = sharedState(
+  'backend-notices',
+  () => new WeakSet<object>(),
+);
+
+/**
+ * When to read the backend again after a change that reload() may have been
+ * too early to see, in milliseconds from the previous read. A browser delivers
+ * a broadcast and the localStorage write behind it on separate paths, so
+ * either may arrive first; they are normally a few milliseconds apart.
+ */
+const REREAD_DELAYS = [0, 20, 100, 500];
+
 export interface StorageEvent<Deserialized> {
   newValue?: Deserialized | null;
   oldValue?: Deserialized | null;
@@ -134,11 +151,28 @@ export class KeyStorage<
    */
   ownsEventBus: boolean;
   /**
-   * The stamp of the latest change the cache holds.
+   * The stamp of the latest change the cache followed, or the time of a later
+   * read of the backend (see `stampedByRead`).
    *
    * @internal
    */
   cacheStamp?: StorageEventStamp;
+  /**
+   * Whether `cacheStamp` says when the backend was read, not when a change
+   * was made.
+   *
+   * @internal
+   */
+  stampedByRead = false;
+  /**
+   * The backend's text the cache was last filled from, null for a missing key;
+   * undefined while the cache holds a change heard of or made since.
+   *
+   * @internal
+   */
+  backendText?: string | null = null;
+  /** @internal */
+  rereadTimer?: ReturnType<typeof setTimeout>;
   /**
    * Whether the bus accepted keyStorageHandler.
    *
@@ -149,18 +183,28 @@ export class KeyStorage<
   // ParallelTypedEventBus ignores `order`, and a broadcast is posted after the
   // sender's slow listeners), so a stamped change older than the cached one
   // is ignored rather than moving the cache back.
+  // The stamp of a read orders nothing: whether an older change is part of what
+  // was read depends on the clock of the tab that made it, and on whether its
+  // write was visible here by then. Only the backend can tell.
   /** @internal */
   readonly keyStorageHandler: EventHandler<StorageEvent<Deserialized>> = {
     name: nameGenerator.generate('KeyStorage'),
     order: Number.MIN_SAFE_INTEGER,
     handle: (event: StorageEvent<Deserialized>) => {
+      if (backendNotices.has(event)) return;
       const stamp = storageEventStamp(event);
       if (stamp) {
         if (this.cacheStamp && compareStamps(stamp, this.cacheStamp) < 0) {
+          if (this.stampedByRead) {
+            this.rereadBackend();
+            this.scheduleReread();
+          }
           return;
         }
         this.cacheStamp = stamp;
+        this.stampedByRead = false;
       }
+      this.backendText = undefined;
       this.cacheValue = event.newValue ?? null;
     },
   };
@@ -293,6 +337,9 @@ export class KeyStorage<
       return this.cacheValue;
     }
     const value = this.storage.getItem(this.key);
+    // After a removal, what is still stored does not count as read.
+    const reading = this.backendText !== undefined;
+    if (reading) this.backendText = value ?? null;
     if (value === null || value === undefined) {
       return this.defaultValue;
     }
@@ -304,6 +351,7 @@ export class KeyStorage<
         error,
       );
       this.storage.removeItem(this.key);
+      if (reading) this.backendText = null;
       return this.defaultValue;
     }
     return this.cacheValue;
@@ -321,10 +369,27 @@ export class KeyStorage<
    * @returns The stored value, or the default value if none is stored
    */
   reload(): Deserialized | null {
+    const heldChange = this.backendText === undefined;
+    const stored = this.readBackend();
+    this.cacheStamp = nextStorageStamp();
+    this.stampedByRead = true;
+    // What was read may be older than the change it replaced, whose write is
+    // not visible here yet: no other event would correct it.
+    if (heldChange) this.scheduleReread();
+    return stored;
+  }
+
+  /**
+   * Fills the cache from the backend, keeping the cached object while the
+   * stored text still holds the same value (see reload()).
+   *
+   * @internal
+   */
+  readBackend(): Deserialized | null {
     const value = this.storage.getItem(this.key);
+    this.backendText = value ?? null;
     if (value === null || value === undefined) {
       this.cacheValue = null;
-      this.cacheStamp = nextStorageStamp();
       return this.defaultValue;
     }
     const cached = this.cacheValue;
@@ -335,10 +400,7 @@ export class KeyStorage<
       } catch {
         // Read the stored text below.
       }
-      if (cachedText === value) {
-        this.cacheStamp = nextStorageStamp();
-        return cached;
-      }
+      if (cachedText === value) return cached;
     }
     this.cacheValue = null;
     const stored = this.get();
@@ -348,15 +410,79 @@ export class KeyStorage<
       try {
         if (this.serializer.serialize(read) === cachedText) {
           this.cacheValue = cached;
-          this.cacheStamp = nextStorageStamp();
           return cached;
         }
       } catch {
         // Keep the value just read.
       }
     }
-    this.cacheStamp = nextStorageStamp();
     return stored;
+  }
+
+  /**
+   * Reads the backend a few more times, until a change takes over. When a
+   * value shows up later than the change that announced it, this tab's
+   * listeners heard of that change too early: they are told again.
+   *
+   * @internal
+   */
+  scheduleReread(attempt = 0): void {
+    clearTimeout(this.rereadTimer);
+    if (attempt === REREAD_DELAYS.length) return;
+    // What listeners read until then. Anyone may read the backend meanwhile.
+    const { backendText, cacheValue: oldValue } = this;
+    const timer: unknown = (this.rereadTimer = setTimeout(() => {
+      if (this.backendText === undefined) return;
+      this.rereadBackend();
+      // First, so that a listener may still call it off with destroy().
+      this.scheduleReread(attempt + 1);
+      if (this.backendText !== backendText) {
+        this.notifyListeners({ newValue: this.cacheValue, oldValue });
+      }
+    }, REREAD_DELAYS[attempt]));
+    // Node keeps running for a timer unless told otherwise.
+    (timer as { unref?: () => void }).unref?.();
+  }
+
+  /**
+   * Tells this tab's listeners of a value read from the backend. It is no
+   * change to emit on the bus, which may post it: the tab that made it did.
+   *
+   * @internal
+   */
+  notifyListeners(notice: StorageEvent<Deserialized>): void {
+    backendNotices.add(notice);
+    for (const handler of this.eventBus.handlers ?? []) {
+      if (handler.once) this.eventBus.off(handler.name);
+      void (async () => {
+        try {
+          await handler.handle(notice);
+        } catch (error) {
+          console.warn(`Storage event error for ${this.key}:`, error);
+        }
+      })();
+    }
+  }
+
+  /**
+   * Takes over the backend's value if its text changed since it was last
+   * read. Nobody asked for this read, so it neither throws nor removes a
+   * value it cannot read, as get() does: the cache stays as it is.
+   *
+   * @internal
+   */
+  rereadBackend(): void {
+    try {
+      const text = this.storage.getItem(this.key) ?? null;
+      if (text === this.backendText) return;
+      this.cacheValue =
+        text === null ? null : (this.serializer.deserialize(text) ?? null);
+      this.backendText = text;
+    } catch {
+      return;
+    }
+    // Changes made before this read are older than what it found.
+    this.cacheStamp = nextStorageStamp();
   }
 
   /**
@@ -422,6 +548,8 @@ export class KeyStorage<
     serializedNewValue: string | null,
   ): StorageEvent<Deserialized> {
     this.cacheStamp = stampStorageEvent(event);
+    this.stampedByRead = false;
+    this.backendText = undefined;
     snapshotStorageEvent(
       this.eventBus,
       this.serializedEvents,
@@ -457,6 +585,7 @@ export class KeyStorage<
    * ```
    */
   destroy() {
+    clearTimeout(this.rereadTimer);
     const handlers = this.eventBus.handlers;
     // Remove only this instance's handler: its name may since belong to
     // another handler (say this instance's registration failed).

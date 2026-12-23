@@ -14,7 +14,7 @@ These hooks adapt shared external resources to a component. Keep `KeyStorage` an
 | `useImmerKeyStorage(storage, defaultValue?)` | Same tuple, but setter accepts an Immer draft updater; returning null removes the key. The updater receives `Draft<T>` (`Draft<T> \| null` without a non-nullish default), so readonly state is mutable in it.                                                                                                                                           |
 | `useEventSubscription({ bus, handler })`     | Automatically subscribes under `handler.name`; returns boolean-valued subscribe/unsubscribe functions. Cleanup, `unsubscribe()` included, removes only the hook's own subscription (also one registered by `subscribe()`, for example from a layout effect), never a newer one that reused the name after a `once` handler ran or after `unsubscribe()`. |
 
-Storage uses `useSyncExternalStore` and resubscribes when the storage instance changes. The server snapshot is `defaultValue ?? null`, so the server render does not read storage: on the server and during hydration `useKeyStorage` (and `useImmerKeyStorage`) renders the default, then the stored value. Client-only rendering reads storage from the first render. A stored value is the snapshot as `KeyStorage.get()` returns it, never compared by content, so values a custom serializer restores (class instances with private fields, cyclic structures) update the hook. Only the default fallback is compared deeply, so an inline default object stays one reference across renders. Serialization/storage exceptions propagate; these hooks do not convert them into a Promise error state. The Immer updater reads the current stored value when invoked, so successive updates do not rely on a render's stale snapshot. Retained callbacks continue to target the storage they captured.
+Storage uses `useSyncExternalStore` and resubscribes when the storage instance changes. The server snapshot is `defaultValue ?? null`, so the server render does not read storage: on the server and during hydration `useKeyStorage` (and `useImmerKeyStorage`) renders the default, then the stored value. Client-only rendering reads storage from the first render. A stored value is the snapshot as `KeyStorage.get()` returns it, never compared by content, so values a custom serializer restores (class instances with private fields, cyclic structures) update the hook. Only the default fallback is compared deeply, so an inline default object stays one reference across renders. Serialization/storage exceptions propagate; these hooks do not convert them into a Promise error state. The Immer updater reads the current stored value when invoked, so successive updates do not rely on a render's stale snapshot. Retained callbacks continue to target the storage they captured. The value can drive a controlled text field: while an event edits an `<input>` or `<textarea>`, the first write through the hook that changes a `KeyStorage` re-renders its hooks at once, because React would otherwise undo the edit first. On the default serial bus that is before the listeners added with `addListener` run, and an effect of that render which writes to another storage during the event is treated the same way. Every other write, such as one from a button, a checkbox or a timer, reaches the hooks through the event bus: asynchronously and in handler order on a serial bus, while a `ParallelTypedEventBus` starts all handlers before the setter returns.
 
 Event handlers have names; use a distinct name per subscriber. Duplicate names can reject registration, which logs a warning; cleanup then leaves the name alone, so the other subscriber's handler stays registered. The hook subscribes once per `bus` and handler `name`/`order`/`once`, and each event calls the latest `handle`, so an inline handler object does not resubscribe on every render; changing the bus, name, order or once does. The bus controls handler failure propagation and delivery order; this hook neither changes those policies nor awaits delivery on behalf of publishers.
 
@@ -58,7 +58,7 @@ export function useKeyStorage<T>(
 ): [T | null, (value: T) => void, () => void];
 ```
 
-[packages/react/src/storage/useKeyStorage.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L19)
+[packages/react/src/storage/useKeyStorage.ts:92](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L92)
 
 ```ts
 export function useKeyStorage<T>(
@@ -67,7 +67,7 @@ export function useKeyStorage<T>(
 ): [T, (value: T) => void, () => void];
 ```
 
-[packages/react/src/storage/useKeyStorage.ts:23](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L23)
+[packages/react/src/storage/useKeyStorage.ts:96](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L96)
 
 ```ts
 export function useKeyStorage<T>(
@@ -76,7 +76,7 @@ export function useKeyStorage<T>(
 ): [T | null, (value: T) => void, () => void];
 ```
 
-[packages/react/src/storage/useKeyStorage.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L29)
+[packages/react/src/storage/useKeyStorage.ts:102](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L102)
 
 ### useImmerKeyStorage {#api-useImmerKeyStorage}
 

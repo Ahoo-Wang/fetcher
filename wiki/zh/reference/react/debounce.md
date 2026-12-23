@@ -30,7 +30,7 @@ description: '防抖执行 — @ahoo-wang/fetcher-react 8.0.0'
 | 请求变体的 `reset()`    | 保留                        | 取消           | idle，清除结果和错误 |
 | 卸载                    | 清除                        | 请求变体 abort | 不再提交挂载状态     |
 
-`delay` 无默认值。设置 `debounce: { delay: 300 }` 表示 300 毫秒静默间隔。防抖查询与 `useQuery` 一样自动执行（`autoExecute` 默认 true）。`isPending()` 和 `pending` 都不证明服务端写入被撤销；`loading` 表示已启动的 supplier。
+`delay` 无默认值。设置 `debounce: { delay: 300 }` 表示 300 毫秒静默间隔。防抖查询与 `useQuery` 一样自动执行（`autoExecute` 默认 true）。与查询一起变化的 `autoExecute`（如 `autoExecute: keyword.length >= 2`）随该查询一起生效，因此为下一个查询打开门控时，不会执行先前被拦下的查询。只有 `autoExecute` 变化时立即生效；如有查询变化正在等待，则随该查询一起生效。设置 `trailing: false` 时，突发期内被丢弃的查询变化也不会带来 `autoExecute` 的变化，直到下一次查询变化生效或调用 `flush()`。`isPending()` 和 `pending` 都不证明服务端写入被撤销；`loading` 表示已启动的 supplier。
 
 ::: info 6.0 变更
 `useDebouncedQuery` 和 `useDebouncedFetcherQuery` 不再返回 `run`、`cancel`、`isPending`、`setQuery` 或 `getQuery`，也不再接受 `initialQuery`。请从自己的状态传入 `query`，使用 `pending`、`flush()` 和 `execute()`。它们现在默认自动执行。`useDebouncedValue` 为新增。
@@ -138,7 +138,7 @@ export function useDebouncedValue<T>(
 ): UseDebouncedValueReturn<T>;
 ```
 
-[packages/react/src/core/debounced/useDebouncedValue.ts:38](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L38)
+[packages/react/src/core/debounced/useDebouncedValue.ts:34](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L34)
 
 ### UseDebouncedValueReturn {#api-UseDebouncedValueReturn}
 
@@ -150,7 +150,7 @@ export interface UseDebouncedValueReturn<T> {
 }
 ```
 
-[packages/react/src/core/debounced/useDebouncedValue.ts:21](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L21)
+[packages/react/src/core/debounced/useDebouncedValue.ts:17](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L17)
 
 ### useDebouncedExecutePromise {#api-useDebouncedExecutePromise}
 
@@ -200,7 +200,7 @@ export function useDebouncedQuery<Q, R, E = FetcherError>(
 ): UseDebouncedQueryReturn<R, E>;
 ```
 
-[packages/react/src/core/debounced/useDebouncedQuery.ts:37](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedQuery.ts#L37)
+[packages/react/src/core/debounced/useDebouncedQuery.ts:38](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedQuery.ts#L38)
 
 ### UseDebouncedQueryOptions {#api-UseDebouncedQueryOptions}
 
@@ -263,7 +263,7 @@ export function useDebouncedFetcherQuery<Q, R, E = FetcherError>(
 ): UseDebouncedFetcherQueryReturn<R, E>;
 ```
 
-[packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts:40](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts#L40)
+[packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts#L41)
 
 ### UseDebouncedFetcherQueryOptions {#api-UseDebouncedFetcherQueryOptions}
 

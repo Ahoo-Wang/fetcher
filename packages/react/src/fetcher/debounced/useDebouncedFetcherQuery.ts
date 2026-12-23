@@ -13,7 +13,7 @@
 
 import type { FetcherError } from '@ahoo-wang/fetcher';
 import type { DebounceCapable } from '../../core/index.js';
-import { useDebouncedValue } from '../../core/index.js';
+import { useDebouncedSnapshot } from '../../core/debounced/useDebouncedSnapshot.js';
 import type {
   UseFetcherQueryOptions,
   UseFetcherQueryReturn,
@@ -36,17 +36,26 @@ export interface UseDebouncedFetcherQueryReturn<
 /**
  * `useFetcherQuery` that follows `query` and `url` once they have stopped
  * changing for `debounce.delay` milliseconds. The first query is sent at once.
+ * An `autoExecute` that changes together with them applies with them.
  */
 export function useDebouncedFetcherQuery<Q, R, E = FetcherError>(
   options: UseDebouncedFetcherQueryOptions<Q, R, E>,
 ): UseDebouncedFetcherQueryReturn<R, E> {
+  // Only undefined is the default; any other falsy gate is closed.
+  const { autoExecute: gate = true } = options;
   const {
     value: { url, query },
+    companion: autoExecute,
     pending,
     flush,
-  } = useDebouncedValue(
+  } = useDebouncedSnapshot(
     { url: options.url, query: options.query },
+    Boolean(gate),
     options.debounce,
   );
-  return { ...useFetcherQuery({ ...options, url, query }), pending, flush };
+  return {
+    ...useFetcherQuery({ ...options, url, query, autoExecute }),
+    pending,
+    flush,
+  };
 }

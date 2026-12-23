@@ -12,5 +12,6 @@
  */
 
 export * from './chatClient';
+export * from './chatStreamError';
 export * from './completionStreamResultExtractor';
 export * from './types';

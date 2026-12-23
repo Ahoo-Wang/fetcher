@@ -260,7 +260,11 @@ Query hooks — follow the controlled query:
 They return the query hook's fields plus `pending: boolean` (a query or `url`
 change is waiting) and `flush()` (apply it now). The first query executes at
 once; later changes (`query`, and `url` for `useDebouncedFetcherQuery`) after
-`debounce.delay`. `autoExecute` defaults to `true` as in the plain query hooks.
+`debounce.delay`. `autoExecute` defaults to `true` as in the plain query hooks;
+one derived from the query (`keyword.length >= 2`) applies together with it, and
+a change of it alone applies at once, or with the query change that is waiting.
+With `trailing: false`, a query change dropped within a burst keeps the old
+`autoExecute` until the next applied change or `flush()`.
 `execute()` re-runs the applied query.
 
 ```tsx
@@ -309,7 +313,11 @@ boolean.
 Reactive state for `KeyStorage` with automatic subscription. Returns
 `[value, set, remove]`; `value` is `T | null` without a default. On the server
 and during hydration it renders the default (`defaultValue ?? null`), then the
-stored value, so SSR markup matches.
+stored value, so SSR markup matches. The value can drive a controlled text
+field: during an event that edits one, the first write that changes the storage
+re-renders at once, on the default serial bus before the `addListener` listeners
+run. Every other write (a button, a checkbox, a timer) reaches the hooks through
+the event bus, asynchronously and in handler order on a serial bus.
 
 ```tsx
 const [theme, setTheme, removeTheme] = useKeyStorage(themeStorage); // T | null

@@ -1073,7 +1073,7 @@ The reader lock is released after success or failure. If the consumer fails befo
 
 Mock fetch with a `Response` whose content type is `text/event-stream` and body is `data: {"choices":[{"delta":{"content":"Hello"}}]}\n\ndata: [DONE]\n\n`. Assert that `onText` receives `Hello`. Also test malformed JSON, a body that ends before `[DONE]`, and an aborted request. Restore fetch after the isolated test. This checks the client without spending provider quota.
 
-Network/status errors reject the initial request; malformed SSE/JSON, transport failure, or a stream that ends before `[DONE]` (`EventStreamIncompleteError`) can reject a later read. Handle both. Avoid automatically replaying a partially displayed answer: retry starts a new completion.
+Network/status errors reject the initial request; malformed SSE/JSON, transport failure, an error the server reports inside the stream (`ChatStreamError`), or a stream that ends before `[DONE]` (`EventStreamIncompleteError`) can reject a later read. Handle both. Avoid automatically replaying a partially displayed answer: retry starts a new completion.
 
 ## When you do not need caller-owned cancellation
 
@@ -1097,7 +1097,7 @@ Pass `stream: true` for a `JsonServerSentEventStream<ChatResponse>`. The public 
 
 See [streaming contracts](../../reference/openai/streaming), [ChatClient and request types](../../reference/openai/client-and-completions), and [stream consumption](../../reference/eventstream/consumption-and-cancellation).
 
-[completionStreamResultExtractor.ts:75](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L75) connects response extraction to the done detector.
+[completionStreamResultExtractor.ts:101](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L101) connects response extraction to the done detector.
 
 [Review integration boundaries](../../architecture/integration-decisions.md); [return to this task group](./index.md).
 
@@ -1969,7 +1969,7 @@ Handler names are unique; a second registration with the same name returns false
 
 See [storage lifecycle](../../reference/storage/key-storage), [serialization and environment](../../reference/storage/serialization-and-runtime), [event delivery](../../reference/eventbus/events-and-delivery), and [broadcast messengers](../../reference/eventbus/broadcast-and-messengers).
 
-[keyStorage.ts:176](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L176) selects the default local bus, which `destroy()` closes.
+[keyStorage.ts:220](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L220) selects the default local bus, which `destroy()` closes.
 
 [Review integration boundaries](../../architecture/integration-decisions.md); [return to this task group](./index.md).
 
@@ -2232,7 +2232,7 @@ Remount the subtree that owns request state when the tenant or user changes, so 
 | KeyStorage               | `destroy()` removes its own event handler and closes the bus it created                                 | Persistent data and any event bus passed in `eventBus`; default serial bus is local, not cross-tab synchronization |
 | BroadcastTypedEventBus   | `destroy()` closes the messenger it created; a messenger passed in `options.messenger` is only detached | A messenger passed in `options.messenger`: close it after the bus is destroyed                                     |
 
-See [packages/react/src/eventbus/useEventSubscription.ts:94](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/eventbus/useEventSubscription.ts#L94), [packages/storage/src/keyStorage.ts:119](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L119), [packages/storage/src/keyStorage.ts:340](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L340), and [packages/eventbus/src/broadcastTypedEventBus.ts:256](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/broadcastTypedEventBus.ts#L256). Follow [React cleanup](../guides/react/cleanup.md), [storage and events](../guides/integrations/storage-and-events.md), and [SSR scope](./runtime-support.md).
+See [packages/react/src/eventbus/useEventSubscription.ts:94](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/eventbus/useEventSubscription.ts#L94), [packages/storage/src/keyStorage.ts:216](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L216), [packages/storage/src/keyStorage.ts:587](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L587), and [packages/eventbus/src/broadcastTypedEventBus.ts:256](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/broadcastTypedEventBus.ts#L256). Follow [React cleanup](../guides/react/cleanup.md), [storage and events](../guides/integrations/storage-and-events.md), and [SSR scope](./runtime-support.md).
 
 The saved-view confirmation rules of the 5.x Viewer and FetcherViewer are documented with that line in the [saved-view guide](../guides/viewer/saved-views.md) and the [FetcherViewer reference](../reference/viewer/fetcher-viewer.md).
 
@@ -4794,7 +4794,7 @@ Choose the backend and event bus independently: sharing a backend does not share
 | `addListener(handler)` | `RemoveStorageListener = () => void` | Register named `EventHandler<StorageEvent<T>>`; the returned function removes only this registration: never another handler with the name, nor a later `addListener` of the same handler object.                                                                                                                                                                  |
 | `destroy()`            | `void`                               | Remove this instance's internal cache listener and close the bus this instance created (the default bus, or one a subclass marks with `ownEventBus()`, public but `@internal`, for subclasses). Does not delete the key or close a bus passed in `eventBus`.                                                                                                      |
 
-`StorageEvent<T>` has optional `newValue` and `oldValue`, each allowing null. `StorageListenable<T>` exposes `addListener`. Use unique handler names: a duplicate name is rejected by the underlying bus and its returned remover does nothing, so it never removes the listener that holds the name. Each change `set()`/`remove()` emits is stamped in order, and an instance's cache ignores a stamped change older than the one it holds, so neither a slow listener, a `ParallelTypedEventBus` (which ignores `order`) nor a reordered broadcast moves it back to an older value. Events emitted straight to the bus carry no stamp and are applied as they arrive. The internal cache listener takes a name no other handler on the bus holds, so two copies of the package (ES module and CommonJS builds) can share a bus, and `destroy()` removes only that listener. Unsubscribe external listeners yourself before destroying the owning bus.
+`StorageEvent<T>` has optional `newValue` and `oldValue`, each allowing null. `StorageListenable<T>` exposes `addListener`. Use unique handler names: a duplicate name is rejected by the underlying bus and its returned remover does nothing, so it never removes the listener that holds the name. Each change `set()`/`remove()` emits is stamped in order, and an instance's cache ignores a stamped change older than the one it holds, so neither a slow listener, a `ParallelTypedEventBus` (which ignores `order`) nor a reordered broadcast moves it back to an older value. After `reload()` the stamp only says when the backend was read, so a change stamped earlier is not simply ignored: it may come from a tab whose clock is behind, or its write may not be visible in this tab yet. The cache then reads the backend again, at once and a few more times within a second, and when a newer value shows up later than its event, this tab's listeners receive another event with it; it is not emitted on the bus, so other tabs do not. `reload()` goes by this tab's own backend: where tabs do not share one (`sessionStorage`, or the in-memory fallback), it drops a value that only another tab's event had put in the cache. Events emitted straight to the bus carry no stamp and are applied as they arrive. The internal cache listener takes a name no other handler on the bus holds, so two copies of the package (ES module and CommonJS builds) can share a bus, and `destroy()` removes only that listener. Unsubscribe external listeners yourself before destroying the owning bus.
 
 Backend read/write, JSON parsing, and serialization failures propagate synchronously; writes are not rolled back after notification failures. Emit rejections are caught and logged with `console.warn`, while ordinary serial handler failures are already isolated by the bus. A cached non-null value is not refreshed after direct backend mutations; call `reload()` to re-read it. `get()` returns object references; mutating one does not automatically persist it.
 
@@ -4832,11 +4832,11 @@ settings.destroy();
 
 | Symbol                                                    | Implementation                                                                                              |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| <a id="storageevent"></a>`StorageEvent`                   | [keyStorage.ts:45](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L45)   |
-| <a id="removestoragelistener"></a>`RemoveStorageListener` | [keyStorage.ts:53](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L53)   |
-| <a id="storagelistenable"></a>`StorageListenable`         | [keyStorage.ts:55](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L55)   |
-| <a id="keystorageoptions"></a>`KeyStorageOptions`         | [keyStorage.ts:69](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L69)   |
-| <a id="keystorage"></a>`KeyStorage`                       | [keyStorage.ts:113](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L113) |
+| <a id="storageevent"></a>`StorageEvent`                   | [keyStorage.ts:63](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L63)   |
+| <a id="removestoragelistener"></a>`RemoveStorageListener` | [keyStorage.ts:71](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L71)   |
+| <a id="storagelistenable"></a>`StorageListenable`         | [keyStorage.ts:73](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L73)   |
+| <a id="keystorageoptions"></a>`KeyStorageOptions`         | [keyStorage.ts:87](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L87)   |
+| <a id="keystorage"></a>`KeyStorage`                       | [keyStorage.ts:131](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L131) |
 
 [Package index](./index.md)
 
@@ -4947,11 +4947,11 @@ Find a known symbol below. For installation and entry-point selection, start at 
 | `isBrowser`               | [Serialization and runtime storage](serialization-and-runtime.md#isbrowser)                   | [env.ts:20](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L20)                         |
 | `getStorage`              | [Serialization and runtime storage](serialization-and-runtime.md#getstorage)                  | [env.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L29)                         |
 | `InMemoryStorage`         | [Serialization and runtime storage](serialization-and-runtime.md#inmemorystorage)             | [inMemoryStorage.ts:14](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/inMemoryStorage.ts#L14) |
-| `StorageEvent`            | [KeyStorage and change listeners](key-storage.md#storageevent)                                | [keyStorage.ts:45](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L45)           |
-| `RemoveStorageListener`   | [KeyStorage and change listeners](key-storage.md#removestoragelistener)                       | [keyStorage.ts:53](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L53)           |
-| `StorageListenable`       | [KeyStorage and change listeners](key-storage.md#storagelistenable)                           | [keyStorage.ts:55](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L55)           |
-| `KeyStorageOptions`       | [KeyStorage and change listeners](key-storage.md#keystorageoptions)                           | [keyStorage.ts:69](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L69)           |
-| `KeyStorage`              | [KeyStorage and change listeners](key-storage.md#keystorage)                                  | [keyStorage.ts:113](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L113)         |
+| `StorageEvent`            | [KeyStorage and change listeners](key-storage.md#storageevent)                                | [keyStorage.ts:63](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L63)           |
+| `RemoveStorageListener`   | [KeyStorage and change listeners](key-storage.md#removestoragelistener)                       | [keyStorage.ts:71](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L71)           |
+| `StorageListenable`       | [KeyStorage and change listeners](key-storage.md#storagelistenable)                           | [keyStorage.ts:73](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L73)           |
+| `KeyStorageOptions`       | [KeyStorage and change listeners](key-storage.md#keystorageoptions)                           | [keyStorage.ts:87](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L87)           |
+| `KeyStorage`              | [KeyStorage and change listeners](key-storage.md#keystorage)                                  | [keyStorage.ts:131](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L131)         |
 | `Serializer`              | [Serialization and runtime storage](serialization-and-runtime.md#serializer)                  | [serializer.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L19)           |
 | `JsonSerializer`          | [Serialization and runtime storage](serialization-and-runtime.md#jsonserializer)              | [serializer.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L41)           |
 | `IdentitySerializer`      | [Serialization and runtime storage](serialization-and-runtime.md#identityserializer)          | [serializer.ts:65](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L65)           |
@@ -6497,12 +6497,13 @@ Request `stream: true` to receive `JsonServerSentEventStream<ChatResponse>`. Eac
 
 ## Extraction and termination
 
-| Export                                          | Contract                                                                                                                              |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `DoneDetector(event: ServerSentEvent): boolean` | True only when raw event.data equals `[DONE]` exactly; no trimming/case folding                                                       |
-| `CompletionStreamResultExtractor(exchange)`     | Requires an SSE response with a readable body, from any Response implementation; returns the JSON event stream ending at DoneDetector |
+| Export                                          | Contract                                                                                                                                                                                                    |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DoneDetector(event: ServerSentEvent): boolean` | True only when raw event.data equals `[DONE]` exactly; no trimming/case folding                                                                                                                             |
+| `CompletionStreamResultExtractor(exchange)`     | Requires an SSE response with a readable body, from any Response implementation; returns the JSON event stream ending at DoneDetector, or erroring with `ChatStreamError` at an event that reports an error |
+| `ChatStreamError`                               | A `FetcherError` whose `error` is what the server sent (`ChatErrorDetail`, or a string; not validated), and whose message is the server's when that is text, a generic one otherwise                        |
 
-The terminal marker is recognized before JSON parsing and is not emitted as a ChatResponse. Other malformed JSON fails stream consumption. A stream that ends before `data: [DONE]` (a lost connection or a server that stopped early) errors during iteration with `EventStreamIncompleteError` from `@ahoo-wang/fetcher-eventstream`, so a partial answer is not mistaken for a complete one. A successful request Promise means a stream was obtained; errors can still occur later while reading. The extractor does not assemble choices, execute tool calls, estimate usage, or reconnect.
+The terminal marker is recognized before JSON parsing and is not emitted as a ChatResponse. Other malformed JSON fails stream consumption. A stream that ends before `data: [DONE]` (a lost connection or a server that stopped early) errors during iteration with `EventStreamIncompleteError` from `@ahoo-wang/fetcher-eventstream`, so a partial answer is not mistaken for a complete one. For the same reason an event with a top-level `error` errors the stream with `ChatStreamError`: a server or gateway that fails after answering 200 reports it there, sometimes inside an otherwise ordinary chunk with `choices`. So does an event named `error` (`event: error`), whose data is then the error itself. An `error` of `null` is an ordinary chunk. A successful request Promise means a stream was obtained; errors can still occur later while reading. The extractor does not assemble choices, execute tool calls, estimate usage, or reconnect.
 
 ## Complete streaming function
 
@@ -6561,11 +6562,19 @@ The example expects an authenticated same-application proxy or a server-side con
 
 <span id="donedetector"></span>
 
-**`DoneDetector`** — [packages/openai/src/chat/completionStreamResultExtractor.ts:39](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L39)
+**`DoneDetector`** — [packages/openai/src/chat/completionStreamResultExtractor.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L41)
 
 <span id="completionstreamresultextractor"></span>
 
-**`CompletionStreamResultExtractor`** — [packages/openai/src/chat/completionStreamResultExtractor.ts:75](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L75)
+**`CompletionStreamResultExtractor`** — [packages/openai/src/chat/completionStreamResultExtractor.ts:101](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L101)
+
+<span id="chatstreamerror"></span>
+
+**`ChatStreamError`** — [packages/openai/src/chat/chatStreamError.ts:46](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/chatStreamError.ts#L46)
+
+<span id="chaterrordetail"></span>
+
+**`ChatErrorDetail`** — [packages/openai/src/chat/chatStreamError.ts:20](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/chatStreamError.ts#L20)
 
 </doc>
 
@@ -6581,8 +6590,10 @@ Find a known symbol below. For installation and entry-point selection, start at 
 | --------------------------------- | ----------------------------------------------------------------------- |
 | `ChatClient`                      | [Client and chat completions](client-and-completions#chatclient)        |
 | `ChatClientOptions`               | [Client and chat completions](client-and-completions#chatclientoptions) |
+| `ChatErrorDetail`                 | [Streaming chat completions](streaming#chaterrordetail)                 |
 | `ChatRequest`                     | [Client and chat completions](client-and-completions#chatrequest)       |
 | `ChatResponse`                    | [Client and chat completions](client-and-completions#chatresponse)      |
+| `ChatStreamError`                 | [Streaming chat completions](streaming#chatstreamerror)                 |
 | `ChatTool`                        | [Client and chat completions](client-and-completions#chattool)          |
 | `ChatToolChoice`                  | [Client and chat completions](client-and-completions#chattoolchoice)    |
 | `ChatToolFunction`                | [Client and chat completions](client-and-completions#chattoolfunction)  |
@@ -7476,7 +7487,7 @@ Query variants keep the query in your state like `useQuery`. `pending` is true w
 | `reset()` on request variants     | Retained                      | Cancelled                     | Idle, result and error cleared  |
 | Unmount                           | Cleared                       | Request variants abort        | No further mounted-state commit |
 
-There is no default `delay`. Set `debounce: { delay: 300 }` for a 300 ms quiet period. Debounced queries execute automatically like `useQuery` (`autoExecute` defaults to true). Neither `isPending()` nor `pending` proves a server-side write was cancelled; `loading` describes an already started supplier.
+There is no default `delay`. Set `debounce: { delay: 300 }` for a 300 ms quiet period. Debounced queries execute automatically like `useQuery` (`autoExecute` defaults to true). An `autoExecute` that changes together with the query (`autoExecute: keyword.length >= 2`) applies together with it, so opening the gate for the next query does not execute the one it was closed for. A change of `autoExecute` alone applies at once, or with the query change that is waiting, if any. With `trailing: false`, a query change dropped within a burst leaves `autoExecute` as it was too, until the next query change is applied or `flush()` is called. Neither `isPending()` nor `pending` proves a server-side write was cancelled; `loading` describes an already started supplier.
 
 ::: info Changed in 6.0
 `useDebouncedQuery` and `useDebouncedFetcherQuery` no longer return `run`, `cancel`, `isPending`, `setQuery` or `getQuery`, and no longer accept `initialQuery`. Pass `query` from your own state; use `pending`, `flush()` and `execute()`. They now execute automatically by default. `useDebouncedValue` is new.
@@ -7584,7 +7595,7 @@ export function useDebouncedValue<T>(
 ): UseDebouncedValueReturn<T>;
 ```
 
-[packages/react/src/core/debounced/useDebouncedValue.ts:38](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L38)
+[packages/react/src/core/debounced/useDebouncedValue.ts:34](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L34)
 
 ### UseDebouncedValueReturn {#api-UseDebouncedValueReturn}
 
@@ -7596,7 +7607,7 @@ export interface UseDebouncedValueReturn<T> {
 }
 ```
 
-[packages/react/src/core/debounced/useDebouncedValue.ts:21](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L21)
+[packages/react/src/core/debounced/useDebouncedValue.ts:17](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L17)
 
 ### useDebouncedExecutePromise {#api-useDebouncedExecutePromise}
 
@@ -7646,7 +7657,7 @@ export function useDebouncedQuery<Q, R, E = FetcherError>(
 ): UseDebouncedQueryReturn<R, E>;
 ```
 
-[packages/react/src/core/debounced/useDebouncedQuery.ts:37](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedQuery.ts#L37)
+[packages/react/src/core/debounced/useDebouncedQuery.ts:38](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedQuery.ts#L38)
 
 ### UseDebouncedQueryOptions {#api-UseDebouncedQueryOptions}
 
@@ -7709,7 +7720,7 @@ export function useDebouncedFetcherQuery<Q, R, E = FetcherError>(
 ): UseDebouncedFetcherQueryReturn<R, E>;
 ```
 
-[packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts:40](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts#L40)
+[packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts#L41)
 
 ### UseDebouncedFetcherQueryOptions {#api-UseDebouncedFetcherQueryOptions}
 
@@ -7753,7 +7764,7 @@ These hooks adapt shared external resources to a component. Keep `KeyStorage` an
 | `useImmerKeyStorage(storage, defaultValue?)` | Same tuple, but setter accepts an Immer draft updater; returning null removes the key. The updater receives `Draft<T>` (`Draft<T> \| null` without a non-nullish default), so readonly state is mutable in it.                                                                                                                                           |
 | `useEventSubscription({ bus, handler })`     | Automatically subscribes under `handler.name`; returns boolean-valued subscribe/unsubscribe functions. Cleanup, `unsubscribe()` included, removes only the hook's own subscription (also one registered by `subscribe()`, for example from a layout effect), never a newer one that reused the name after a `once` handler ran or after `unsubscribe()`. |
 
-Storage uses `useSyncExternalStore` and resubscribes when the storage instance changes. The server snapshot is `defaultValue ?? null`, so the server render does not read storage: on the server and during hydration `useKeyStorage` (and `useImmerKeyStorage`) renders the default, then the stored value. Client-only rendering reads storage from the first render. A stored value is the snapshot as `KeyStorage.get()` returns it, never compared by content, so values a custom serializer restores (class instances with private fields, cyclic structures) update the hook. Only the default fallback is compared deeply, so an inline default object stays one reference across renders. Serialization/storage exceptions propagate; these hooks do not convert them into a Promise error state. The Immer updater reads the current stored value when invoked, so successive updates do not rely on a render's stale snapshot. Retained callbacks continue to target the storage they captured.
+Storage uses `useSyncExternalStore` and resubscribes when the storage instance changes. The server snapshot is `defaultValue ?? null`, so the server render does not read storage: on the server and during hydration `useKeyStorage` (and `useImmerKeyStorage`) renders the default, then the stored value. Client-only rendering reads storage from the first render. A stored value is the snapshot as `KeyStorage.get()` returns it, never compared by content, so values a custom serializer restores (class instances with private fields, cyclic structures) update the hook. Only the default fallback is compared deeply, so an inline default object stays one reference across renders. Serialization/storage exceptions propagate; these hooks do not convert them into a Promise error state. The Immer updater reads the current stored value when invoked, so successive updates do not rely on a render's stale snapshot. Retained callbacks continue to target the storage they captured. The value can drive a controlled text field: while an event edits an `<input>` or `<textarea>`, the first write through the hook that changes a `KeyStorage` re-renders its hooks at once, because React would otherwise undo the edit first. On the default serial bus that is before the listeners added with `addListener` run, and an effect of that render which writes to another storage during the event is treated the same way. Every other write, such as one from a button, a checkbox or a timer, reaches the hooks through the event bus: asynchronously and in handler order on a serial bus, while a `ParallelTypedEventBus` starts all handlers before the setter returns.
 
 Event handlers have names; use a distinct name per subscriber. Duplicate names can reject registration, which logs a warning; cleanup then leaves the name alone, so the other subscriber's handler stays registered. The hook subscribes once per `bus` and handler `name`/`order`/`once`, and each event calls the latest `handle`, so an inline handler object does not resubscribe on every render; changing the bus, name, order or once does. The bus controls handler failure propagation and delivery order; this hook neither changes those policies nor awaits delivery on behalf of publishers.
 
@@ -7797,7 +7808,7 @@ export function useKeyStorage<T>(
 ): [T | null, (value: T) => void, () => void];
 ```
 
-[packages/react/src/storage/useKeyStorage.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L19)
+[packages/react/src/storage/useKeyStorage.ts:92](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L92)
 
 ```ts
 export function useKeyStorage<T>(
@@ -7806,7 +7817,7 @@ export function useKeyStorage<T>(
 ): [T, (value: T) => void, () => void];
 ```
 
-[packages/react/src/storage/useKeyStorage.ts:23](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L23)
+[packages/react/src/storage/useKeyStorage.ts:96](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L96)
 
 ```ts
 export function useKeyStorage<T>(
@@ -7815,7 +7826,7 @@ export function useKeyStorage<T>(
 ): [T | null, (value: T) => void, () => void];
 ```
 
-[packages/react/src/storage/useKeyStorage.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L29)
+[packages/react/src/storage/useKeyStorage.ts:102](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L102)
 
 ### useImmerKeyStorage {#api-useImmerKeyStorage}
 
@@ -17925,7 +17936,7 @@ export async function streamAnswer(
 
 模拟 fetch 返回 content type 为 `text/event-stream` 的 `Response`，正文为 `data: {"choices":[{"delta":{"content":"Hello"}}]}\n\ndata: [DONE]\n\n`，断言 `onText` 接收到 Hello。同时测试非法 JSON、在 `[DONE]` 之前结束的正文和取消的请求。隔离测试结束后恢复 fetch。这样无需消耗供应商额度即可检查客户端。
 
-网络或状态错误会拒绝初始请求；非法 SSE/JSON、传输中断或在 `[DONE]` 之前结束的流（`EventStreamIncompleteError`）可能拒绝后续读取，两者都需要处理。避免自动重放已显示部分内容的回答，重试会开始一次新的补全。
+网络或状态错误会拒绝初始请求；非法 SSE/JSON、传输中断、服务端在流内报告的错误（`ChatStreamError`）或在 `[DONE]` 之前结束的流（`EventStreamIncompleteError`）可能拒绝后续读取，两者都需要处理。避免自动重放已显示部分内容的回答，重试会开始一次新的补全。
 
 ## 不需要调用方控制取消时
 
@@ -17949,7 +17960,7 @@ export async function complete(baseURL: string, model: string) {
 
 参见[流式契约](../../reference/openai/streaming)、[ChatClient 和请求类型](../../reference/openai/client-and-completions)及[流消费](../../reference/eventstream/consumption-and-cancellation)。
 
-[completionStreamResultExtractor.ts:75](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L75) 将响应提取连接到终止探测器。
+[completionStreamResultExtractor.ts:101](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L101) 将响应提取连接到终止探测器。
 
 [评估集成边界](../../architecture/integration-decisions.md)；[返回本组任务](./index.md)。
 
@@ -18815,7 +18826,7 @@ export function watchTheme(onTheme: (theme: string) => void) {
 
 参见[存储生命周期](../../reference/storage/key-storage)、[序列化与环境](../../reference/storage/serialization-and-runtime)、[事件投递](../../reference/eventbus/events-and-delivery)及[广播 messenger](../../reference/eventbus/broadcast-and-messengers)。
 
-[keyStorage.ts:176](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L176) 选择默认本地总线，`destroy()` 会关闭它。
+[keyStorage.ts:220](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L220) 选择默认本地总线，`destroy()` 会关闭它。
 
 [评估集成边界](../../architecture/integration-decisions.md)；[返回本组任务](./index.md)。
 
@@ -19075,7 +19086,7 @@ Hook 行为见 [packages/react/src/core/useExecutePromise.ts:107](https://github
 | KeyStorage             | `destroy()` 移除自身事件处理器并关闭自己创建的总线                          | 持久化数据及通过 `eventBus` 传入的总线；默认串行总线是本地事件，不是跨标签同步 |
 | BroadcastTypedEventBus | `destroy()` 关闭自己创建的 messenger；通过 `options.messenger` 传入的只分离 | 通过 `options.messenger` 传入的 messenger：总线销毁后自行关闭                  |
 
-见 [packages/react/src/eventbus/useEventSubscription.ts:94](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/eventbus/useEventSubscription.ts#L94)、[packages/storage/src/keyStorage.ts:119](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L119)、[packages/storage/src/keyStorage.ts:340](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L340) 和 [packages/eventbus/src/broadcastTypedEventBus.ts:256](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/broadcastTypedEventBus.ts#L256)。继续阅读 [React 清理](../guides/react/cleanup.md)、[存储与事件](../guides/integrations/storage-and-events.md)及 [SSR 作用域](./runtime-support.md)。
+见 [packages/react/src/eventbus/useEventSubscription.ts:94](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/eventbus/useEventSubscription.ts#L94)、[packages/storage/src/keyStorage.ts:216](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L216)、[packages/storage/src/keyStorage.ts:587](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L587) 和 [packages/eventbus/src/broadcastTypedEventBus.ts:256](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/broadcastTypedEventBus.ts#L256)。继续阅读 [React 清理](../guides/react/cleanup.md)、[存储与事件](../guides/integrations/storage-and-events.md)及 [SSR 作用域](./runtime-support.md)。
 
 5.x Viewer 与 FetcherViewer 的保存视图确认规则随 5.x 线记录在[保存视图指南](../guides/viewer/saved-views.md)与 [FetcherViewer 参考](../reference/viewer/fetcher-viewer.md)中。
 
@@ -21629,7 +21640,7 @@ settings.destroy();
 | `addListener(handler)` | `RemoveStorageListener = () => void` | 注册具名 `EventHandler<StorageEvent<T>>`；返回函数只移除这一次注册：不会移除同名的其他处理器，也不会移除之后通过 `addListener` 再次注册的同一处理器对象。                                                              |
 | `destroy()`            | `void`                               | 移除此实例的内部缓存监听器，并关闭此实例创建的总线（默认总线，或子类用`ownEventBus()`（公开但标记为 `@internal`，供子类使用）标记的总线）。不删除键，也不关闭通过 `eventBus` 传入的总线。                              |
 
-`StorageEvent<T>` 包含可选 `newValue`、`oldValue`，均允许 null。`StorageListenable<T>` 提供 `addListener`。请使用唯一处理器名称：底层总线拒绝同名注册，此时返回的移除函数不做任何事，绝不会移除占用该名称的监听器。`set()`/`remove()` 投递的每个变更都按顺序带有时间戳，实例缓存会忽略比当前所持变更更旧的带戳变更，因此慢监听器、忽略 `order` 的 `ParallelTypedEventBus` 以及乱序到达的广播都不会把缓存回退到旧值。直接在总线上投递的事件没有时间戳，按到达顺序应用。内部缓存监听器使用总线上无其他处理器占用的名称，因此包的两份副本（ES 模块与 CommonJS 构建）可以共享总线，`destroy()` 也只移除该监听器。销毁拥有的总线前自行解绑外部监听器。
+`StorageEvent<T>` 包含可选 `newValue`、`oldValue`，均允许 null。`StorageListenable<T>` 提供 `addListener`。请使用唯一处理器名称：底层总线拒绝同名注册，此时返回的移除函数不做任何事，绝不会移除占用该名称的监听器。`set()`/`remove()` 投递的每个变更都按顺序带有时间戳，实例缓存会忽略比当前所持变更更旧的带戳变更，因此慢监听器、忽略 `order` 的 `ParallelTypedEventBus` 以及乱序到达的广播都不会把缓存回退到旧值。`reload()` 之后的时间戳只表示读取后端的时刻，因此时间戳更早的变更不会被直接忽略：它可能来自时钟落后的标签页，或者其写入在本标签页尚不可见。此时缓存会立即重新读取后端，并在一秒内再读几次；如果新值晚于其事件才可见，本标签页的监听器会再收到一个携带该值的事件；该事件不在总线上投递，其他标签页不会收到。`reload()` 以本标签页自己的后端为准：标签页之间不共享后端时（`sessionStorage` 或内存回退），它会丢掉仅由其他标签页的事件写入缓存的值。直接在总线上投递的事件没有时间戳，按到达顺序应用。内部缓存监听器使用总线上无其他处理器占用的名称，因此包的两份副本（ES 模块与 CommonJS 构建）可以共享总线，`destroy()` 也只移除该监听器。销毁拥有的总线前自行解绑外部监听器。
 
 后端读写、JSON 解析、序列化失败同步传出；通知失败后不会回滚写入。emit 拒绝会被捕获并 `console.warn`，普通串行处理器失败则已由总线隔离。非空缓存不会因直接修改后端而刷新；调用 `reload()` 重新读取。`get()` 返回对象引用，修改引用不会自动持久化。
 
@@ -21667,11 +21678,11 @@ settings.destroy();
 
 | 符号                                                      | 实现                                                                                                        |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| <a id="storageevent"></a>`StorageEvent`                   | [keyStorage.ts:45](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L45)   |
-| <a id="removestoragelistener"></a>`RemoveStorageListener` | [keyStorage.ts:53](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L53)   |
-| <a id="storagelistenable"></a>`StorageListenable`         | [keyStorage.ts:55](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L55)   |
-| <a id="keystorageoptions"></a>`KeyStorageOptions`         | [keyStorage.ts:69](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L69)   |
-| <a id="keystorage"></a>`KeyStorage`                       | [keyStorage.ts:113](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L113) |
+| <a id="storageevent"></a>`StorageEvent`                   | [keyStorage.ts:63](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L63)   |
+| <a id="removestoragelistener"></a>`RemoveStorageListener` | [keyStorage.ts:71](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L71)   |
+| <a id="storagelistenable"></a>`StorageListenable`         | [keyStorage.ts:73](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L73)   |
+| <a id="keystorageoptions"></a>`KeyStorageOptions`         | [keyStorage.ts:87](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L87)   |
+| <a id="keystorage"></a>`KeyStorage`                       | [keyStorage.ts:131](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L131) |
 
 [包索引](./index.md)
 
@@ -21782,11 +21793,11 @@ token.destroy();
 | `isBrowser`               | [序列化与运行时存储](serialization-and-runtime.md#isbrowser)                   | [env.ts:20](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L20)                         |
 | `getStorage`              | [序列化与运行时存储](serialization-and-runtime.md#getstorage)                  | [env.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/env.ts#L29)                         |
 | `InMemoryStorage`         | [序列化与运行时存储](serialization-and-runtime.md#inmemorystorage)             | [inMemoryStorage.ts:14](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/inMemoryStorage.ts#L14) |
-| `StorageEvent`            | [KeyStorage 与变更监听](key-storage.md#storageevent)                           | [keyStorage.ts:45](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L45)           |
-| `RemoveStorageListener`   | [KeyStorage 与变更监听](key-storage.md#removestoragelistener)                  | [keyStorage.ts:53](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L53)           |
-| `StorageListenable`       | [KeyStorage 与变更监听](key-storage.md#storagelistenable)                      | [keyStorage.ts:55](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L55)           |
-| `KeyStorageOptions`       | [KeyStorage 与变更监听](key-storage.md#keystorageoptions)                      | [keyStorage.ts:69](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L69)           |
-| `KeyStorage`              | [KeyStorage 与变更监听](key-storage.md#keystorage)                             | [keyStorage.ts:113](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L113)         |
+| `StorageEvent`            | [KeyStorage 与变更监听](key-storage.md#storageevent)                           | [keyStorage.ts:63](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L63)           |
+| `RemoveStorageListener`   | [KeyStorage 与变更监听](key-storage.md#removestoragelistener)                  | [keyStorage.ts:71](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L71)           |
+| `StorageListenable`       | [KeyStorage 与变更监听](key-storage.md#storagelistenable)                      | [keyStorage.ts:73](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L73)           |
+| `KeyStorageOptions`       | [KeyStorage 与变更监听](key-storage.md#keystorageoptions)                      | [keyStorage.ts:87](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L87)           |
+| `KeyStorage`              | [KeyStorage 与变更监听](key-storage.md#keystorage)                             | [keyStorage.ts:131](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L131)         |
 | `Serializer`              | [序列化与运行时存储](serialization-and-runtime.md#serializer)                  | [serializer.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L19)           |
 | `JsonSerializer`          | [序列化与运行时存储](serialization-and-runtime.md#jsonserializer)              | [serializer.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L41)           |
 | `IdentitySerializer`      | [序列化与运行时存储](serialization-and-runtime.md#identityserializer)          | [serializer.ts:65](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/serializer.ts#L65)           |
@@ -23332,12 +23343,13 @@ export async function answer(options: OpenAIOptions, model: string) {
 
 ## 提取与终止
 
-| 导出                                            | 契约                                                                                        |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `DoneDetector(event: ServerSentEvent): boolean` | 原始 event.data 精确等于 `[DONE]` 才为 true，不 trim、不忽略大小写                          |
-| `CompletionStreamResultExtractor(exchange)`     | 要求带可读 body 的 SSE 响应，接受任意 Response 实现；返回以 DoneDetector 结束的 JSON 事件流 |
+| 导出                                            | 契约                                                                                                                                         |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DoneDetector(event: ServerSentEvent): boolean` | 原始 event.data 精确等于 `[DONE]` 才为 true，不 trim、不忽略大小写                                                                           |
+| `CompletionStreamResultExtractor(exchange)`     | 要求带可读 body 的 SSE 响应，接受任意 Response 实现；返回以 DoneDetector 结束的 JSON 事件流；遇到报告错误的事件时以 `ChatStreamError` 失败   |
+| `ChatStreamError`                               | 一种 `FetcherError`：`error` 是服务端发送的内容（`ChatErrorDetail` 或字符串，不做校验）；服务端的 message 是文本时直接采用，否则使用通用文案 |
 
-终止标记在 JSON 解析前识别，不作为 ChatResponse 发出。其他无效 JSON 会使流消费失败。在 `data: [DONE]` 之前结束的流（连接中断或服务端提前停止）会在迭代时以 `@ahoo-wang/fetcher-eventstream` 的 `EventStreamIncompleteError` 失败，不会把不完整的回答当成完整回答。请求 Promise 成功只表示拿到了流，读取时仍可能失败。提取器不拼接 choices、不执行工具调用、不估计 usage，也不重连。
+终止标记在 JSON 解析前识别，不作为 ChatResponse 发出。其他无效 JSON 会使流消费失败。在 `data: [DONE]` 之前结束的流（连接中断或服务端提前停止）会在迭代时以 `@ahoo-wang/fetcher-eventstream` 的 `EventStreamIncompleteError` 失败，不会把不完整的回答当成完整回答。出于同样原因，带顶层 `error` 的事件会使流以 `ChatStreamError` 失败：服务端或网关在返回 200 之后失败时就在这里报告，有时夹在仍带 `choices` 的普通分片中。名为 `error` 的事件（`event: error`）也一样，此时其 data 就是错误本身。`error` 为 `null` 时按普通分片处理。请求 Promise 成功只表示拿到了流，读取时仍可能失败。提取器不拼接 choices、不执行工具调用、不估计 usage，也不重连。
 
 ## 完整流式函数
 
@@ -23396,11 +23408,19 @@ export async function readAnswer(
 
 <span id="donedetector"></span>
 
-**`DoneDetector`** — [packages/openai/src/chat/completionStreamResultExtractor.ts:39](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L39)
+**`DoneDetector`** — [packages/openai/src/chat/completionStreamResultExtractor.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L41)
 
 <span id="completionstreamresultextractor"></span>
 
-**`CompletionStreamResultExtractor`** — [packages/openai/src/chat/completionStreamResultExtractor.ts:75](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L75)
+**`CompletionStreamResultExtractor`** — [packages/openai/src/chat/completionStreamResultExtractor.ts:101](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts#L101)
+
+<span id="chatstreamerror"></span>
+
+**`ChatStreamError`** — [packages/openai/src/chat/chatStreamError.ts:46](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/chatStreamError.ts#L46)
+
+<span id="chaterrordetail"></span>
+
+**`ChatErrorDetail`** — [packages/openai/src/chat/chatStreamError.ts:20](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/chatStreamError.ts#L20)
 
 </doc>
 
@@ -23416,8 +23436,10 @@ export async function readAnswer(
 | --------------------------------- | ------------------------------------------------------------ |
 | `ChatClient`                      | [客户端与聊天补全](client-and-completions#chatclient)        |
 | `ChatClientOptions`               | [客户端与聊天补全](client-and-completions#chatclientoptions) |
+| `ChatErrorDetail`                 | [流式聊天补全](streaming#chaterrordetail)                    |
 | `ChatRequest`                     | [客户端与聊天补全](client-and-completions#chatrequest)       |
 | `ChatResponse`                    | [客户端与聊天补全](client-and-completions#chatresponse)      |
+| `ChatStreamError`                 | [流式聊天补全](streaming#chatstreamerror)                    |
 | `ChatTool`                        | [客户端与聊天补全](client-and-completions#chattool)          |
 | `ChatToolChoice`                  | [客户端与聊天补全](client-and-completions#chattoolchoice)    |
 | `ChatToolFunction`                | [客户端与聊天补全](client-and-completions#chattoolfunction)  |
@@ -24311,7 +24333,7 @@ export type QueryAPIHooks<API extends Record<string, any>, E = FetcherError> = {
 | 请求变体的 `reset()`    | 保留                        | 取消           | idle，清除结果和错误 |
 | 卸载                    | 清除                        | 请求变体 abort | 不再提交挂载状态     |
 
-`delay` 无默认值。设置 `debounce: { delay: 300 }` 表示 300 毫秒静默间隔。防抖查询与 `useQuery` 一样自动执行（`autoExecute` 默认 true）。`isPending()` 和 `pending` 都不证明服务端写入被撤销；`loading` 表示已启动的 supplier。
+`delay` 无默认值。设置 `debounce: { delay: 300 }` 表示 300 毫秒静默间隔。防抖查询与 `useQuery` 一样自动执行（`autoExecute` 默认 true）。与查询一起变化的 `autoExecute`（如 `autoExecute: keyword.length >= 2`）随该查询一起生效，因此为下一个查询打开门控时，不会执行先前被拦下的查询。只有 `autoExecute` 变化时立即生效；如有查询变化正在等待，则随该查询一起生效。设置 `trailing: false` 时，突发期内被丢弃的查询变化也不会带来 `autoExecute` 的变化，直到下一次查询变化生效或调用 `flush()`。`isPending()` 和 `pending` 都不证明服务端写入被撤销；`loading` 表示已启动的 supplier。
 
 ::: info 6.0 变更
 `useDebouncedQuery` 和 `useDebouncedFetcherQuery` 不再返回 `run`、`cancel`、`isPending`、`setQuery` 或 `getQuery`，也不再接受 `initialQuery`。请从自己的状态传入 `query`，使用 `pending`、`flush()` 和 `execute()`。它们现在默认自动执行。`useDebouncedValue` 为新增。
@@ -24419,7 +24441,7 @@ export function useDebouncedValue<T>(
 ): UseDebouncedValueReturn<T>;
 ```
 
-[packages/react/src/core/debounced/useDebouncedValue.ts:38](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L38)
+[packages/react/src/core/debounced/useDebouncedValue.ts:34](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L34)
 
 ### UseDebouncedValueReturn {#api-UseDebouncedValueReturn}
 
@@ -24431,7 +24453,7 @@ export interface UseDebouncedValueReturn<T> {
 }
 ```
 
-[packages/react/src/core/debounced/useDebouncedValue.ts:21](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L21)
+[packages/react/src/core/debounced/useDebouncedValue.ts:17](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L17)
 
 ### useDebouncedExecutePromise {#api-useDebouncedExecutePromise}
 
@@ -24481,7 +24503,7 @@ export function useDebouncedQuery<Q, R, E = FetcherError>(
 ): UseDebouncedQueryReturn<R, E>;
 ```
 
-[packages/react/src/core/debounced/useDebouncedQuery.ts:37](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedQuery.ts#L37)
+[packages/react/src/core/debounced/useDebouncedQuery.ts:38](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedQuery.ts#L38)
 
 ### UseDebouncedQueryOptions {#api-UseDebouncedQueryOptions}
 
@@ -24544,7 +24566,7 @@ export function useDebouncedFetcherQuery<Q, R, E = FetcherError>(
 ): UseDebouncedFetcherQueryReturn<R, E>;
 ```
 
-[packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts:40](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts#L40)
+[packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts#L41)
 
 ### UseDebouncedFetcherQueryOptions {#api-UseDebouncedFetcherQueryOptions}
 
@@ -24588,7 +24610,7 @@ export interface UseDebouncedFetcherQueryReturn<
 | `useImmerKeyStorage(storage, defaultValue?)` | 相同元组，但 setter 接受 Immer draft updater；返回 null 删除键。updater 接收 `Draft<T>`（没有非空默认值时为 `Draft<T> \| null`），因此 readonly 状态在其中可修改。                                                                                                 |
 | `useEventSubscription({ bus, handler })`     | 以 `handler.name` 自动订阅；返回值为 boolean 的 subscribe/unsubscribe；清理（包括 `unsubscribe()`）只移除该 Hook 自己的订阅（也包括由 `subscribe()` 注册的订阅，例如在 layout effect 中调用），不会移除 `once` 处理器执行后或 `unsubscribe()` 后复用同名的新订阅。 |
 
-存储使用 `useSyncExternalStore`，实例变化时重订阅。服务端快照为 `defaultValue ?? null`，因此服务端渲染不读取存储：在服务端和 hydration 期间 `useKeyStorage`（以及 `useImmerKeyStorage`）先渲染默认值，随后渲染存储值。纯客户端渲染从首次渲染起读取存储。存储值按 `KeyStorage.get()` 返回的引用作为快照，不做内容比较，因此自定义 serializer 恢复的值（含私有字段的类实例、循环结构）都会更新 Hook；只有默认回退值按深比较，内联默认对象在多次渲染间保持同一引用。序列化/存储异常直接传播，不会转换成 Promise 错误状态。Immer updater 调用时读取当前存储，连续更新不依赖某次渲染的旧快照。保留的回调继续操作其捕获的存储。
+存储使用 `useSyncExternalStore`，实例变化时重订阅。服务端快照为 `defaultValue ?? null`，因此服务端渲染不读取存储：在服务端和 hydration 期间 `useKeyStorage`（以及 `useImmerKeyStorage`）先渲染默认值，随后渲染存储值。纯客户端渲染从首次渲染起读取存储。存储值按 `KeyStorage.get()` 返回的引用作为快照，不做内容比较，因此自定义 serializer 恢复的值（含私有字段的类实例、循环结构）都会更新 Hook；只有默认回退值按深比较，内联默认对象在多次渲染间保持同一引用。序列化/存储异常直接传播，不会转换成 Promise 错误状态。Immer updater 调用时读取当前存储，连续更新不依赖某次渲染的旧快照。保留的回调继续操作其捕获的存储。值可以直接绑定受控文本框：在编辑 `<input>` 或 `<textarea>` 的事件期间，经 Hook 对某个 `KeyStorage` 的首次有效写入会立即重渲染其 Hook，否则 React 会先撤销这次编辑。在默认的串行总线上，这早于 `addListener` 添加的监听器；该次渲染的 effect 在同一事件内写入另一个存储时也是如此。其他写入（例如来自按钮、复选框或定时器）都经事件总线到达 Hook：串行总线上异步且遵循处理器顺序，`ParallelTypedEventBus` 则在 setter 返回前就启动所有处理器。
 
 事件处理器带名称，应为每个订阅者使用唯一名称。重复名称可能导致注册失败并记录警告；此时清理不动该名称，另一订阅者的处理器保持注册。Hook 按 `bus` 及 handler 的 `name`/`order`/`once` 只订阅一次，每个事件调用最新的 `handle`，因此内联 handler 对象不会每次渲染都重新订阅；改变 bus、name、order 或 once 才会。处理器失败传播与投递顺序由总线决定，本 Hook 不改变这些策略，也不代发布者等待投递。
 
@@ -24632,7 +24654,7 @@ export function useKeyStorage<T>(
 ): [T | null, (value: T) => void, () => void];
 ```
 
-[packages/react/src/storage/useKeyStorage.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L19)
+[packages/react/src/storage/useKeyStorage.ts:92](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L92)
 
 ```ts
 export function useKeyStorage<T>(
@@ -24641,7 +24663,7 @@ export function useKeyStorage<T>(
 ): [T, (value: T) => void, () => void];
 ```
 
-[packages/react/src/storage/useKeyStorage.ts:23](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L23)
+[packages/react/src/storage/useKeyStorage.ts:96](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L96)
 
 ```ts
 export function useKeyStorage<T>(
@@ -24650,7 +24672,7 @@ export function useKeyStorage<T>(
 ): [T | null, (value: T) => void, () => void];
 ```
 
-[packages/react/src/storage/useKeyStorage.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L29)
+[packages/react/src/storage/useKeyStorage.ts:102](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/storage/useKeyStorage.ts#L102)
 
 ### useImmerKeyStorage {#api-useImmerKeyStorage}
 

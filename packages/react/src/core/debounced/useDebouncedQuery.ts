@@ -15,7 +15,7 @@ import type { FetcherError } from '@ahoo-wang/fetcher';
 import type { UseQueryOptions, UseQueryReturn } from '../useQuery.js';
 import { useQuery } from '../useQuery.js';
 import type { DebounceCapable } from './useDebouncedExecutePromise.js';
-import { useDebouncedValue } from './useDebouncedValue.js';
+import { useDebouncedSnapshot } from './useDebouncedSnapshot.js';
 
 export interface UseDebouncedQueryOptions<Q, R, E = FetcherError>
   extends UseQueryOptions<Q, R, E>, DebounceCapable {}
@@ -32,15 +32,19 @@ export interface UseDebouncedQueryReturn<
 
 /**
  * `useQuery` that follows the query once it has stopped changing for
- * `debounce.delay` milliseconds. The first query executes at once.
+ * `debounce.delay` milliseconds. The first query executes at once. An
+ * `autoExecute` that changes together with the query applies with it.
  */
 export function useDebouncedQuery<Q, R, E = FetcherError>(
   options: UseDebouncedQueryOptions<Q, R, E>,
 ): UseDebouncedQueryReturn<R, E> {
+  // Only undefined is the default; any other falsy gate is closed.
+  const { autoExecute: gate = true } = options;
   const {
     value: query,
+    companion: autoExecute,
     pending,
     flush,
-  } = useDebouncedValue(options.query, options.debounce);
-  return { ...useQuery({ ...options, query }), pending, flush };
+  } = useDebouncedSnapshot(options.query, Boolean(gate), options.debounce);
+  return { ...useQuery({ ...options, query, autoExecute }), pending, flush };
 }
