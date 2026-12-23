@@ -789,6 +789,20 @@ describe('a removal by another tab', () => {
     expect(receiver.get()).toBeNull();
   });
 
+  it('leaves alone a removed value this tab cannot read', async () => {
+    // Written by another version of the application.
+    const { sender, receiver, seen, show } = tabs({ defaultValue: 'default' });
+    show('v2:{}');
+    const removeItem = vi.spyOn(receiver.storage, 'removeItem');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    sender.remove();
+    await until(() => seen.length === 1);
+    expect(seen).toEqual([{ event: null, get: 'default' }]);
+    expect(removeItem).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('holds where tabs do not share a backend', async () => {
     const channel = `storage-removal-${crypto.randomUUID()}`;
     const sender = storage<string>(
