@@ -4,6 +4,11 @@
 # published fetcher packages; this runs them against the packages built here
 # first. Not a required check — a failure says Wow will need a change when it
 # picks up this fetcher version.
+#
+# One job builds and type-checks Wow; each package's tests then run on their own
+# runner, as in Wow's ci.yml. Sharing one runner made the suites compete for CPU
+# until tests ran into their time limits, a red check that said nothing about
+# compatibility.
 name: Downstream Wow
 
 on:
@@ -18,6 +23,7 @@ on:
       - 'pnpm-workspace.yaml'
       - '.github/workflows/downstream-wow.yml'
       - '.github/scripts/downstream-overrides.mjs'
+      - '.github/scripts/downstream-wow.mjs'
   push:
     branches: [main]
     paths:
@@ -29,6 +35,7 @@ on:
       - 'pnpm-workspace.yaml'
       - '.github/workflows/downstream-wow.yml'
       - '.github/scripts/downstream-overrides.mjs'
+      - '.github/scripts/downstream-wow.mjs'
   workflow_dispatch:
     inputs:
       wow-ref:
@@ -44,10 +51,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  wow-typescript:
-    name: Wow TypeScript against this fetcher
-    timeout-minutes: 30
+  build:
+    name: Build and type-check Wow
+    timeout-minutes: 20
     runs-on: ubuntu-latest
+    outputs:
+      wow-sha: ${{ steps.plan.outputs.wow-sha }}
+      legs: ${{ steps.plan.outputs.legs }}
     steps:
       - name: Checkout fetcher
         uses: actions/checkout@v7
@@ -72,6 +82,18 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24.22.3
+
+      # Wow's main can move while this runs, so every test job checks out the
+      # commit resolved here. The jobs come from the checkout's packages.
+      - name: Plan the test jobs
+        id: plan
+        env:
+          WOW_REF: ${{ inputs.wow-ref || 'main' }}
+        run: |
+          sha="$(git -C wow rev-parse HEAD)"
+          echo "wow-sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Wow \`$WOW_REF\` at \`$sha\`." >> "$GITHUB_STEP_SUMMARY"
+          node fetcher/.github/scripts/downstream-wow.mjs wow/typescript >> "$GITHUB_OUTPUT"
 
       - name: Build fetcher packages
         working-directory: fetcher
@@ -105,8 +127,84 @@ jobs:
         working-directory: wow
         run: pnpm typecheck
 
-      # Wow's `pnpm test` stops at the first failing package; an advisory check
-      # should report every package, so run the same filter without bailing.
-      - name: Run Wow TypeScript unit tests
+      # What a checkout of the same commit lacks: the overrides, the lockfile
+      # they resolved to, and the built packages. A tar keeps file modes.
+      - name: Stage the built workspace
         working-directory: wow
-        run: pnpm -r --no-bail --filter './typescript/*' --filter '!wow-integration-test' --filter '!wow-storybook' test
+        run: tar -czf "$RUNNER_TEMP/wow-workspace.tgz" pnpm-workspace.yaml pnpm-lock.yaml typescript/*/dist
+
+      # Kept for a week so that failed test jobs can be rerun on their own.
+      - name: Keep the built workspace
+        uses: actions/upload-artifact@v7
+        with:
+          name: wow-workspace
+          path: |
+            ${{ runner.temp }}/fetcher-packs/
+            ${{ runner.temp }}/wow-workspace.tgz
+          retention-days: 7
+          if-no-files-found: error
+
+  test:
+    name: Test ${{ matrix.name }}
+    needs: build
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.build.outputs.legs) }}
+    steps:
+      - name: Checkout Wow
+        uses: actions/checkout@v7
+        with:
+          repository: Ahoo-Wang/Wow
+          ref: ${{ needs.build.outputs.wow-sha }}
+          path: wow
+          persist-credentials: false
+
+      # The pnpm Wow pins, which also wrote the lockfile in the build job.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          package_json_file: wow/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.3
+
+      # Back to the paths of the build job: the overrides name the tarballs by
+      # their absolute path.
+      - name: Fetch the built workspace
+        uses: actions/download-artifact@v8
+        with:
+          name: wow-workspace
+          path: ${{ runner.temp }}
+
+      - name: Install Wow
+        working-directory: wow
+        run: |
+          tar -xzf "$RUNNER_TEMP/wow-workspace.tgz"
+          pnpm install --frozen-lockfile
+
+      - name: Test the package
+        working-directory: wow/typescript/${{ matrix.package }}
+        env:
+          COMMAND: ${{ matrix.command }}
+        run: pnpm exec sh -c "$COMMAND"
+
+  wow-typescript:
+    name: Wow TypeScript against this fetcher
+    needs: [build, test]
+    if: always()
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wow built and every test job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "build, test: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done
