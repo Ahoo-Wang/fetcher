@@ -14,14 +14,18 @@ Fetcher 默认管线拒绝 200–299 之外的 HTTP 状态。原生 fetch 本身
 | API                                             | 契约                                                                                                                                                                                      |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FetcherError(message?, cause?)`                | 消息回退到 Error cause 的消息，再回退到通用消息；保存 cause。保留自身 stack（失败浮现之处），原始失败及其 stack 留在 `cause` 上。子类无需 `Object.setPrototypeOf` 即可通过 `instanceof`。 |
-| `ExchangeError(exchange, message?)`             | 保存 exchange，cause 取自 `exchange.error`；消息依次回退到错误消息、响应 statusText、请求 URL。                                                                                           |
+| `ExchangeError(exchange, message?)`             | 保存 exchange，cause 取自 `exchange.error`；消息依次回退到错误消息、响应 statusText、请求 URL。记录它时会显示什么，见下文。                                                               |
 | `HttpStatusValidationError(exchange, problem?)` | 状态校验创建，包含状态码与 URL；exchange 以它本身拒绝（不包装），`.exchange.error` 是同一个错误。响应为 `application/problem+json` 时，`problem` 保存其[问题详情](#problem-details)。     |
-| `FetchTimeoutError(request)`                    | 保存超时请求，消息包含超时、方法（默认 GET）和 URL。                                                                                                                                      |
+| `FetchTimeoutError(request)`                    | 保存超时请求（与 `exchange` 一样不可枚举），消息包含超时、方法（默认 GET）和 URL。                                                                                                        |
 | `ValidateStatus`                                | `(status: number) => boolean`，用于构造选项或 `new ValidateStatusInterceptor(predicate, options?)`。                                                                                      |
 | `ValidateStatusOptions`                         | `{ problemDetails?: boolean }`，默认 `true`：被拒绝的问题响应是否把详情读到错误上。                                                                                                       |
 | `IGNORE_VALIDATE_STATUS`                        | 属性键 `'__ignoreValidateStatus__'`，仅字面量 `true` 绕过校验。                                                                                                                           |
 
 没有响应时状态校验直接跳过。管线失败通常为 `ExchangeError`：状态失败就是 `HttpStatusValidationError` 本身，其他错误（超时、网络、abort reason、请求/响应/错误拦截器抛错）被包装，原错误作为 `cause`。只有后续提取器失败可以不经过此包装。不要假定每个失败都有响应，也不要假定所有拒绝值都是 Error。
+
+`error.exchange` 含有请求头和请求体，包括凭据，供处理代码使用。记录错误时不会输出它：`exchange` 和 `FetchTimeoutError.request` 不可枚举，因此 `console.error(error)`、`{ ...error }` 以及逐键拷贝错误的日志库都不会带上。`JSON.stringify(error)` 输出 `name`、`message`、请求的 `method` 和 `url`、响应的 `status`、`problem`、`cause` 的 `name` 和 `message`，以及子类自己的字段；不输出堆栈，需要时请记录 `error.stack`。消息和 JSON 中的 URL 不含查询串、片段和 `user:password@`，平台引用的请求头值也会被隐藏。
+
+有两处仍会显示请求内容：`error.exchange` 本身，以及 `cause`。`cause` 是平台自己的错误，不做改动。请求因 URL 无效（例如在 Node 中漏配 `baseURL`）或请求头值无效而无法发出时，平台的消息会引用它们，而 `console.error(error)` 也会打印 cause。在意这一点时，请记录 `error.message` 或 `JSON.stringify(error)`。
 
 ## 问题详情 {#problem-details}
 
@@ -88,20 +92,20 @@ try {
 
 | 符号                                                                              | 实现                                                                                                                                      |
 | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| <a id="fetchererror"></a>`FetcherError`                                           | [fetcherError.ts:40](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcherError.ts#L40)                             |
-| <a id="exchangeerror"></a>`ExchangeError`                                         | [fetcherError.ts:83](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcherError.ts#L83)                             |
-| <a id="fetchtimeouterror"></a>`FetchTimeoutError`                                 | [timeout.ts:35](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L35)                                       |
-| <a id="timeoutcapable"></a>`TimeoutCapable`                                       | [timeout.ts:60](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L60)                                       |
-| <a id="resolvetimeout"></a>`resolveTimeout`                                       | [timeout.ts:81](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L81)                                       |
-| <a id="fetchimplementation"></a>`FetchImplementation`                             | [timeout.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L151)                                     |
-| <a id="timeoutfetch"></a>`timeoutFetch`                                           | [timeout.ts:205](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L205)                                     |
-| <a id="httpstatusvalidationerror"></a>`HttpStatusValidationError`                 | [validateStatusInterceptor.ts:35](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L35)   |
-| <a id="validatestatus"></a>`ValidateStatus`                                       | [validateStatusInterceptor.ts:87](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L87)   |
-| <a id="validate_status_interceptor_name"></a>`VALIDATE_STATUS_INTERCEPTOR_NAME`   | [validateStatusInterceptor.ts:95](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L95)   |
-| <a id="validate_status_interceptor_order"></a>`VALIDATE_STATUS_INTERCEPTOR_ORDER` | [validateStatusInterceptor.ts:102](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L102) |
-| <a id="ignore_validate_status"></a>`IGNORE_VALIDATE_STATUS`                       | [validateStatusInterceptor.ts:122](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L122) |
-| <a id="validatestatusinterceptor"></a>`ValidateStatusInterceptor`                 | [validateStatusInterceptor.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L151) |
-| <a id="validatestatusoptions"></a>`ValidateStatusOptions`                         | [validateStatusInterceptor.ts:53](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L53)   |
+| <a id="fetchererror"></a>`FetcherError`                                           | [fetcherError.ts:47](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcherError.ts#L47)                             |
+| <a id="exchangeerror"></a>`ExchangeError`                                         | [fetcherError.ts:113](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcherError.ts#L113)                           |
+| <a id="fetchtimeouterror"></a>`FetchTimeoutError`                                 | [timeout.ts:36](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L36)                                       |
+| <a id="timeoutcapable"></a>`TimeoutCapable`                                       | [timeout.ts:68](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L68)                                       |
+| <a id="resolvetimeout"></a>`resolveTimeout`                                       | [timeout.ts:89](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L89)                                       |
+| <a id="fetchimplementation"></a>`FetchImplementation`                             | [timeout.ts:159](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L159)                                     |
+| <a id="timeoutfetch"></a>`timeoutFetch`                                           | [timeout.ts:213](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/timeout.ts#L213)                                     |
+| <a id="httpstatusvalidationerror"></a>`HttpStatusValidationError`                 | [validateStatusInterceptor.ts:36](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L36)   |
+| <a id="validatestatus"></a>`ValidateStatus`                                       | [validateStatusInterceptor.ts:88](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L88)   |
+| <a id="validate_status_interceptor_name"></a>`VALIDATE_STATUS_INTERCEPTOR_NAME`   | [validateStatusInterceptor.ts:96](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L96)   |
+| <a id="validate_status_interceptor_order"></a>`VALIDATE_STATUS_INTERCEPTOR_ORDER` | [validateStatusInterceptor.ts:103](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L103) |
+| <a id="ignore_validate_status"></a>`IGNORE_VALIDATE_STATUS`                       | [validateStatusInterceptor.ts:123](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L123) |
+| <a id="validatestatusinterceptor"></a>`ValidateStatusInterceptor`                 | [validateStatusInterceptor.ts:152](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L152) |
+| <a id="validatestatusoptions"></a>`ValidateStatusOptions`                         | [validateStatusInterceptor.ts:54](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L54)   |
 | <a id="problemdetails"></a>`ProblemDetails`                                       | [problemDetails.ts:37](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/problemDetails.ts#L37)                         |
 | <a id="about_blank_problem_type"></a>`ABOUT_BLANK_PROBLEM_TYPE`                   | [problemDetails.ts:59](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/problemDetails.ts#L59)                         |
 | <a id="isproblemdetailsresponse"></a>`isProblemDetailsResponse`                   | [problemDetails.ts:67](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/problemDetails.ts#L67)                         |

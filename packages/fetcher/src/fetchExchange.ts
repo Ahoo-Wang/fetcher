@@ -11,6 +11,7 @@
  * limitations under the License.
  */
 
+import { publicUrl } from './errorDetails.js';
 import type { Fetcher } from './fetcher.js';
 import type { FetchRequest, RequestHeaders } from './fetchRequest.js';
 import { type UrlParams } from './urlBuilder.js';
@@ -264,7 +265,7 @@ export class FetchExchange implements RequiredBy<
     if (!this.response) {
       throw new ExchangeError(
         this,
-        `Request to ${this.request.url} failed with no response`,
+        `Request to ${publicUrl(this.request.url)} failed with no response`,
       );
     }
     return this.response;

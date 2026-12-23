@@ -11,12 +11,17 @@
  * limitations under the License.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BroadcastTypedEventBus,
   SerialTypedEventBus,
 } from '@ahoo-wang/fetcher-eventbus';
 import { InMemoryStorage, KeyStorage, type StorageEvent } from '../src';
+
+// The buses here stand for browser tabs; a server has none.
+beforeEach(() => {
+  vi.stubGlobal('document', {});
+});
 
 const cleanup: (() => void)[] = [];
 afterEach(() => {

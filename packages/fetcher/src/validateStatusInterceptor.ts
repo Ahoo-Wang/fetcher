@@ -11,6 +11,7 @@
  * limitations under the License.
  */
 
+import { publicUrl } from './errorDetails.js';
 import {
   BUILT_IN_INTERCEPTOR_ORDER_STEP,
   type ResponseInterceptor,
@@ -43,7 +44,7 @@ export class HttpStatusValidationError extends ExchangeError {
   ) {
     super(
       exchange,
-      `Request failed with status code ${exchange.response?.status} for ${exchange.request.url}`,
+      `Request failed with status code ${exchange.response?.status} for ${publicUrl(exchange.request.url)}`,
     );
     this.name = 'HttpStatusValidationError';
   }

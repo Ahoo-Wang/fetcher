@@ -12,7 +12,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import type { CrossTabMessageHandler } from '@ahoo-wang/fetcher-eventbus';
 import {
   BroadcastChannelMessenger,
@@ -25,6 +25,11 @@ import {
   type Serializer,
   type StorageEvent,
 } from '../src';
+
+// The buses here stand for browser tabs; a server has none.
+beforeEach(() => {
+  vi.stubGlobal('document', {});
+});
 
 class Counter {
   constructor(private readonly value: number) {}

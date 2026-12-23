@@ -49,6 +49,6 @@ sequenceDiagram
 
 ## 提取缓存属于单个 exchange
 
-exchange 缓存提取值或 Promise，替换响应会清除缓存。已拒绝的提取 Promise 保留在缓存中；同步抛错不会写入缓存。这避免同一个 exchange 重复提取，但不缓存跨请求 HTTP 响应，也不进行查询去重。数据新鲜度仍由应用决定。见 [packages/fetcher/src/fetchExchange.ts:229](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L229) 和 [packages/fetcher/src/fetchExchange.ts:283](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L283)。
+exchange 缓存提取值或 Promise，替换响应会清除缓存。已拒绝的提取 Promise 保留在缓存中；同步抛错不会写入缓存。这避免同一个 exchange 重复提取，但不缓存跨请求 HTTP 响应，也不进行查询去重。数据新鲜度仍由应用决定。见 [packages/fetcher/src/fetchExchange.ts:230](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L230) 和 [packages/fetcher/src/fetchExchange.ts:284](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetchExchange.ts#L284)。
 
 实现步骤见[拦截器指南](../guides/http/interceptors.md)、[拦截器参考](../reference/fetcher/interceptors.md)及[结果参考](../reference/fetcher/results.md)。[失败模型](./failure-model.md)说明了传输超时为何不是完整响应体或流的截止时间。

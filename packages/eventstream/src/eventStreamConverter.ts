@@ -53,6 +53,12 @@ export type ServerSentEventStream = ReadableStream<ServerSentEvent>;
  */
 export class EventStreamConvertError extends FetcherError {
   /**
+   * The response that is no event stream. Not enumerable: its URL and headers
+   * may hold credentials, which logging the error must not show.
+   */
+  declare readonly response: Response;
+
+  /**
    * Creates a new EventStreamConvertError instance.
    *
    * @param response - The Response object associated with the error, providing context
@@ -60,13 +66,15 @@ export class EventStreamConvertError extends FetcherError {
    * @param errorMsg - Optional error message describing what went wrong during conversion
    * @param cause - Optional underlying error that caused this conversion error
    */
-  constructor(
-    public readonly response: Response,
-    errorMsg?: string,
-    cause?: Error | any,
-  ) {
+  constructor(response: Response, errorMsg?: string, cause?: Error | any) {
     super(errorMsg, cause);
     this.name = 'EventStreamConvertError';
+    Object.defineProperty(this, 'response', {
+      value: response,
+      enumerable: false,
+      writable: true,
+      configurable: true,
+    });
   }
 }
 

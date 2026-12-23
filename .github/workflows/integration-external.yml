@@ -5,8 +5,11 @@
 # a local JSONPlaceholder — pointed at the live jsonplaceholder.typicode.com,
 # so drift between the local fixture and the real service shows up here. They
 # prove the built packages work against real third-party services, but those
-# services time out on their own schedule, so this workflow is not a required
-# check and is not in release admission (.github/scripts/release-admission.mjs).
+# services time out on their own schedule, so this workflow runs nightly and on
+# dispatch only, never on a pull request or a push: a provider outage must not
+# turn every change red. It is not a required check and is not in release
+# admission (.github/scripts/release-admission.mjs). To try a branch, dispatch
+# the workflow on it.
 # A red run is reported, not hidden (no continue-on-error): read it as "a live
 # service disagreed", check whether the host is reachable, and only then
 # suspect the change. The deterministic behaviour is covered by the package
@@ -14,23 +17,8 @@
 name: Integration External
 
 on:
-  pull_request:
-    branches: [main, 5.x]
-    paths:
-      - 'packages/fetcher/**'
-      - 'packages/decorator/**'
-      - 'packages/eventstream/**'
-      - 'packages/openai/**'
-      - 'integration-test/**'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - '.github/workflows/integration-external.yml'
-  push:
-    branches: [main, 5.x]
   schedule:
-    # Daily on the default branch, so drift in a live service shows up even
-    # on days without a push.
+    # Nightly, on the default branch only (GitHub schedules no other).
     - cron: '30 3 * * *'
   workflow_dispatch:
 
@@ -38,8 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
   integration-external:
