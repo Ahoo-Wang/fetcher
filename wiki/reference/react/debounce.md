@@ -30,7 +30,7 @@ Query variants keep the query in your state like `useQuery`. `pending` is true w
 | `reset()` on request variants     | Retained                      | Cancelled                     | Idle, result and error cleared  |
 | Unmount                           | Cleared                       | Request variants abort        | No further mounted-state commit |
 
-There is no default `delay`. Set `debounce: { delay: 300 }` for a 300 ms quiet period. Debounced queries execute automatically like `useQuery` (`autoExecute` defaults to true). Neither `isPending()` nor `pending` proves a server-side write was cancelled; `loading` describes an already started supplier.
+There is no default `delay`. Set `debounce: { delay: 300 }` for a 300 ms quiet period. Debounced queries execute automatically like `useQuery` (`autoExecute` defaults to true). An `autoExecute` that changes together with the query (`autoExecute: keyword.length >= 2`) applies together with it, so opening the gate for the next query does not execute the one it was closed for. A change of `autoExecute` alone applies at once, or with the query change that is waiting, if any. With `trailing: false`, a query change dropped within a burst leaves `autoExecute` as it was too, until the next query change is applied or `flush()` is called. Neither `isPending()` nor `pending` proves a server-side write was cancelled; `loading` describes an already started supplier.
 
 ::: info Changed in 6.0
 `useDebouncedQuery` and `useDebouncedFetcherQuery` no longer return `run`, `cancel`, `isPending`, `setQuery` or `getQuery`, and no longer accept `initialQuery`. Pass `query` from your own state; use `pending`, `flush()` and `execute()`. They now execute automatically by default. `useDebouncedValue` is new.
@@ -138,7 +138,7 @@ export function useDebouncedValue<T>(
 ): UseDebouncedValueReturn<T>;
 ```
 
-[packages/react/src/core/debounced/useDebouncedValue.ts:38](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L38)
+[packages/react/src/core/debounced/useDebouncedValue.ts:34](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L34)
 
 ### UseDebouncedValueReturn {#api-UseDebouncedValueReturn}
 
@@ -150,7 +150,7 @@ export interface UseDebouncedValueReturn<T> {
 }
 ```
 
-[packages/react/src/core/debounced/useDebouncedValue.ts:21](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L21)
+[packages/react/src/core/debounced/useDebouncedValue.ts:17](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedValue.ts#L17)
 
 ### useDebouncedExecutePromise {#api-useDebouncedExecutePromise}
 
@@ -200,7 +200,7 @@ export function useDebouncedQuery<Q, R, E = FetcherError>(
 ): UseDebouncedQueryReturn<R, E>;
 ```
 
-[packages/react/src/core/debounced/useDebouncedQuery.ts:37](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedQuery.ts#L37)
+[packages/react/src/core/debounced/useDebouncedQuery.ts:38](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedQuery.ts#L38)
 
 ### UseDebouncedQueryOptions {#api-UseDebouncedQueryOptions}
 
@@ -263,7 +263,7 @@ export function useDebouncedFetcherQuery<Q, R, E = FetcherError>(
 ): UseDebouncedFetcherQueryReturn<R, E>;
 ```
 
-[packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts:40](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts#L40)
+[packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcherQuery.ts#L41)
 
 ### UseDebouncedFetcherQueryOptions {#api-UseDebouncedFetcherQueryOptions}
 

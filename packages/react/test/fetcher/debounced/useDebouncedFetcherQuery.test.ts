@@ -337,3 +337,40 @@ describe('useDebouncedFetcherQuery url changes', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('useDebouncedFetcherQuery gated by autoExecute', () => {
+  it('sends neither the query nor the url the gate was closed for', async () => {
+    respondWithUrlAndEcho();
+    const { result, rerender } = renderHook(
+      ({ tenant, keyword }: { tenant?: number; keyword: string }) =>
+        useDebouncedFetcherQuery<
+          { keyword: string },
+          { url: string; echo: { keyword: string } }
+        >({
+          fetcher,
+          url: `/tenants/${tenant}/search`,
+          query: { keyword },
+          autoExecute: tenant !== undefined && keyword.length >= 2,
+          debounce: { delay: 100 },
+        }),
+      { initialProps: { keyword: '' } as { tenant?: number; keyword: string } },
+    );
+
+    rerender({ tenant: 7, keyword: 'a' });
+    rerender({ tenant: 7, keyword: 'ab' });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(99);
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({ status: 'idle', pending: true });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.current.result).toEqual({
+      url: 'https://query.test/tenants/7/search',
+      echo: { keyword: 'ab' },
+    });
+  });
+});

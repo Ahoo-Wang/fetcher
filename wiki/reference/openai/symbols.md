@@ -14,8 +14,10 @@ Find a known symbol below. For installation and entry-point selection, start at 
 | --------------------------------- | ----------------------------------------------------------------------- |
 | `ChatClient`                      | [Client and chat completions](client-and-completions#chatclient)        |
 | `ChatClientOptions`               | [Client and chat completions](client-and-completions#chatclientoptions) |
+| `ChatErrorDetail`                 | [Streaming chat completions](streaming#chaterrordetail)                 |
 | `ChatRequest`                     | [Client and chat completions](client-and-completions#chatrequest)       |
 | `ChatResponse`                    | [Client and chat completions](client-and-completions#chatresponse)      |
+| `ChatStreamError`                 | [Streaming chat completions](streaming#chatstreamerror)                 |
 | `ChatTool`                        | [Client and chat completions](client-and-completions#chattool)          |
 | `ChatToolChoice`                  | [Client and chat completions](client-and-completions#chattoolchoice)    |
 | `ChatToolFunction`                | [Client and chat completions](client-and-completions#chattoolfunction)  |

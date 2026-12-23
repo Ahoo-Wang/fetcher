@@ -14,8 +14,10 @@ description: '完整根入口导出、行为契约及源码位置索引。'
 | --------------------------------- | ------------------------------------------------------------ |
 | `ChatClient`                      | [客户端与聊天补全](client-and-completions#chatclient)        |
 | `ChatClientOptions`               | [客户端与聊天补全](client-and-completions#chatclientoptions) |
+| `ChatErrorDetail`                 | [流式聊天补全](streaming#chaterrordetail)                    |
 | `ChatRequest`                     | [客户端与聊天补全](client-and-completions#chatrequest)       |
 | `ChatResponse`                    | [客户端与聊天补全](client-and-completions#chatresponse)      |
+| `ChatStreamError`                 | [流式聊天补全](streaming#chatstreamerror)                    |
 | `ChatTool`                        | [客户端与聊天补全](client-and-completions#chattool)          |
 | `ChatToolChoice`                  | [客户端与聊天补全](client-and-completions#chattoolchoice)    |
 | `ChatToolFunction`                | [客户端与聊天补全](client-and-completions#chattoolfunction)  |

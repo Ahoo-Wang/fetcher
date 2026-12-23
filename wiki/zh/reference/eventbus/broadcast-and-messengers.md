@@ -11,7 +11,7 @@ description: '广播总线与消息传输 — @ahoo-wang/fetcher-eventbus 8.0.0'
 
 ## 广播选项与流程 {#broadcast}
 
-`new BroadcastTypedEventBus(options: BroadcastTypedEventBusOptions<EVENT>)` 必填 `delegate`。`type`、`handlers` 来自 delegate，`on`/`off` 直接转发。默认消息器为 `createCrossTabMessenger('_broadcast_:' + delegate.type)`；没有可用实现时构造抛 `Error('Messenger setup failed')`。
+`new BroadcastTypedEventBus(options: BroadcastTypedEventBusOptions<EVENT>)` 必填 `delegate`。`type`、`handlers` 来自 delegate，`on`/`off` 直接转发。默认消息器为 `createCrossTabMessenger('_broadcast_:' + delegate.type)`；没有可用实现时构造抛 `Error('Messenger setup failed')`。服务端（既无 `document` 也无 worker 作用域）没有其他标签页，因此未传 `messenger` 的总线只在本地投递：Node 自带的 BroadcastChannel 会连接进程内所有同类型的总线，跨越它们所属的请求。确实需要与其他 Node 线程通信时，传入 `new BroadcastChannelMessenger(name)`，并为每个身份使用各自的通道。模拟了 `document` 的服务端会被当作页面，其请求级状态应使用 `SerialTypedEventBus`。有 worker 作用域但没有 BroadcastChannel 的边缘运行时（如 Cloudflare Workers）仍会抛错，请传入 `messenger`。在 Node 中用多个总线模拟标签页的测试，需要定义 `document` 或传入消息器。
 
 | 选项/成员                                 | 默认值       | 契约                                                                                                                                                                                                            |
 | ----------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,8 +73,8 @@ if (messenger) {
 
 | 符号                                                                      | 实现                                                                                                                                                |
 | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <a id="broadcasttypedeventbusoptions"></a>`BroadcastTypedEventBusOptions` | [broadcastTypedEventBus.ts:30](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/broadcastTypedEventBus.ts#L30)                  |
-| <a id="broadcasttypedeventbus"></a>`BroadcastTypedEventBus`               | [broadcastTypedEventBus.ts:127](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/broadcastTypedEventBus.ts#L127)                |
+| <a id="broadcasttypedeventbusoptions"></a>`BroadcastTypedEventBusOptions` | [broadcastTypedEventBus.ts:48](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/broadcastTypedEventBus.ts#L48)                  |
+| <a id="broadcasttypedeventbus"></a>`BroadcastTypedEventBus`               | [broadcastTypedEventBus.ts:147](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/broadcastTypedEventBus.ts#L147)                |
 | <a id="broadcastchannelmessenger"></a>`BroadcastChannelMessenger`         | [broadcastChannelMessenger.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/broadcastChannelMessenger.ts#L19) |
 | <a id="crosstabmessagehandler"></a>`CrossTabMessageHandler`               | [crossTabMessenger.ts:17](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/crossTabMessenger.ts#L17)                 |
 | <a id="crosstabmessenger"></a>`CrossTabMessenger`                         | [crossTabMessenger.ts:32](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/crossTabMessenger.ts#L32)                 |

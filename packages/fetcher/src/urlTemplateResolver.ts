@@ -193,17 +193,72 @@ function splitUrlPathAndSuffix(urlTemplate: string): [string, string] {
   return [urlTemplate.slice(0, suffixIndex), urlTemplate.slice(suffixIndex)];
 }
 
+/** A path segment a URL parser drops, and for two dots its parent as well. */
+const DOT_SEGMENT = /^(?:\.|%2e){1,2}$/i;
+
+/** A start whose last slash makes what follows the host. */
+const HOST_START = /^(?:[a-z][a-z\d+\-.]*:)?\/{2,}$/i;
+
+/**
+ * The text as a URL parser reads it: without tabs and newlines, with
+ * backslashes as slashes.
+ */
+function asParsed(text: string): string {
+  return text.replace(/[\t\n\r]/g, '').replace(/\\/g, '/');
+}
+
+/**
+ * Rejects a value that would send the request somewhere the template does not
+ * say, though its own characters are encoded: one that completes a dot segment,
+ * or an empty one whose slashes then meet at the start, where they make the
+ * next segment the host.
+ */
+function assertPathParam(
+  url: string,
+  key: string,
+  start: number,
+  end: number,
+): void {
+  // A parser also trims both ends of the URL.
+  const before = asParsed(url.slice(0, start)).trimStart();
+  const after = asParsed(url.slice(end)).trimEnd();
+  const segment =
+    before.slice(before.lastIndexOf('/') + 1) +
+    url.slice(start, end) +
+    after.split('/', 1)[0];
+  if (DOT_SEGMENT.test(segment)) {
+    throw new Error(
+      `Invalid path parameter: ${key} (it makes the path segment "${segment}")`,
+    );
+  }
+  const slashes = /^\/*/.exec(after)?.[0] ?? '';
+  if (
+    start === end &&
+    (slashes || !after) &&
+    HOST_START.test(before + slashes)
+  ) {
+    throw new Error(
+      `Invalid path parameter: ${key} (without it the next path segment is the host)`,
+    );
+  }
+}
+
 /**
  * Replaces placeholders in a URL template with actual parameter values.
  *
  * Every placeholder must have a value: a template sent with its placeholder
- * still in it is never what the caller meant.
+ * still in it is never what the caller meant. Values are encoded, so a value
+ * stays within its path segment. Two kinds of values would still lead out of
+ * it, and are rejected: `.` and `..` as a whole segment, which a URL parser
+ * resolves, and an empty value that turns the segment after it into the host
+ * (`/{org}/{repo}` with an empty `org`).
  *
  * @param urlTemplate - The URL template string containing parameter placeholders
  * @param pathParamRegex - Regular expression to match parameter placeholders
  * @param pathParams - Object containing parameter values to replace placeholders
  * @returns The URL with placeholders replaced by actual values
- * @throws Error when a placeholder has no value (`undefined` or `null`, or no `pathParams` at all)
+ * @throws Error when a placeholder has no value (`undefined` or `null`, or no `pathParams` at all),
+ *   or one that would change which resource or host the URL names
  */
 export function urlTemplateRegexResolve(
   urlTemplate: string,
@@ -211,13 +266,30 @@ export function urlTemplateRegexResolve(
   pathParams?: Record<string, any> | null,
 ) {
   const [pathPart, suffix] = splitUrlPathAndSuffix(urlTemplate);
-  const resolvedPath = pathPart.replace(pathParamRegex, (_, key) => {
-    const value = readPathParam(pathParams, key);
-    if (value === undefined || value === null) {
-      throw new Error(`Missing required path parameter: ${key}`);
-    }
-    return encodeURIComponent(formatUrlParam(value));
-  });
+  const filled: { key: string; start: number; end: number }[] = [];
+  let shift = 0;
+  const resolvedPath = pathPart.replace(
+    pathParamRegex,
+    (placeholder, key, ...rest) => {
+      const value = readPathParam(pathParams, key);
+      if (value === undefined || value === null) {
+        throw new Error(`Missing required path parameter: ${key}`);
+      }
+      const text = encodeURIComponent(formatUrlParam(value));
+      // After any further groups comes the offset, the only number.
+      const offset = rest.find(
+        argument => typeof argument === 'number',
+      ) as number;
+      const start = offset + shift;
+      shift += text.length - placeholder.length;
+      filled.push({ key, start, end: start + text.length });
+      return text;
+    },
+  );
+  // Only now: a segment may take more than one value.
+  for (const { key, start, end } of filled) {
+    assertPathParam(resolvedPath, key, start, end);
+  }
   return resolvedPath + suffix;
 }
 

@@ -19,7 +19,7 @@ description: >
 - A handler is an object `{ name, order?, once?, handle(event) }`, not a bare function.
 - Handler errors are caught and logged with `console.warn`; `emit()` never rejects because of a handler and the remaining handlers still run.
 - `once: true` handlers are removed before dispatch, so they run at most once even with overlapping emits.
-- `createCrossTabMessenger()` tries `BroadcastChannelMessenger`, then `StorageMessenger`, then returns `undefined`; with no messenger the `BroadcastTypedEventBus` constructor throws `Error('Messenger setup failed')` (SSR, old runtimes) — create it only in the browser or pass `messenger`.
+- `createCrossTabMessenger()` tries `BroadcastChannelMessenger`, then `StorageMessenger`, then returns `undefined`; with no messenger the `BroadcastTypedEventBus` constructor throws `Error('Messenger setup failed')` (old runtimes, and edge servers with a worker scope but no `BroadcastChannel`, such as Cloudflare Workers; pass a `messenger` there). On a server (no `document`, no worker scope) a bus without `messenger` stays local; pass `new BroadcastChannelMessenger(name)` to reach other Node threads on purpose. Tests that let buses in Node stand for tabs must define `document` or pass messengers.
 - `BroadcastTypedEventBus.destroy()` stops cross-tab traffic only: later `emit()`s still run local handlers but post nothing, and the delegate keeps its handlers (call `destroy()` on the delegate to drop them). It closes only a messenger it created; a messenger passed in `options.messenger` is detached and left open.
 
 ## Minimal example

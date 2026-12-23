@@ -23,6 +23,24 @@ import { createCrossTabMessenger } from './messengers/index.js';
 const closedBuses = new WeakSet<object>();
 
 /**
+ * Whether other tabs can exist: in a page or one of its workers, not on a
+ * server. A `window` alone says little: servers define one for libraries that
+ * expect a browser.
+ */
+function hasOtherTabs(): boolean {
+  return typeof document !== 'undefined' || 'WorkerGlobalScope' in globalThis;
+}
+
+/**
+ * The messenger of a bus that has no one to reach. A server's BroadcastChannel
+ * is no substitute for tabs: it connects every bus of the same type in the
+ * process, whichever request each one was created for.
+ */
+function localOnlyMessenger(): CrossTabMessenger {
+  return { postMessage() {}, onmessage: undefined, close() {} };
+}
+
+/**
  * Configuration options for BroadcastTypedEventBus
  *
  * @template EVENT - The event type this bus will handle
@@ -37,8 +55,10 @@ export interface BroadcastTypedEventBusOptions<EVENT> {
   /**
    * Optional messenger for cross-tab/window communication.
    * If not provided, a default BroadcastChannel-based messenger will be created
-   * using the pattern `_broadcast_:{type}`. Must be a valid CrossTabMessenger
-   * implementation when provided.
+   * using the pattern `_broadcast_:{type}`. On a server (neither `document` nor a
+   * worker scope) there are no other tabs, so the default bus stays local;
+   * provide a messenger there to reach other threads on purpose. Must be a
+   * valid CrossTabMessenger implementation when provided.
    */
   messenger?: CrossTabMessenger;
 
@@ -149,7 +169,10 @@ export class BroadcastTypedEventBus<EVENT> implements TypedEventBus<EVENT> {
     this.type = this.delegate.type;
     this.messageTransformer = options.messageTransformer;
     const messenger =
-      options.messenger ?? createCrossTabMessenger(`_broadcast_:${this.type}`);
+      options.messenger ??
+      (hasOtherTabs()
+        ? createCrossTabMessenger(`_broadcast_:${this.type}`)
+        : localOnlyMessenger());
     if (!messenger) {
       throw new Error('Messenger setup failed');
     }

@@ -11,13 +11,18 @@
  * limitations under the License.
  */
 import { randomUUID } from 'node:crypto';
-import { expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import {
   BroadcastTypedEventBus,
   SerialTypedEventBus,
   type CrossTabMessageHandler,
 } from '@ahoo-wang/fetcher-eventbus';
 import { InMemoryStorage, KeyStorage, type StorageEvent } from '../src';
+
+// The buses here stand for browser tabs; a server has none.
+beforeEach(() => {
+  vi.stubGlobal('document', {});
+});
 
 it.each([
   { newValue: 1 },

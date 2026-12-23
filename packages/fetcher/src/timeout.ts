@@ -13,6 +13,7 @@
 
 import { type FetchRequest } from './fetchRequest.js';
 import { FetcherError } from './fetcherError.js';
+import { defineHidden, publicUrl, withStack } from './errorDetails.js';
 
 /**
  * Exception class thrown when an HTTP request times out.
@@ -34,9 +35,10 @@ import { FetcherError } from './fetcherError.js';
  */
 export class FetchTimeoutError extends FetcherError {
   /**
-   * The request options that timed out.
+   * The request options that timed out. Not enumerable: they may hold
+   * credentials, which logging the error must not show.
    */
-  request: FetchRequest;
+  declare request: FetchRequest;
 
   /**
    * Creates a new FetchTimeoutError instance.
@@ -45,10 +47,16 @@ export class FetchTimeoutError extends FetcherError {
    */
   constructor(request: FetchRequest) {
     const method = request.method || 'GET';
-    const message = `Request timeout of ${request.timeout}ms exceeded for ${method} ${request.url}`;
+    const message = `Request timeout of ${request.timeout}ms exceeded for ${method} ${publicUrl(request.url)}`;
     super(message);
     this.name = 'FetchTimeoutError';
-    this.request = request;
+    defineHidden(this, 'request', request);
+  }
+
+  override toJSON(): object {
+    // A subclass may have declared `request` again, as an enumerable field.
+    const { request: _, ...fields } = super.toJSON() as Partial<this>;
+    return withStack(fields, this);
   }
 }
 

@@ -14,10 +14,12 @@
 import type { ResultExtractor } from '@ahoo-wang/fetcher';
 import { jsonEventStreamResultExtractor } from '@ahoo-wang/fetcher-eventstream';
 import type {
+  JsonServerSentEvent,
   JsonServerSentEventStream,
   ServerSentEvent,
   TerminateDetector,
 } from '@ahoo-wang/fetcher-eventstream';
+import { ChatStreamError } from './chatStreamError';
 import type { ChatResponse } from './types';
 
 /**
@@ -40,6 +42,29 @@ export const DoneDetector: TerminateDetector = (event: ServerSentEvent) => {
   return event.data === '[DONE]';
 };
 
+const extractJsonEventStream =
+  jsonEventStreamResultExtractor<ChatResponse>(DoneDetector);
+
+/**
+ * Errors the stream at an event with a top-level `error`, or one named
+ * `error`, whose data is then the error itself. The rest of the event is not
+ * consulted: some gateways send the error inside an otherwise ordinary chunk,
+ * which would read as the end of a complete answer.
+ */
+function rejectErrorEvents() {
+  return new TransformStream<
+    JsonServerSentEvent<ChatResponse>,
+    JsonServerSentEvent<ChatResponse>
+  >({
+    transform(event, controller) {
+      const { data } = event;
+      const error = data?.error || (event.event === 'error' && (data || {}));
+      if (error) throw new ChatStreamError(error);
+      controller.enqueue(event);
+    },
+  });
+}
+
 /**
  * Result extractor for OpenAI chat completion streaming responses.
  *
@@ -53,7 +78,8 @@ export const DoneDetector: TerminateDetector = (event: ServerSentEvent) => {
  * @param exchange - The fetch exchange containing the HTTP response from OpenAI's API
  * @returns A JSON server-sent event stream of ChatResponse objects that terminates on completion
  * @throws {EventStreamConvertError} If the response is not a valid event stream or has incorrect content type.
- *   The stream itself errors with EventStreamIncompleteError when it ends before `data: [DONE]`.
+ *   The stream itself errors with EventStreamIncompleteError when it ends before `data: [DONE]`,
+ *   and with {@link ChatStreamError} at an event that reports an error.
  *
  * @example
  * ```typescript
@@ -74,4 +100,10 @@ export const DoneDetector: TerminateDetector = (event: ServerSentEvent) => {
  */
 export const CompletionStreamResultExtractor: ResultExtractor<
   JsonServerSentEventStream<ChatResponse>
-> = jsonEventStreamResultExtractor<ChatResponse>(DoneDetector);
+> = exchange => {
+  // The extractor is synchronous; only the ResultExtractor type allows a promise.
+  const stream = extractJsonEventStream(
+    exchange,
+  ) as JsonServerSentEventStream<ChatResponse>;
+  return stream.pipeThrough(rejectErrorEvents());
+};

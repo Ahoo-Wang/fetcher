@@ -196,7 +196,9 @@ export class ChatClient implements ApiMetadataCapable, ExecuteLifeCycle {
    *          - `JsonServerSentEventStream<ChatResponse>` when `T['stream'] extends true`
    *          - `ChatResponse` when streaming is disabled or omitted; a dynamic stream flag returns a union
    * @throws {Error} Network errors, authentication failures, or API errors
-   * @throws {EventStreamConvertError} When streaming response cannot be processed
+   * @throws {EventStreamConvertError} When streaming response cannot be processed.
+   *   Failures after the stream starts surface while reading it: `ChatStreamError` when the
+   *   server reports an error, `EventStreamIncompleteError` when it ends before `[DONE]`
    *
    * @example
    * ```typescript

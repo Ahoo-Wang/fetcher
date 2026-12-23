@@ -16,6 +16,79 @@ import { dequal } from 'dequal';
 import type { KeyStorage } from '@ahoo-wang/fetcher-storage';
 import { nameGenerator } from '@ahoo-wang/fetcher-eventbus';
 
+/** The mounted hooks of each KeyStorage, to tell of a write made by one. */
+const mountedHooks = new WeakMap<object, Set<() => void>>();
+
+/** The inputs that have neither a caret nor an input method to disturb. */
+const NON_TEXT_INPUT =
+  /^(?:button|checkbox|color|file|image|radio|range|reset|submit)$/;
+
+/** The events in which React, or an input component, sets a field's text. */
+const EDIT_EVENT = /^(?:input|change|compositionend)$/;
+
+/** The last edit seen on its way into the page. */
+let lastEdit: Event | undefined;
+let watchingEdits = false;
+
+/** Keeps `lastEdit`: `window.event` is hidden from listeners in a shadow tree. */
+function watchEdits(): void {
+  if (watchingEdits || typeof document === 'undefined') return;
+  watchingEdits = true;
+  const record = (event: Event) => {
+    lastEdit = event;
+  };
+  window.addEventListener('input', record, true);
+  window.addEventListener('compositionend', record, true);
+}
+
+/** The event being handled, if it edits a text field. */
+function currentEdit(): Event | undefined {
+  // React Native has a window, but no document and no events on it.
+  if (typeof document === 'undefined') return undefined;
+  const event =
+    window.event ??
+    (lastEdit && lastEdit.eventPhase !== Event.NONE ? lastEdit : undefined);
+  if (!event || !EDIT_EVENT.test(event.type)) return undefined;
+  // Outside its shadow tree, the target of an event is the host.
+  const field: Partial<HTMLInputElement> =
+    event.composedPath()[0] ?? event.target ?? {};
+  const isText =
+    field.tagName === 'TEXTAREA' ||
+    (field.tagName === 'INPUT' && !NON_TEXT_INPUT.test(field.type ?? ''));
+  return isText ? event : undefined;
+}
+
+/** The edit each KeyStorage last told its hooks of at once. */
+const toldEdits = new WeakMap<object, Event>();
+
+/**
+ * Makes a change to the storage, and tells React of it at once if it is the
+ * text the user just edited. The storage's event bus is asynchronous, and
+ * React restores a controlled field to the value it knows as soon as the event
+ * handler returns: told later, it first undoes the edit, which moves the caret
+ * and breaks an input method's composition. The bus event that follows finds
+ * the same snapshot and renders nothing.
+ *
+ * Any other write is left to the bus, which runs the listeners ordered before
+ * the hook first: they may prepare what the next render reads. That includes
+ * the later writes of the same event. The render already scheduled reads them
+ * too, and the ones made by its effects must not nest without end.
+ */
+function write<T>(keyStorage: KeyStorage<T>, change: () => void): void {
+  const hooks = mountedHooks.get(keyStorage);
+  const edit = hooks?.size ? currentEdit() : undefined;
+  if (!edit || toldEdits.get(keyStorage) === edit) {
+    change();
+    return;
+  }
+  const before = keyStorage.get();
+  change();
+  // A write that changed nothing schedules no render to read the next one.
+  if (keyStorage.get() === before) return;
+  toldEdits.set(keyStorage, edit);
+  hooks?.forEach(notify => notify());
+}
+
 export function useKeyStorage<T>(
   keyStorage: KeyStorage<T>,
 ): [T | null, (value: T) => void, () => void];
@@ -134,10 +207,21 @@ export function useKeyStorage<T>(
   // This function returns an unsubscribe function that will be called on cleanup
   const subscribe = useCallback(
     (callback: () => void) => {
-      return keyStorage.addListener({
+      watchEdits();
+      let hooks = mountedHooks.get(keyStorage);
+      if (!hooks) {
+        hooks = new Set();
+        mountedHooks.set(keyStorage, hooks);
+      }
+      hooks.add(callback);
+      const removeListener = keyStorage.addListener({
         name: nameGenerator.generate('useKeyStorage'), // Generate unique listener name
         handle: callback, // Callback to trigger React re-render on storage changes
       });
+      return () => {
+        hooks.delete(callback);
+        removeListener();
+      };
     },
     [keyStorage], // Recreate subscription only if keyStorage changes
   );
@@ -183,14 +267,14 @@ export function useKeyStorage<T>(
   // Create stable setter function reference
   // This function updates the storage and triggers re-renders in subscribed components
   const setValue = useCallback(
-    (value: T) => keyStorage.set(value),
+    (value: T) => write(keyStorage, () => keyStorage.set(value)),
     [keyStorage], // Recreate setter only if keyStorage changes
   );
 
   // Create stable remover function reference
   // This function removes the stored value and triggers re-renders
   const remove = useCallback(
-    () => keyStorage.remove(),
+    () => write(keyStorage, () => keyStorage.remove()),
     [keyStorage], // Recreate remover only if keyStorage changes
   );
 

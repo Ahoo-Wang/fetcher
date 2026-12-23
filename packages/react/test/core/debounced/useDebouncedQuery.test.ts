@@ -11,6 +11,7 @@
  * limitations under the License.
  */
 
+import { startTransition, useEffect, useState } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { useDebouncedQuery, useDebouncedValue } from '../../../src';
 
@@ -213,5 +214,256 @@ describe('useDebouncedQuery', () => {
     });
     expect(result.current.result).toBeUndefined();
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+});
+
+describe('flush', () => {
+  it('applies an update made next to it when called in a transition', () => {
+    const { result } = renderHook(() => {
+      const [text, setText] = useState('old');
+      return { ...useDebouncedValue(text, { delay: 1000 }), setText };
+    });
+    act(() => {
+      result.current.setText('new');
+      startTransition(() => result.current.flush());
+    });
+    expect(result.current).toMatchObject({ value: 'new', pending: false });
+  });
+
+  it('renders nothing when no change is waiting', () => {
+    let renders = 0;
+    const { result } = renderHook(() => {
+      renders++;
+      return useDebouncedValue({ a: NaN }, { delay: 100 });
+    });
+    const before = renders;
+    act(() => result.current.flush());
+    expect(renders).toBe(before);
+  });
+});
+
+describe('useDebouncedQuery gated by autoExecute', () => {
+  it.each([null, NaN, 0, ''])('stays closed for %s, like useQuery', gate => {
+    // What `user && user.canSearch` gives in JavaScript.
+    const execute = vi.fn(async (query: string) => query);
+    const { result } = renderHook(() =>
+      useDebouncedQuery({
+        query: 'a',
+        autoExecute: gate as unknown as boolean,
+        execute,
+        debounce: { delay: 100 },
+      }),
+    );
+    expect(execute).not.toHaveBeenCalled();
+    expect(result.current.status).toBe('idle');
+  });
+
+  const delay = 100;
+  function gated(
+    initialProps: { query: string; autoExecute?: boolean },
+    debounce: { delay: number; leading?: boolean; trailing?: boolean } = {
+      delay,
+    },
+  ) {
+    const execute = vi.fn(async (query: string) => query);
+    const hook = renderHook(
+      (props: { query: string; autoExecute?: boolean }) =>
+        useDebouncedQuery({ ...props, execute, debounce }),
+      { initialProps },
+    );
+    const executed = () => execute.mock.calls.map(([query]) => query);
+    const wait = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    return { ...hook, executed, wait };
+  }
+
+  it('never executes the query the gate was closed for', async () => {
+    // The usual minimum length: the gate opens with the query it allows.
+    const { result, rerender, executed, wait } = gated({
+      query: '',
+      autoExecute: false,
+    });
+    rerender({ query: 'a', autoExecute: false });
+    rerender({ query: 'ab', autoExecute: true });
+    await wait(delay - 1);
+    expect(executed()).toEqual([]);
+    expect(result.current).toMatchObject({ status: 'idle', pending: true });
+
+    await wait(1);
+    expect(executed()).toEqual(['ab']);
+    expect(result.current).toMatchObject({ result: 'ab', pending: false });
+  });
+
+  it('applies the gate with the waiting query on flush', async () => {
+    const { result, rerender, executed } = gated({
+      query: '',
+      autoExecute: false,
+    });
+    rerender({ query: 'ab', autoExecute: true });
+    await act(async () => result.current.flush());
+    expect(executed()).toEqual(['ab']);
+  });
+
+  it('does not execute a query that closed the gate', async () => {
+    const { rerender, executed, wait } = gated({
+      query: 'ab',
+      autoExecute: true,
+    });
+    await wait(0);
+    rerender({ query: 'a', autoExecute: false });
+    await wait(delay);
+    expect(executed()).toEqual(['ab']);
+  });
+
+  it('drops a change that returns to the applied query and gate', async () => {
+    const { rerender, executed, wait } = gated({
+      query: 'ab',
+      autoExecute: true,
+    });
+    await wait(0);
+    rerender({ query: 'a', autoExecute: false });
+    await wait(delay / 2);
+    rerender({ query: 'ab', autoExecute: true });
+    await wait(delay);
+    expect(executed()).toEqual(['ab']);
+  });
+
+  it('executes at once when only the gate opens', async () => {
+    const { result, rerender, executed, wait } = gated({
+      query: 'ab',
+      autoExecute: false,
+    });
+    await wait(delay);
+    expect(executed()).toEqual([]);
+    rerender({ query: 'ab', autoExecute: true });
+    await wait(0);
+    expect(executed()).toEqual(['ab']);
+    expect(result.current.pending).toBe(false);
+  });
+
+  it.each([true, false])(
+    'opens the gate with the first query of a leading burst (trailing: %s)',
+    async trailing => {
+      const { rerender, executed, wait } = gated(
+        { query: '', autoExecute: false },
+        { delay, leading: true, trailing },
+      );
+      rerender({ query: 'ab', autoExecute: true });
+      await wait(0);
+      expect(executed()).toEqual(['ab']);
+      await wait(delay);
+      expect(executed()).toEqual(['ab']);
+    },
+  );
+
+  describe('when the input changes again as a change is applied', () => {
+    type Search = { keyword: string; page: number };
+    /** A search box: the gate is a minimum length, a new keyword restarts the pages. */
+    function search(
+      debounce: { delay: number; leading?: boolean; trailing?: boolean },
+      resetPage = false,
+    ) {
+      const execute = vi.fn(async (query: Search) => query);
+      const { result } = renderHook(() => {
+        const [keyword, setKeyword] = useState('abc');
+        const [page, setPage] = useState(1);
+        useEffect(() => {
+          if (resetPage) setPage(1);
+        }, [keyword]);
+        const state = useDebouncedQuery({
+          query: { keyword, page },
+          autoExecute: keyword.length >= 2,
+          execute,
+          debounce,
+        });
+        return { ...state, setKeyword, setPage };
+      });
+      const wait = (ms: number) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+      const executed = () =>
+        execute.mock.calls.map(([query]) => `${query.keyword}#${query.page}`);
+      return { result, wait, executed };
+    }
+
+    it('keeps the gate of the flushed query closed', async () => {
+      const { result, wait, executed } = search({ delay });
+      await act(async () => result.current.setPage(2));
+      await wait(delay);
+      await act(async () => result.current.setKeyword('x'));
+      // Enter restarts the pages and applies the waiting query.
+      await act(async () => {
+        result.current.setPage(1);
+        result.current.flush();
+      });
+      await wait(delay);
+      expect(executed()).toEqual(['abc#1', 'abc#2']);
+    });
+
+    it('keeps the gate of the flushed query open', async () => {
+      const { result, wait, executed } = search({ delay });
+      await act(async () => result.current.setKeyword('x'));
+      await act(async () => result.current.setPage(2));
+      await wait(delay);
+      await act(async () => result.current.setKeyword('xyz'));
+      await act(async () => {
+        result.current.setPage(1);
+        result.current.flush();
+      });
+      expect(executed()).toEqual(['abc#1', 'xyz#2']);
+      await wait(delay);
+      expect(executed()).toEqual(['abc#1', 'xyz#2', 'xyz#1']);
+    });
+
+    it('does not lend the gate of the next query to the flushed one', async () => {
+      const { result, wait, executed } = search({ delay });
+      await act(async () => result.current.setKeyword('x'));
+      await act(async () => {
+        result.current.setKeyword('xyz');
+        result.current.flush();
+      });
+      expect(executed()).toEqual(['abc#1']);
+      await wait(delay);
+      expect(executed()).toEqual(['abc#1', 'xyz#1']);
+    });
+
+    it.each([
+      [true, ['abc#1', 'xyz#2', 'xyz#1']],
+      [false, ['abc#1', 'xyz#2']],
+    ])(
+      'executes the leading query though an effect changes the page (trailing: %s)',
+      async (trailing, expected) => {
+        const { result, wait, executed } = search(
+          { delay, leading: true, trailing },
+          true,
+        );
+        await act(async () => result.current.setKeyword('x'));
+        await wait(delay);
+        await act(async () => result.current.setPage(2));
+        await wait(delay);
+        await act(async () => result.current.setKeyword('xyz'));
+        expect(executed()).toEqual(['abc#1', 'xyz#2']);
+        await wait(delay);
+        expect(executed()).toEqual(expected);
+      },
+    );
+
+    it.each([true, false])(
+      'does not execute the leading query that closes the gate (trailing: %s)',
+      async trailing => {
+        const { result, wait, executed } = search(
+          { delay, leading: true, trailing },
+          true,
+        );
+        await act(async () => result.current.setPage(2));
+        await wait(delay);
+        await act(async () => result.current.setKeyword('x'));
+        await wait(delay);
+        expect(executed()).toEqual(['abc#1', 'abc#2']);
+      },
+    );
   });
 });
