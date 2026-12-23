@@ -28,6 +28,7 @@ import type { StorageEventStamp } from './storageEventOrder.js';
 import {
   compareStamps,
   nextStorageStamp,
+  now,
   stampStorageEvent,
   storageEventStamp,
 } from './storageEventOrder.js';
@@ -59,6 +60,12 @@ const backendNotices = sharedState(
  * either may arrive first; they are normally a few milliseconds apart.
  */
 const REREAD_DELAYS = [0, 20, 100, 500];
+
+/**
+ * How long after hearing of a removal, in milliseconds, any stored value is
+ * taken for one written before it that is still on its way out.
+ */
+const REMOVAL_GRACE = 1_000;
 
 export interface StorageEvent<Deserialized> {
   newValue?: Deserialized | null;
@@ -171,6 +178,13 @@ export class KeyStorage<
    * @internal
    */
   backendText?: string | null = null;
+  /**
+   * The removal the cache followed while the backend still held a value: that
+   * text, and when.
+   *
+   * @internal
+   */
+  removal?: { text: string; time: number };
   /** @internal */
   rereadTimer?: ReturnType<typeof setTimeout>;
   /**
@@ -206,6 +220,8 @@ export class KeyStorage<
       }
       this.backendText = undefined;
       this.cacheValue = event.newValue ?? null;
+      this.removal = undefined;
+      if (this.cacheValue === null) this.holdRemoval();
     },
   };
 
@@ -337,7 +353,8 @@ export class KeyStorage<
       return this.cacheValue;
     }
     const value = this.storage.getItem(this.key);
-    // After a removal, what is still stored does not count as read.
+    if (this.isRemoved(value ?? null)) return this.defaultValue;
+    // After a change, what is stored may not be what the change left.
     const reading = this.backendText !== undefined;
     if (reading) this.backendText = value ?? null;
     if (value === null || value === undefined) {
@@ -388,6 +405,7 @@ export class KeyStorage<
   readBackend(): Deserialized | null {
     const value = this.storage.getItem(this.key);
     this.backendText = value ?? null;
+    this.removal = undefined;
     if (value === null || value === undefined) {
       this.cacheValue = null;
       return this.defaultValue;
@@ -474,7 +492,7 @@ export class KeyStorage<
   rereadBackend(): void {
     try {
       const text = this.storage.getItem(this.key) ?? null;
-      if (text === this.backendText) return;
+      if (text === this.backendText || this.isRemoved(text)) return;
       this.cacheValue =
         text === null ? null : (this.serializer.deserialize(text) ?? null);
       this.backendText = text;
@@ -483,6 +501,58 @@ export class KeyStorage<
     }
     // Changes made before this read are older than what it found.
     this.cacheStamp = nextStorageStamp();
+  }
+
+  /**
+   * Remembers what the backend still holds when the cache follows a removal.
+   * The change may arrive before the removal shows up here, or this tab may
+   * have a backend of its own: either way get() must not read the removed
+   * value back.
+   *
+   * @internal
+   */
+  holdRemoval(): void {
+    try {
+      const text = this.storage.getItem(this.key) ?? null;
+      if (text !== null && !this.isStoredNull(text)) {
+        this.removal = { text, time: now() };
+      }
+    } catch {
+      // Nothing to read back either.
+    }
+  }
+
+  /**
+   * Whether a removal the cache followed covers the text the backend holds.
+   * It no longer does once the key is gone or holds something written later.
+   *
+   * @internal
+   */
+  isRemoved(text: string | null): boolean {
+    if (!this.removal) return false;
+    if (
+      text !== null &&
+      (text === this.removal.text ||
+        (now() - this.removal.time < REMOVAL_GRACE && !this.isStoredNull(text)))
+    ) {
+      return true;
+    }
+    this.removal = undefined;
+    return false;
+  }
+
+  /**
+   * Whether the text stands for null: its change looks like a removal, but
+   * the text is what it wrote.
+   *
+   * @internal
+   */
+  isStoredNull(text: string): boolean {
+    try {
+      return (this.serializer.deserialize(text) ?? null) === null;
+    } catch {
+      return false;
+    }
   }
 
   /**

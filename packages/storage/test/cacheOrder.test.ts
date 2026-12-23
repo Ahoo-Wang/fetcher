@@ -708,6 +708,208 @@ describe('changes from another tab after reload()', () => {
   });
 });
 
+describe('a removal by another tab', () => {
+  /** Two tabs, where the other tab's writes show up here only on `show()`. */
+  function tabs({
+    reads = true,
+    ...options
+  }: { defaultValue?: string; reads?: boolean } = {}) {
+    const backend = new InMemoryStorage();
+    backend.setItem('value', '"old"');
+    const channel = `storage-removal-${crypto.randomUUID()}`;
+    let shown = backend.getItem('value');
+    const view = Object.assign(Object.create(backend) as Storage, {
+      getItem: () => shown,
+      setItem: (_: string, value: string) => {
+        shown = value;
+        backend.setItem('value', value);
+      },
+    });
+    const sender = storage<string>(backend, broadcastBus(channel));
+    const receiver = new KeyStorage<string>({
+      key: 'value',
+      storage: view,
+      eventBus: broadcastBus(channel),
+      ...options,
+    });
+    cleanup.push(() => receiver.destroy());
+    const seen: { event: unknown; get: unknown }[] = [];
+    receiver.addListener({
+      name: 'observe',
+      handle: event => {
+        seen.push({
+          event: event.newValue,
+          get: reads ? receiver.get() : undefined,
+        });
+      },
+    });
+    return {
+      sender,
+      receiver,
+      seen,
+      show: (text: string | null = backend.getItem('value')) => {
+        shown = text;
+      },
+    };
+  }
+
+  it('is final though the removed value is still in the backend', async () => {
+    const { sender, receiver, seen, show } = tabs();
+    expect(receiver.get()).toBe('old');
+
+    // The broadcast may arrive before the removal shows up in localStorage.
+    sender.remove();
+    await until(() => seen.length === 1);
+    expect(seen).toEqual([{ event: null, get: null }]);
+    expect(receiver.get()).toBeNull();
+
+    show();
+    expect(receiver.get()).toBeNull();
+  });
+
+  it('leaves the default value, also for a tab that never read the value', async () => {
+    const { sender, receiver, seen, show } = tabs({ defaultValue: 'default' });
+    sender.remove();
+    await until(() => seen.length === 1);
+    expect(seen).toEqual([{ event: null, get: 'default' }]);
+    show();
+    expect(receiver.get()).toBe('default');
+  });
+
+  it('is final though earlier writes show up one by one before it', async () => {
+    const { sender, receiver, seen, show } = tabs();
+    receiver.get();
+    sender.set('refreshed');
+    sender.remove();
+    await until(() => seen.length === 2);
+    expect(receiver.get()).toBeNull();
+    show('"refreshed"');
+    expect(receiver.get()).toBeNull();
+    show();
+    expect(receiver.get()).toBeNull();
+  });
+
+  it('holds where tabs do not share a backend', async () => {
+    const channel = `storage-removal-${crypto.randomUUID()}`;
+    const sender = storage<string>(
+      new InMemoryStorage(),
+      broadcastBus(channel),
+    );
+    const own = new InMemoryStorage();
+    own.setItem('value', '"old"');
+    const receiver = storage<string>(own, broadcastBus(channel));
+    let removed = false;
+    receiver.addListener({
+      name: 'observe',
+      handle: event => {
+        removed = event.newValue === null;
+      },
+    });
+    expect(receiver.get()).toBe('old');
+    sender.remove();
+    await until(() => removed);
+    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 60_000);
+
+    expect(receiver.get()).toBeNull();
+    // It asks for what this tab's own backend holds.
+    expect(receiver.reload()).toBe('old');
+  });
+
+  it.each([
+    ['set() here', 'here'],
+    ['set() in the other tab', 'there'],
+  ])('gives way to a later %s', async (_, value) => {
+    const { sender, receiver, seen } = tabs();
+    receiver.get();
+    sender.remove();
+    await until(() => seen.length === 1);
+    (value === 'here' ? receiver : sender).set(value);
+    await until(() => seen.length === 2);
+    expect(receiver.get()).toBe(value);
+  });
+
+  it('gives way to another value written straight to the backend later', async () => {
+    const { sender, receiver, seen, show } = tabs();
+    receiver.get();
+    sender.remove();
+    await until(() => seen.length === 1);
+    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 60_000);
+    show('"direct"');
+    expect(receiver.get()).toBe('direct');
+  });
+
+  it.each([
+    ['set() here', 'here'],
+    ['set() in the other tab', 'there'],
+  ])('is over after a %s, even if nothing read since', async (_, value) => {
+    const { sender, receiver, seen, show } = tabs({ reads: false });
+    sender.remove();
+    await until(() => seen.length === 1);
+    const writer = value === 'here' ? receiver : sender;
+    writer.set(value);
+    await until(() => seen.length === 2);
+    show(null);
+    writer.remove();
+    await until(() => seen.length === 3);
+    // Written straight to the backend, the same as the first removed value.
+    show('"old"');
+    expect(receiver.get()).toBe('old');
+  });
+
+  it('is not undone by an older change that makes the cache read the backend', async () => {
+    const backend = new InMemoryStorage();
+    backend.setItem('value', '"old"');
+    const channel = `storage-removal-${crypto.randomUUID()}`;
+    const bus = broadcastBus<string>(channel);
+    const receiver = storage<string>(backend, bus);
+    let heard = 0;
+    receiver.addListener({
+      name: 'observe',
+      handle: () => {
+        heard++;
+      },
+    });
+    receiver.reload();
+    await bus.delegate.emit({ newValue: null });
+    expect(receiver.get()).toBeNull();
+
+    const peer = new BroadcastChannel(`_broadcast_:${channel}`);
+    cleanup.push(() => peer.close());
+    peer.postMessage({
+      __fetcher_storage_snapshot__: { newValue: '"old"' },
+      __fetcher_storage_stamp__: { time: 1, counter: 0, source: 'other-tab' },
+    });
+    await until(() => heard === 2);
+    expect(receiver.get()).toBeNull();
+  });
+
+  it.each([true, false])(
+    'is not what a stored null is (shows up before its broadcast: %s)',
+    async early => {
+      const { sender, receiver, seen, show } = tabs({
+        defaultValue: 'default',
+      });
+      receiver.get();
+      sender.set(null as unknown as string);
+      if (early) show();
+      await until(() => seen.length === 1);
+      show();
+      expect(receiver.get()).toBeNull();
+    },
+  );
+
+  it('gives way to the same value written again once it showed up', async () => {
+    const { sender, receiver, seen, show } = tabs();
+    receiver.get();
+    sender.remove();
+    await until(() => seen.length === 1);
+    show();
+    expect(receiver.get()).toBeNull();
+    show('"old"');
+    expect(receiver.get()).toBe('old');
+  });
+});
+
 describe('caches sharing a bus whose handlers ignore order (#2029)', () => {
   type Kind = 'serial' | 'parallel';
   function bus(kind: Kind) {

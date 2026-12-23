@@ -32,7 +32,7 @@ description: 'KeyStorage 与变更监听 — @ahoo-wang/fetcher-storage 8.0.0'
 | `addListener(handler)` | `RemoveStorageListener = () => void` | 注册具名 `EventHandler<StorageEvent<T>>`；返回函数只移除这一次注册：不会移除同名的其他处理器，也不会移除之后通过 `addListener` 再次注册的同一处理器对象。                                                              |
 | `destroy()`            | `void`                               | 移除此实例的内部缓存监听器，并关闭此实例创建的总线（默认总线，或子类用`ownEventBus()`（公开但标记为 `@internal`，供子类使用）标记的总线）。不删除键，也不关闭通过 `eventBus` 传入的总线。                              |
 
-`StorageEvent<T>` 包含可选 `newValue`、`oldValue`，均允许 null。`StorageListenable<T>` 提供 `addListener`。请使用唯一处理器名称：底层总线拒绝同名注册，此时返回的移除函数不做任何事，绝不会移除占用该名称的监听器。`set()`/`remove()` 投递的每个变更都按顺序带有时间戳，实例缓存会忽略比当前所持变更更旧的带戳变更，因此慢监听器、忽略 `order` 的 `ParallelTypedEventBus` 以及乱序到达的广播都不会把缓存回退到旧值。`reload()` 之后的时间戳只表示读取后端的时刻，因此时间戳更早的变更不会被直接忽略：它可能来自时钟落后的标签页，或者其写入在本标签页尚不可见。此时缓存会立即重新读取后端，并在一秒内再读几次；如果新值晚于其事件才可见，本标签页的监听器会再收到一个携带该值的事件；该事件不在总线上投递，其他标签页不会收到。`reload()` 以本标签页自己的后端为准：标签页之间不共享后端时（`sessionStorage` 或内存回退），它会丢掉仅由其他标签页的事件写入缓存的值。直接在总线上投递的事件没有时间戳，按到达顺序应用。内部缓存监听器使用总线上无其他处理器占用的名称，因此包的两份副本（ES 模块与 CommonJS 构建）可以共享总线，`destroy()` 也只移除该监听器。销毁拥有的总线前自行解绑外部监听器。
+`StorageEvent<T>` 包含可选 `newValue`、`oldValue`，均允许 null。`StorageListenable<T>` 提供 `addListener`。请使用唯一处理器名称：底层总线拒绝同名注册，此时返回的移除函数不做任何事，绝不会移除占用该名称的监听器。`set()`/`remove()` 投递的每个变更都按顺序带有时间戳，实例缓存会忽略比当前所持变更更旧的带戳变更，因此慢监听器、忽略 `order` 的 `ParallelTypedEventBus` 以及乱序到达的广播都不会把缓存回退到旧值。`reload()` 之后的时间戳只表示读取后端的时刻，因此时间戳更早的变更不会被直接忽略：它可能来自时钟落后的标签页，或者其写入在本标签页尚不可见。此时缓存会立即重新读取后端，并在一秒内再读几次；如果新值晚于其事件才可见，本标签页的监听器会再收到一个携带该值的事件；该事件不在总线上投递，其他标签页不会收到。`reload()` 以本标签页自己的后端为准：标签页之间不共享后端时（`sessionStorage` 或内存回退），它会丢掉仅由其他标签页的事件写入缓存的值。经总线收到的移除对 `get()` 是最终结果，即使本标签页的后端仍能读到被移除的值（移除在本标签页尚不可见，或标签页之间不共享后端）：`get()` 返回默认值，直到有更新的变更到达，或后端出现别的值。直接在总线上投递的事件没有时间戳，按到达顺序应用。内部缓存监听器使用总线上无其他处理器占用的名称，因此包的两份副本（ES 模块与 CommonJS 构建）可以共享总线，`destroy()` 也只移除该监听器。销毁拥有的总线前自行解绑外部监听器。
 
 后端读写、JSON 解析、序列化失败同步传出；通知失败后不会回滚写入。emit 拒绝会被捕获并 `console.warn`，普通串行处理器失败则已由总线隔离。非空缓存不会因直接修改后端而刷新；调用 `reload()` 重新读取。`get()` 返回对象引用，修改引用不会自动持久化。
 
@@ -70,10 +70,10 @@ settings.destroy();
 
 | 符号                                                      | 实现                                                                                                        |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| <a id="storageevent"></a>`StorageEvent`                   | [keyStorage.ts:63](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L63)   |
-| <a id="removestoragelistener"></a>`RemoveStorageListener` | [keyStorage.ts:71](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L71)   |
-| <a id="storagelistenable"></a>`StorageListenable`         | [keyStorage.ts:73](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L73)   |
-| <a id="keystorageoptions"></a>`KeyStorageOptions`         | [keyStorage.ts:87](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L87)   |
-| <a id="keystorage"></a>`KeyStorage`                       | [keyStorage.ts:131](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L131) |
+| <a id="storageevent"></a>`StorageEvent`                   | [keyStorage.ts:70](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L70)   |
+| <a id="removestoragelistener"></a>`RemoveStorageListener` | [keyStorage.ts:78](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L78)   |
+| <a id="storagelistenable"></a>`StorageListenable`         | [keyStorage.ts:80](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L80)   |
+| <a id="keystorageoptions"></a>`KeyStorageOptions`         | [keyStorage.ts:94](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L94)   |
+| <a id="keystorage"></a>`KeyStorage`                       | [keyStorage.ts:138](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/storage/src/keyStorage.ts#L138) |
 
 [包索引](./index.md)
