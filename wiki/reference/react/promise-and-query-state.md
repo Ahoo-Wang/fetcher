@@ -1,6 +1,6 @@
 ---
 title: 'Promise and query state'
-description: 'Promise and query state — @ahoo-wang/fetcher-react 8.0.0'
+description: 'Promise and query state — @ahoo-wang/fetcher-react 8.1.0'
 ---
 
 # Promise and query state
@@ -26,7 +26,7 @@ Each execution is identified by its `AbortController`. Only the current executio
 
 The supplier must pass the signal to its I/O to stop the actual work. The hook ignores a cancelled execution's outcome even when the supplier ignores cancellation. Unmounting cancels the current execution; after unmount `execute` resolves to idle without running the supplier.
 
-An execution is current from the moment `execute` is called, before the one it replaces is aborted. An `execute` called from `onAbort` or from an abort listener therefore replaces it in turn and stays cancelable by `abort()`, `reset()` and unmounting. A layout effect that reconnects before the passive ones (a StrictMode replay, an `Activity` revealed again) waits for them before running its supplier; a later `execute` or `abort()` in the meantime cancels it, so the latest call still wins.
+An execution is current from the moment `execute` is called, before the one it replaces is aborted. An `execute` called from `onAbort` or from an abort listener therefore replaces it in turn and stays cancelable by `abort()`, `reset()` and unmounting. A child layout effect that runs before its parent's during a StrictMode replay or revealed `Activity` waits one microtask for the commit's layout effects to finish re-arming the hook (even if passive effects are deferred to a later macrotask) before running its supplier; a later `execute` or `abort()` in the meantime cancels it, so the latest call still wins.
 
 Branch on the resolved state instead of catching:
 
@@ -49,7 +49,7 @@ else if (status === 'error') toast(error!.message);
 | First render             | `loading` when the hook will execute on mount (query defined, `autoExecute` on), unless `initialStatus` is given; otherwise `idle`.             |
 | `execute()` return       | Runs the current query now and resolves to its final state, like `useExecutePromise`'s `execute`. Changing the query cancels the one in flight. |
 
-To pause automatic execution, set `autoExecute: false` or pass `query: undefined`; neither cancels work already running. Call `abort()` to cancel it, or `reset()` to also clear the shown result.
+To pause automatic execution without cancelling work already running, set `autoExecute: false` (call `abort()` to cancel it, or `reset()` to also clear the shown result). Passing `query: undefined` both marks the query not ready and aborts any execution already in flight.
 
 ## Choosing state, execution and query ownership {#ownership}
 
@@ -118,7 +118,7 @@ export function usePromiseState<R = unknown, E = FetcherError>(
 ): UsePromiseStateReturn<R, E>;
 ```
 
-[packages/react/src/core/usePromiseState.ts:119](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/usePromiseState.ts#L119)
+[packages/react/src/core/usePromiseState.ts:124](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/usePromiseState.ts#L124)
 
 ### PromiseStatus {#api-PromiseStatus}
 
@@ -158,7 +158,7 @@ export interface UsePromiseStateOptions {
 }
 ```
 
-[packages/react/src/core/usePromiseState.ts:96](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/usePromiseState.ts#L96)
+[packages/react/src/core/usePromiseState.ts:101](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/usePromiseState.ts#L101)
 
 ### UsePromiseStateReturn {#api-UsePromiseStateReturn}
 
@@ -174,7 +174,7 @@ export interface UsePromiseStateReturn<
 }
 ```
 
-[packages/react/src/core/usePromiseState.ts:105](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/usePromiseState.ts#L105)
+[packages/react/src/core/usePromiseState.ts:110](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/usePromiseState.ts#L110)
 
 ## Explicit execution {#execution-contracts}
 
@@ -186,7 +186,7 @@ export function useExecutePromise<R = unknown, E = FetcherError>(
 ): UseExecutePromiseReturn<R, E>;
 ```
 
-[packages/react/src/core/useExecutePromise.ts:116](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/useExecutePromise.ts#L116)
+[packages/react/src/core/useExecutePromise.ts:122](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/useExecutePromise.ts#L122)
 
 ### UseExecutePromiseOptions {#api-UseExecutePromiseOptions}
 

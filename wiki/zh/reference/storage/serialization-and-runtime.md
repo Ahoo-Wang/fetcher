@@ -1,6 +1,6 @@
 ---
 title: '序列化与运行时存储'
-description: '序列化与运行时存储 — @ahoo-wang/fetcher-storage 8.0.0'
+description: '序列化与运行时存储 — @ahoo-wang/fetcher-storage 8.1.0'
 ---
 
 # 序列化与运行时存储

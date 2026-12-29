@@ -1,6 +1,6 @@
 ---
 title: 'Security and extensions'
-description: 'Security and extensions — Fetcher 8.0.0'
+description: 'Security and extensions — Fetcher 8.1.0'
 ---
 
 # Security and extensions
@@ -20,7 +20,7 @@ The declaration does not make fields conditionally required for each scheme or f
 
 ## Extensions
 
-`Extensible` permits only the template-key family `x-${string}`, with any values. Most document objects extend it; `Reference` and `SecurityRequirement` do not. `CommonExtensions` separately names `x-internal`, `x-deprecated` (message/since/removedIn/replacement), `x-tags`, `x-examples`, `x-order`, and `x-group`. It is not automatically merged into every Extensible object and does not implement generator behavior. Generator-specific Wow extensions are documented in [discovery](../generator/wow-discovery).
+`Extensible` permits only the template-key family `x-${string}`, with any values. Most document objects extend it; `Reference` and `SecurityRequirement` do not. `CommonExtensions` separately names `x-internal`, `x-deprecated` (message/since/removedIn/replacement), `x-tags`, `x-examples`, `x-order`, and `x-group`. It is not automatically merged into every Extensible object and does not implement runtime or code-generation behavior.
 
 ## Complete example
 

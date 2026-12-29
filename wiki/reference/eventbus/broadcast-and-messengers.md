@@ -1,6 +1,6 @@
 ---
 title: 'Broadcast buses and messengers'
-description: 'Broadcast buses and messengers — @ahoo-wang/fetcher-eventbus 8.0.0'
+description: 'Broadcast buses and messengers — @ahoo-wang/fetcher-eventbus 8.1.0'
 ---
 
 # Broadcast buses and messengers
@@ -22,19 +22,19 @@ Keep the delegate when constructing a broadcast bus so its handlers can be clean
 | `fallbackSerialize?(message, error)`      | None                       | On a postMessage throw, transform once and retry postMessage once.                                                                                                                                                                                                                                       |
 | `destroy()`                               | —                          | Closes the messenger it created, or only detaches a supplied one (left open for its owner); does not destroy delegate or remove its handlers. Later emits run local handlers and post nothing. A repeated call does nothing, so it never detaches a supplied messenger again after it went to a new bus. |
 
-`emit` awaits the local delegate first, then posts the message (with optional pre-serialization). Outbound serialization/post failures reject emit; local delivery may already have happened. A post that throws (DataCloneError for a non-cloneable event on a BroadcastChannel, say) rejects unless `fallbackSerialize` is set and its retry succeeds. After `destroy()`, emit skips serialization and posting and resolves once local delivery completes. A pre-serialization throw prevents local delivery. Incoming messages deserialize and emit only on the delegate, so they are not rebroadcast; decode/delegate rejections are caught and warned. The mutable `messageTransformer` affects later operations.
+`emit` awaits the local delegate first, then posts the message (with optional pre-serialization when `serializeBeforeDispatch: true`). Outbound serialization/post failures reject `emit` after local delivery completes. A post that throws (DataCloneError for a non-cloneable event on a BroadcastChannel, say) rejects unless `fallbackSerialize` is set and its retry succeeds. After `destroy()`, `emit` skips serialization and posting and resolves once local delivery completes. A pre-serialization throw is captured before dispatch, still allows local delivery to run, and rejects `emit` afterward (unless `destroy()` closed the bus in the meantime). Incoming messages deserialize and emit only on the delegate, so they are not rebroadcast; decode/delegate rejections are caught and warned. The mutable `messageTransformer` affects later operations.
 
 ## CrossTabMessenger {#messengers}
 
-The contract is `postMessage(message: any): void`, a setter `onmessage: CrossTabMessageHandler`, and `close(): void`; handler type is `(message: any) => void`. Setting onmessage replaces the callback. A messenger never receives its own posts, but other messengers on the same channel in the same tab differ by transport: `BroadcastChannelMessenger` delivers to them (BroadcastChannel reaches every other channel object, same document included), while `StorageMessenger` does not, because a `storage` event never fires in the document that wrote it. With the storage fallback, two buses in one tab do not hear each other.
+The contract is `postMessage(message: any): void`, `onmessage` getter (`CrossTabMessageHandler | null | undefined`) and setter (`CrossTabMessageHandler`), and `close(): void`; handler type is `(message: any) => void`. Setting `onmessage` replaces the callback. A messenger never receives its own posts, but other messengers on the same channel in the same tab differ by transport: `BroadcastChannelMessenger` delivers to them (BroadcastChannel reaches every other channel object, same document included), while `StorageMessenger` does not, because a `storage` event never fires in the document that wrote it. With the storage fallback, two buses in one tab do not hear each other.
 
-`isBroadcastChannelSupported()` checks the global and prototype postMessage. `isStorageEventSupported()` checks StorageEvent, window.addEventListener, and localStorage or sessionStorage availability. These are feature probes, not permission tests. `createCrossTabMessenger(channelName)` prefers `BroadcastChannelMessenger`, then `StorageMessenger`, otherwise returns undefined. Construction errors are not silently converted to fallback.
+`isBroadcastChannelSupported()` checks the global `BroadcastChannel` and `BroadcastChannel.prototype?.postMessage`. `isStorageEventSupported()` checks `StorageEvent`, `window`, `window.addEventListener`, and accessible non-null `localStorage` inside a `try`/`catch` (returning `false` if reading `localStorage` throws). These are feature probes, not write-permission tests. `createCrossTabMessenger(channelName)` prefers `BroadcastChannelMessenger`, then `StorageMessenger`, otherwise returns undefined. Construction errors are not silently converted to fallback.
 
 `new BroadcastChannelMessenger(channelName)` wraps native BroadcastChannel, forwards `MessageEvent.data`, and uses structured cloning; unsupported data can throw DataCloneError. Where the channel has `unref()` (Node), it is unrefed, so an open messenger does not keep the process alive. `close()` closes its channel.
 
 ## StorageMessenger {#storage}
 
-`new StorageMessenger(options: StorageMessengerOptions)` requires a browser with window and localStorage even when injecting a backend. Options are required `channelName`, optional `storage` (localStorage), `ttl` (1000 ms), and `cleanupInterval` (60000 ms).
+`new StorageMessenger(options: StorageMessengerOptions)` requires a browser `window` (for timers and the `storage` event listener); when `options.storage` is omitted, it also requires accessible `localStorage`. Options are required `channelName`, optional `storage` (default `localStorage`), `ttl` (1000 ms), and `cleanupInterval` (60000 ms).
 
 Each post JSON-encodes `StorageMessage {data: any, timestamp: number}` under a unique channel-prefixed storage key, then schedules key deletion after ttl. Periodic cleanup removes expired/invalid messages matching that channel. Receiving filters by storageArea and key format; invalid JSON warns. TTL controls cleanup, not reliable replay or a receive-age filter. Native storage events do not notify their originating document.
 
@@ -78,11 +78,11 @@ if (messenger) {
 | <a id="broadcastchannelmessenger"></a>`BroadcastChannelMessenger`         | [broadcastChannelMessenger.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/broadcastChannelMessenger.ts#L19) |
 | <a id="crosstabmessagehandler"></a>`CrossTabMessageHandler`               | [crossTabMessenger.ts:17](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/crossTabMessenger.ts#L17)                 |
 | <a id="crosstabmessenger"></a>`CrossTabMessenger`                         | [crossTabMessenger.ts:32](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/crossTabMessenger.ts#L32)                 |
-| <a id="isbroadcastchannelsupported"></a>`isBroadcastChannelSupported`     | [crossTabMessenger.ts:53](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/crossTabMessenger.ts#L53)                 |
-| <a id="isstorageeventsupported"></a>`isStorageEventSupported`             | [crossTabMessenger.ts:60](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/crossTabMessenger.ts#L60)                 |
-| <a id="createcrosstabmessenger"></a>`createCrossTabMessenger`             | [crossTabMessenger.ts:70](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/crossTabMessenger.ts#L70)                 |
+| <a id="isbroadcastchannelsupported"></a>`isBroadcastChannelSupported`     | [crossTabMessenger.ts:54](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/crossTabMessenger.ts#L54)                 |
+| <a id="isstorageeventsupported"></a>`isStorageEventSupported`             | [crossTabMessenger.ts:61](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/crossTabMessenger.ts#L61)                 |
+| <a id="createcrosstabmessenger"></a>`createCrossTabMessenger`             | [crossTabMessenger.ts:75](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/crossTabMessenger.ts#L75)                 |
 | <a id="storagemessengeroptions"></a>`StorageMessengerOptions`             | [storageMessenger.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/storageMessenger.ts#L19)                   |
 | <a id="storagemessage"></a>`StorageMessage`                               | [storageMessenger.ts:27](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/storageMessenger.ts#L27)                   |
-| <a id="storagemessenger"></a>`StorageMessenger`                           | [storageMessenger.ts:35](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/storageMessenger.ts#L35)                   |
+| <a id="storagemessenger"></a>`StorageMessenger`                           | [storageMessenger.ts:46](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventbus/src/messengers/storageMessenger.ts#L46)                   |
 
 [Package index](./index.md)

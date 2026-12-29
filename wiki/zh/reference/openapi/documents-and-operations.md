@@ -1,11 +1,11 @@
 ---
 title: '文档与操作'
-description: '文档与操作 — Fetcher 8.0.0'
+description: '文档与操作 — Fetcher 8.1.0'
 ---
 
 # 文档与操作
 
-用这些类型编写 OpenAPI 文档，或描述[生成器](../generator/)的输入。它们描述数据，不负责获取文档、执行 OpenAPI 规范校验或调用操作。
+用这些类型编写 OpenAPI 文档，或描述 OpenAPI 工具链的输入。它们描述数据，不负责获取文档、执行 OpenAPI 规范校验或调用操作。
 
 ## 文档契约
 
@@ -23,7 +23,7 @@ description: '文档与操作 — Fetcher 8.0.0'
 
 `Parameter` 必填 `name` 和 `in`（`query`、`header`、`path`、`cookie`）。序列化提示（`style`、`explode`、`allowReserved`、`allowEmptyValue`）均可选，本包不提供运行时默认值。不强制路径参数设置 `required: true`，也不强制 schema/content 或 example/examples 互斥。
 
-`RequestBody` 必填媒体类型到 `MediaType` 的 content 映射。`MediaType` 可含 Schema/Reference、示例和按属性配置的 `Encoding`。`Header` 类似 Parameter，但没有 name/in。`Responses` 将状态码与范围（`HttpStatusCodeKey`，如 `200`、`2XX`）映射到 `Response | Reference | undefined`，可配置 default。Response 必填 description。`Link` 以 ID/ref 描述另一操作；`Callback` 将运行时表达式（`CallbackExpression`：`$request.body#/url`，或内嵌 `{$...}` 的字符串）映射到 PathItem。Paths、Responses 与 Callback 也接受任意值的 `x-*` 扩展。它们的键是模板字面量类型而不是 `string`，因为 `string` 索引签名会要求每个扩展值都是 PathItem 或 Response；按这样的键索引（`noImplicitAny` 下普通 `string` 键无法编译），或用 `Object.entries` 遍历（也会得到扩展项）。它们不跟随链接、发送回调、协商媒体类型或校验响应状态。
+`RequestBody` 必填媒体类型到 `MediaType` 的 content 映射。`MediaType` 可含 Schema/Reference、示例和按属性配置的 `Encoding`。`Header` 类似 Parameter，但没有 name/in。`Responses` 将状态码与范围（`HttpStatusCodeKey`，如 `200`、`2XX`）映射到 `Response | Reference | undefined`，可配置 default。Response 必填 description。`Link` 以 ID/ref 描述另一操作；`Callback` 将运行时表达式或静态回调 URL（`CallbackExpression`：`$request.body#/url`、内嵌 `{$...}` 的字符串、`https://...` 或 `/...`）映射到 PathItem。Paths、Responses 与 Callback 也接受任意值的 `x-*` 扩展。它们的键是模板字面量类型而不是 `string`，因为 `string` 索引签名会要求每个扩展值都是 PathItem 或 Response；按这样的键索引（`noImplicitAny` 下普通 `string` 键无法编译），或用 `Object.entries` 遍历（也会得到扩展项）。它们不跟随链接、发送回调、协商媒体类型或校验响应状态。
 
 ## 完整文档
 
@@ -325,7 +325,7 @@ export type HttpStatusCodeKey = `${1 | 2 | 3 | 4 | 5}${string}`;
 
 ### Callback {#callback}
 
-[packages/openapi/src/responses.ts:93](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/responses.ts#L93)
+[packages/openapi/src/responses.ts:99](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/responses.ts#L99)
 
 ```ts
 export interface Callback extends Extensible {
@@ -335,10 +335,14 @@ export interface Callback extends Extensible {
 
 ### CallbackExpression {#callbackexpression}
 
-[packages/openapi/src/responses.ts:84](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/responses.ts#L84)
+[packages/openapi/src/responses.ts:86](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/responses.ts#L86)
 
 ```ts
-export type CallbackExpression = `$${string}` | `${string}{$${string}`;
+export type CallbackExpression =
+  | `$${string}`
+  | `${string}{$${string}`
+  | `${string}://${string}`
+  | `/${string}`;
 ```
 
 ### Tag {#tag}
