@@ -1,6 +1,6 @@
 ---
 title: 'Services and endpoints'
-description: 'Services and endpoints — @ahoo-wang/fetcher-decorator 8.0.0'
+description: 'Services and endpoints — @ahoo-wang/fetcher-decorator 8.1.0'
 ---
 
 # Services and endpoints
@@ -23,7 +23,7 @@ Use legacy TypeScript decorators to replace service methods with Fetcher request
 
 | Field on `ApiMetadata`        | Resolution                                                                                                                                                                                                                                                                                                                                                                          |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `basePath?: string`           | Endpoint truthy override, then API path, then empty.                                                                                                                                                                                                                                                                                                                                |
+| `basePath?: string`           | Endpoint non-nullish (`??`) override, then API path, then empty.                                                                                                                                                                                                                                                                                                                    |
 | `fetcher?: string \| Fetcher` | Endpoint non-nullish override, then API; resolved through `getFetcher`.                                                                                                                                                                                                                                                                                                             |
 | `headers?` / `urlParams?`     | Client defaults (headers), API, endpoint, then bound argument/request values; headers case-insensitive. A removal (`undefined` header, or a null/undefined `@header()` entry) at any layer also removes the client default. A `URLSearchParams` query is kept, repeated keys included; a later layer's name replaces every value of that name ([`mergeQuery`](../fetcher/urls.md)). |
 | `timeout?: number`            | Endpoint defined value (including zero), API, then client default.                                                                                                                                                                                                                                                                                                                  |
@@ -73,17 +73,17 @@ void loadUser;
 | <a id="apimetadata"></a>`ApiMetadata`                       | [apiDecorator.ts:44](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/apiDecorator.ts#L44)             |
 | <a id="apimetadatacapable"></a>`ApiMetadataCapable`         | [apiDecorator.ts:87](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/apiDecorator.ts#L87)             |
 | <a id="api"></a>`api`                                       | [apiDecorator.ts:275](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/apiDecorator.ts#L275)           |
-| <a id="pathcapable"></a>`PathCapable`                       | [endpointDecorator.ts:6](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L6)     |
-| <a id="endpointmetadata"></a>`EndpointMetadata`             | [endpointDecorator.ts:22](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L22)   |
-| <a id="methodendpointmetadata"></a>`MethodEndpointMetadata` | [endpointDecorator.ts:40](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L40)   |
-| <a id="endpoint"></a>`endpoint`                             | [endpointDecorator.ts:66](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L66)   |
-| <a id="get"></a>`get`                                       | [endpointDecorator.ts:112](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L112) |
-| <a id="post"></a>`post`                                     | [endpointDecorator.ts:137](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L137) |
-| <a id="put"></a>`put`                                       | [endpointDecorator.ts:162](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L162) |
-| <a id="del"></a>`del`                                       | [endpointDecorator.ts:187](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L187) |
-| <a id="patch"></a>`patch`                                   | [endpointDecorator.ts:212](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L212) |
-| <a id="head"></a>`head`                                     | [endpointDecorator.ts:240](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L240) |
-| <a id="options"></a>`options`                               | [endpointDecorator.ts:265](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L265) |
+| <a id="pathcapable"></a>`PathCapable`                       | [endpointDecorator.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L19)   |
+| <a id="endpointmetadata"></a>`EndpointMetadata`             | [endpointDecorator.ts:35](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L35)   |
+| <a id="methodendpointmetadata"></a>`MethodEndpointMetadata` | [endpointDecorator.ts:53](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L53)   |
+| <a id="endpoint"></a>`endpoint`                             | [endpointDecorator.ts:79](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L79)   |
+| <a id="get"></a>`get`                                       | [endpointDecorator.ts:125](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L125) |
+| <a id="post"></a>`post`                                     | [endpointDecorator.ts:150](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L150) |
+| <a id="put"></a>`put`                                       | [endpointDecorator.ts:175](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L175) |
+| <a id="del"></a>`del`                                       | [endpointDecorator.ts:200](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L200) |
+| <a id="patch"></a>`patch`                                   | [endpointDecorator.ts:225](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L225) |
+| <a id="head"></a>`head`                                     | [endpointDecorator.ts:253](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L253) |
+| <a id="options"></a>`options`                               | [endpointDecorator.ts:278](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/endpointDecorator.ts#L278) |
 | <a id="autogenerated"></a>`AutoGenerated`                   | [generated.ts:25](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/generated.ts#L25)                   |
 | <a id="autogeneratederror"></a>`autoGeneratedError`         | [generated.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/generated.ts#L41)                   |
 

@@ -1,6 +1,6 @@
 ---
 title: 'Client and chat completions'
-description: 'Client and chat completions — Fetcher 8.0.0'
+description: 'Client and chat completions — Fetcher 8.1.0'
 ---
 
 # Client and chat completions
@@ -24,9 +24,9 @@ This package implements Chat Completions. It does not expose Responses, embeddin
 
 ## Request and result types
 
-`ChatRequest` requires model:string and messages:Message[]. Optional fields: frequency_penalty, presence_penalty, temperature, top_p, max_tokens, n and seed are numbers; logit_bias is Record&lt;string, number&gt; or null; response_format is Record&lt;string, unknown&gt;; stop is string/string[]/null; stream is boolean; stream_options is `{ include_usage?: boolean }`; user is string; tools and tool_choice are described below. These are forwarded; the SDK neither assigns provider defaults nor validates ranges or model capability.
+`ChatRequest` requires model:string and messages:Message[]. Optional fields: frequency_penalty, presence_penalty, temperature, top_p, max_completion_tokens, max_tokens, n and seed are numbers; logit_bias is Record&lt;string, number&gt; or null; response_format is Record&lt;string, unknown&gt;; stop is string/string[]/null; stream is boolean; stream_options is `{ include_usage?: boolean }`; user is string; tools and tool_choice are described below. These are forwarded; the SDK neither assigns provider defaults nor validates ranges or model capability.
 
-`Message` has optional content (string or null: an assistant message that only makes tool calls has `content: null`, in a response and when sent back in `messages`) and optional string role, plus arbitrary properties. `ChatToolFunction` requires name, optionally description and parameters:Record&lt;string, unknown&gt;. `ChatTool` requires type:'function' and function. `ChatToolChoice` permits 'none', 'auto', or `{ type: 'function', function: { name } }`; this version does not declare a 'required' literal.
+`Message` has optional content (string or null: an assistant message that only makes tool calls has `content: null`, in a response and when sent back in `messages`) and optional string role, plus arbitrary properties. `ChatToolFunction` requires name, optionally description, parameters:Record&lt;string, unknown&gt;, and strict:boolean | null. `ChatTool` requires type:'function' and function. `ChatToolChoice` permits `'none'`, `'auto'`, `'required'`, or `{ type: 'function', function: { name } }`.
 
 `ChatResponse` requires choices:Choice[], created:number, id:string, object:string; usage?:Usage | null is optional. `Choice` has optional finish_reason (string or null), index, message and delta. `Usage` declares completion_tokens, prompt_tokens and total_tokens. Response, Choice, Usage and Message allow additional properties. These are TypeScript declarations, not JSON validation; streamed chunks carry no usage; when the request sets `stream_options: { include_usage: true }` every chunk but the last has `usage: null` and the last carries the totals. finish_reason and delta content are null on streamed chunks until set. Check for both null and undefined (`usage?.total_tokens`, `content ?? ''`) before reading these fields.
 
@@ -77,28 +77,28 @@ Network, HTTP-status and JSON-decoding failures propagate through Fetcher. There
 
 <span id="chattoolfunction"></span>
 
-**`ChatToolFunction`** — [packages/openai/src/chat/types.ts:104](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L104)
+**`ChatToolFunction`** — [packages/openai/src/chat/types.ts:111](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L111)
 
 <span id="chattool"></span>
 
-**`ChatTool`** — [packages/openai/src/chat/types.ts:121](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L121)
+**`ChatTool`** — [packages/openai/src/chat/types.ts:132](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L132)
 
 <span id="chattoolchoice"></span>
 
-**`ChatToolChoice`** — [packages/openai/src/chat/types.ts:136](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L136)
+**`ChatToolChoice`** — [packages/openai/src/chat/types.ts:148](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L148)
 
 <span id="message"></span>
 
-**`Message`** — [packages/openai/src/chat/types.ts:139](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L139)
+**`Message`** — [packages/openai/src/chat/types.ts:154](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L154)
 
 <span id="chatresponse"></span>
 
-**`ChatResponse`** — [packages/openai/src/chat/types.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L151)
+**`ChatResponse`** — [packages/openai/src/chat/types.ts:166](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L166)
 
 <span id="choice"></span>
 
-**`Choice`** — [packages/openai/src/chat/types.ts:166](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L166)
+**`Choice`** — [packages/openai/src/chat/types.ts:181](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L181)
 
 <span id="usage"></span>
 
-**`Usage`** — [packages/openai/src/chat/types.ts:183](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L183)
+**`Usage`** — [packages/openai/src/chat/types.ts:198](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L198)

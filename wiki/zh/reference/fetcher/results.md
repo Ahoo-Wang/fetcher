@@ -1,6 +1,6 @@
 ---
 title: 'Exchange 与结果提取'
-description: 'Exchange 与结果提取 — @ahoo-wang/fetcher 8.0.0'
+description: 'Exchange 与结果提取 — @ahoo-wang/fetcher 8.1.0'
 ---
 
 # Exchange 与结果提取
@@ -32,7 +32,7 @@ JSON 类型仅为编译期约定，不提供运行时校验。包对 `Response.j
 | `ensureRequestHeaders()`         | 返回已有头，或创建并返回 `{}`。                                                                                      |
 | `ensureRequestUrlParams()`       | 确保 `.path`、`.query` 记录存在，返回 `Required<UrlParams>`。                                                        |
 | `hasError()`、`hasResponse()`    | `hasError()` 在 `error` 不是 `undefined` 或 `null` 时为真，抛出的 `0` 或 `''` 也算错误；`hasResponse()` 按真值判断。 |
-| `requiredResponse`               | 返回响应，缺失时抛 `ExchangeError`。                                                                                 |
+| `requiredResponse`               | 返回响应，缺失时抛 `ExchangeError`（URL 已脱敏，不含查询串、片段与 userinfo）。                                      |
 | `extractResult<R>(): Promise<R>` | 计算一次并缓存值或 Promise，并发调用复用。                                                                           |
 | `response = value`               | 替换响应并清空结果缓存。                                                                                             |
 

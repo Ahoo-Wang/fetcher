@@ -16,7 +16,7 @@ pnpm add @ahoo-wang/fetcher-decorator @ahoo-wang/fetcher
 
 Enable legacy TypeScript decorators in the consuming project: `experimentalDecorators: true`. `emitDecoratorMetadata` is not needed; the package never reads `design:*` metadata. `reflect-metadata` is a regular dependency imported by the package; it is installed automatically.
 
-Version 8.0.0 declares Node >=18.20.8 for consumers. Repository development has a separate Node >=22.12.0 / pnpm 10.34.9 requirement. Browser/runtime APIs used by a feature must also exist; the engine range is not a promise that every Web API (for example Response.bytes) is available.
+Version 8.1.0 declares Node >=18.20.8 for consumers. Repository development has a separate Node >=22.12.0 / pnpm 10.34.9 requirement. Browser/runtime APIs used by a feature must also exist; the engine range is not a promise that every Web API (for example Response.bytes) is available.
 
 ## Choose an entry point
 
@@ -28,7 +28,7 @@ Use `@api` plus method decorators for a hand-written service. Use `@path`/`@quer
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Services and endpoints](services-and-endpoints.md) | Use legacy TypeScript decorators to replace service methods with Fetcher requests. Enable `experimentalDecorators`; `emitDecoratorMetadata` is not needed. Standard (stage-3) decorators do not support this parameter-decorator contract: compiled that way, `@api` and the method decorators throw a TypeError that says so. The package imports reflect-metadata itself. |
 | [Parameter binding](parameters.md)                  | Parameter decorators bind arguments by index, not by their declared TypeScript type. Explicit names survive minification and are the reliable choice for path/query/header fields.                                                                                                                                                                                          |
-| [Metadata and execution lifecycle](execution.md)    | Decorated methods resolve a fresh exchange for each call while reusing a per-instance, per-method executor. Hooks run on the service instance, so avoid storing mutable per-request state on that instance when calls can overlap.                                                                                                                                          |
+| [Metadata and execution lifecycle](execution.md)    | Decorated methods build a fresh `RequestExecutor` and resolve a fresh exchange for each call (no executor caching). Hooks run on the service instance, so avoid storing mutable per-request state on that instance when calls can overlap.                                                                                                                                  |
 
 ## Minimal complete example
 

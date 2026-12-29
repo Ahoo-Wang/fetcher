@@ -1,6 +1,6 @@
 ---
 title: 'Streaming chat completions'
-description: 'Streaming chat completions — Fetcher 8.0.0'
+description: 'Streaming chat completions — Fetcher 8.1.0'
 ---
 
 # Streaming chat completions
@@ -9,11 +9,12 @@ Request `stream: true` to receive `JsonServerSentEventStream<ChatResponse>`. Eac
 
 ## Extraction and termination
 
-| Export                                          | Contract                                                                                                                                                                                                    |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DoneDetector(event: ServerSentEvent): boolean` | True only when raw event.data equals `[DONE]` exactly; no trimming/case folding                                                                                                                             |
-| `CompletionStreamResultExtractor(exchange)`     | Requires an SSE response with a readable body, from any Response implementation; returns the JSON event stream ending at DoneDetector, or erroring with `ChatStreamError` at an event that reports an error |
-| `ChatStreamError`                               | A `FetcherError` whose `error` is what the server sent (`ChatErrorDetail`, or a string; not validated), and whose message is the server's when that is text, a generic one otherwise                        |
+| Export                                          | Contract                                                                                                                                                                                                                |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DoneDetector(event: ServerSentEvent): boolean` | True only when raw event.data equals `[DONE]` exactly; no trimming/case folding                                                                                                                                         |
+| `CompletionStreamResultExtractor(exchange)`     | Requires an SSE response with a readable body, from any Response implementation; returns the JSON event stream ending at DoneDetector, or erroring with `ChatStreamError` at an event that reports an error             |
+| `ChatStreamError`                               | A `FetcherError` with `readonly error: ChatErrorDetail \| string` holding what the server sent (not validated); uses the server's text message when present, otherwise `'The chat completion stream reported an error'` |
+| `ChatErrorDetail`                               | Extensible shape for server-reported stream errors: optional `message?: string`, `type?: string \| null`, `code?: string \| number \| null`, `param?: string \| null`, plus arbitrary properties                        |
 
 The terminal marker is recognized before JSON parsing and is not emitted as a ChatResponse. Other malformed JSON fails stream consumption. A stream that ends before `data: [DONE]` (a lost connection or a server that stopped early) errors during iteration with `EventStreamIncompleteError` from `@ahoo-wang/fetcher-eventstream`, so a partial answer is not mistaken for a complete one. For the same reason an event with a top-level `error` errors the stream with `ChatStreamError`: a server or gateway that fails after answering 200 reports it there, sometimes inside an otherwise ordinary chunk with `choices`. So does an event named `error` (`event: error`), whose data is then the error itself. An `error` of `null` is an ordinary chunk. A successful request Promise means a stream was obtained; errors can still occur later while reading. The extractor does not assemble choices, execute tool calls, estimate usage, or reconnect.
 

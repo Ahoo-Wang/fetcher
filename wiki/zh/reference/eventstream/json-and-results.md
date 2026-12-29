@@ -1,6 +1,6 @@
 ---
 title: 'JSON 事件、Response 辅助方法与提取器'
-description: 'JSON 事件、Response 辅助方法与提取器 — @ahoo-wang/fetcher-eventstream 8.0.0'
+description: 'JSON 事件、Response 辅助方法与提取器 — @ahoo-wang/fetcher-eventstream 8.1.0'
 ---
 
 # JSON 事件、Response 辅助方法与提取器
@@ -17,14 +17,14 @@ description: 'JSON 事件、Response 辅助方法与提取器 — @ahoo-wang/fet
 
 | 成员                                       | 返回值与失败                                                                  |
 | ------------------------------------------ | ----------------------------------------------------------------------------- |
-| `contentType`                              | 请求头字符串或 null。                                                         |
+| `contentType`                              | 响应头字符串或 null。                                                         |
 | `isEventStream`                            | 忽略大小写、去除空格后媒体类型等于 `text/event-stream`；允许 charset 等参数。 |
 | `eventStream()`                            | SSE 流，非 SSE 类型返回 null；正文为 null 仍抛错。                            |
 | `requiredEventStream()`                    | SSE 流；类型错误或正文 null 时抛 `EventStreamConvertError`。                  |
 | `jsonEventStream<DATA>(detector?)`         | JSON 事件流，类型错误返回 null。                                              |
 | `requiredJsonEventStream<DATA>(detector?)` | JSON 事件流或转换错误。                                                       |
 
-这些方法不检查 HTTP 状态，不复制响应，也不缓存转换。正文只能消费一次。`EventStreamConvertError` 继承 FetcherError，保存原 `response`，构造器还接受可选消息和 cause。后续解析错误属于流失败，不一定使用此错误类型。
+这些方法不检查 HTTP 状态，不复制响应，也不缓存转换。正文只能消费一次。`EventStreamConvertError` 继承 `FetcherError`，并将原 `response` 定义为不可枚举属性（可通过 `error.response` 读取，但在 `JSON.stringify()`、对象展开与结构化日志中会被省略，避免响应 URL 和响应头泄露凭据）；构造器还接受可选消息和 cause。后续解析错误属于流失败，不一定使用此错误类型。
 
 ## 集成 Fetcher {#extractors}
 

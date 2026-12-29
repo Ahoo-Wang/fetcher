@@ -1,6 +1,6 @@
 ---
 title: 'JSON events, Response helpers, and extractors'
-description: 'JSON events, Response helpers, and extractors — @ahoo-wang/fetcher-eventstream 8.0.0'
+description: 'JSON events, Response helpers, and extractors — @ahoo-wang/fetcher-eventstream 8.1.0'
 ---
 
 # JSON events, Response helpers, and extractors
@@ -24,7 +24,7 @@ The detector runs before JSON.parse. True terminates without emitting that frame
 | `jsonEventStream<DATA>(detector?)`         | JSON event stream or null on wrong type.                                                                 |
 | `requiredJsonEventStream<DATA>(detector?)` | JSON event stream or conversion error.                                                                   |
 
-These methods do not check HTTP status, clone responses, or cache conversions. Consume the body only once. `EventStreamConvertError` extends FetcherError and stores the original `response`; its constructor also accepts optional message and cause. Later parsing errors are stream failures, not necessarily this error type.
+These methods do not check HTTP status, clone responses, or cache conversions. Consume the body only once. `EventStreamConvertError` extends `FetcherError` and stores the original `response` as a non-enumerable property (readable via `error.response`, while omitted from `JSON.stringify()`, object spreads, and structured loggers so response URLs and headers do not leak credentials); its constructor also accepts optional message and cause. Later parsing errors are stream failures, not necessarily this error type.
 
 ## Fetcher integration {#extractors}
 

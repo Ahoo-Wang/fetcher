@@ -1,6 +1,6 @@
 ---
 title: '客户端与注册'
-description: '客户端与注册 — @ahoo-wang/fetcher 8.0.0'
+description: '客户端与注册 — @ahoo-wang/fetcher 8.1.0'
 ---
 
 # 客户端与注册
@@ -9,11 +9,11 @@ description: '客户端与注册 — @ahoo-wang/fetcher 8.0.0'
 
 ## 构造与默认值 {#construction}
 
-`new Fetcher(options?: FetcherOptions)` 接受下列选项。传入选项对象时必须包含 `baseURL`；省略整个对象时使用 `DEFAULT_OPTIONS`。
+`new Fetcher(options?: FetcherOptions)` 接受下列选项。所有选项均可选；省略的字段（或省略整个对象）回退到 `DEFAULT_OPTIONS`。
 
 | 选项                                                                                      | 默认值                         | 契约                                                                                                                                                                                               |
 | ----------------------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `baseURL: string`                                                                         | `''`                           | 由可修改的 `urlBuilder` 使用；相对 URL 仍要求运行时支持。                                                                                                                                          |
+| `baseURL?: string`                                                                        | `''`                           | 由可修改的 `urlBuilder` 使用；相对 URL 仍要求运行时支持。                                                                                                                                          |
 | `headers?: RequestHeaders`                                                                | `{}`                           | 默认没有 `Content-Type`，由[正文拦截器](./requests.md#body)按正文设置；客户端保存传入对象的副本；每个请求防御性复制并按大小写不敏感规则合并。                                                      |
 | `timeout?: number`                                                                        | `undefined`                    | 单位毫秒；未配置不启用定时器。请求级 `0` 禁用继承的超时。                                                                                                                                          |
 | `urlTemplateStyle?`                                                                       | `UrlTemplateStyle.UriTemplate` | 默认 `{id}`；`Express` 使用 `:id`。                                                                                                                                                                |

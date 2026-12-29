@@ -1,6 +1,6 @@
 ---
 title: 'Parameter binding'
-description: 'Parameter binding — @ahoo-wang/fetcher-decorator 8.0.0'
+description: 'Parameter binding — @ahoo-wang/fetcher-decorator 8.1.0'
 ---
 
 # Parameter binding
@@ -13,20 +13,20 @@ Parameter decorators bind arguments by index, not by their declared TypeScript t
 
 Arguments are bound by shape. Only a plain object (an object literal, parsed JSON or `Object.create(null)`, from any realm, a same-origin iframe's included; see fetcher's [`isPlainObject`](../fetcher/requests.md#realm)) is spread into its keys, each set as an own field, so a `__proto__` key or name is sent like any other; any other value, including an array, a `Date` or a class instance, is bound to the parameter's name (explicit, else inferred, else `param${index}`) and serialized by fetcher.
 
-| Factory / ParameterType            | Other argument (scalar, array, `Date`, instance)                                                     | Plain object argument                                         | Nullish behavior                                                                                            |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `path(name = '')` / PATH           | Bind to the parameter name                                                                           | Spread entries, ignoring provided name                        | Skip a null/undefined argument or entry                                                                     |
-| `query(name = '')` / QUERY         | Bind to the parameter name; an array repeats the key (`ids=1&ids=2`), a `Date` is sent as ISO 8601   | Spread entries                                                | Skip a null/undefined argument or entry                                                                     |
-| `header(name = '')` / HEADER       | Set the header named after the parameter; an array is joined with `, `, a `Date` is sent as ISO 8601 | Set one header per entry, case-insensitively                  | Skip entire null/undefined argument; a null/undefined entry deletes that header, a Fetcher default included |
-| `body()` / BODY                    | Whole request body                                                                                   | Whole request body                                            | Assigned as supplied before request merging                                                                 |
-| `request()` / REQUEST              | Expect `ParameterRequest`                                                                            | Merge into resolved request last                              | Falsy argument becomes empty request                                                                        |
-| `attribute(name = '')` / ATTRIBUTE | Stored under the parameter name                                                                      | Explicit name: stored whole under it; unnamed: entries merged | Undefined is skipped; null is stored like any other value                                                   |
+| Factory / ParameterType            | Other argument (scalar, array, `Date`, instance)                                                                                                            | Plain object argument                                         | Nullish behavior                                                                                            |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `path(name = '')` / PATH           | Bind to the parameter name                                                                                                                                  | Spread entries, ignoring provided name                        | Skip a null/undefined argument or entry                                                                     |
+| `query(name = '')` / QUERY         | Bind to the parameter name; an array repeats the key (`ids=1&ids=2`), a `Date` is sent as ISO 8601; a `URLSearchParams` (any realm) merges via `mergeQuery` | Spread entries                                                | Skip a null/undefined argument or entry                                                                     |
+| `header(name = '')` / HEADER       | Set the header named after the parameter; an array is joined with `, `, a `Date` is sent as ISO 8601                                                        | Set one header per entry, case-insensitively                  | Skip entire null/undefined argument; a null/undefined entry deletes that header, a Fetcher default included |
+| `body()` / BODY                    | Whole request body                                                                                                                                          | Whole request body                                            | Assigned as supplied before request merging                                                                 |
+| `request()` / REQUEST              | Expect `ParameterRequest`                                                                                                                                   | Merge into resolved request last                              | Falsy argument becomes empty request                                                                        |
+| `attribute(name = '')` / ATTRIBUTE | Stored under the parameter name                                                                                                                             | Explicit name: stored whole under it; unnamed: entries merged | Undefined is skipped; null is stored like any other value                                                   |
 
 An explicitly named `@attribute('user')` stores its value under `user` whatever it is. An unnamed `@attribute()` merges a `Map` or plain object entry by entry and stores anything else under the inferred name.
 
 Arguments are processed left-to-right; later bindings win. Body and request bindings are single selected values, so the last such parameter wins rather than merging multiple request arguments. Unannotated ordinary arguments are ignored.
 
-`ParameterRequest<BODY>` extends `FetchRequestInit<BODY>` and `PathCapable`. Its `path` changes the endpoint path; use `urlParams.path` for replacement values. It can override method, headers, body, timeout, signal, and native Fetch fields, following [mergeRequest](../fetcher/requests.md#merge), including its nullish fallback rules. An empty-string parameter path does not override a nonempty endpoint path.
+`ParameterRequest<BODY>` extends `FetchRequestInit<BODY>` and `PathCapable`. Its `path` changes the endpoint path; use `urlParams.path` for replacement values. It can override method, headers, body, timeout, signal, and native Fetch fields, following [mergeRequest](../fetcher/requests.md#merge), including its nullish fallback rules. Because `resolvePath` uses nullish coalescing (`??`), an empty-string `path` (`''`) overrides a nonempty endpoint path (only `undefined` falls back to the endpoint path).
 
 The replacement method receives only the actual argument list; default parameter expressions in the original placeholder method do not execute. Pass defaults explicitly or configure `urlParams` metadata.
 
@@ -88,17 +88,17 @@ void updateUser;
 
 | Symbol                                                      | Implementation                                                                                                                |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| <a id="parametertype"></a>`ParameterType`                   | [parameterDecorator.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L19)   |
-| <a id="parametermetadata"></a>`ParameterMetadata`           | [parameterDecorator.ts:136](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L136) |
-| <a id="parameter_metadata_key"></a>`PARAMETER_METADATA_KEY` | [parameterDecorator.ts:172](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L172) |
-| <a id="parameter"></a>`parameter`                           | [parameterDecorator.ts:212](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L212) |
-| <a id="path"></a>`path`                                     | [parameterDecorator.ts:279](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L279) |
-| <a id="query"></a>`query`                                   | [parameterDecorator.ts:311](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L311) |
-| <a id="header"></a>`header`                                 | [parameterDecorator.ts:343](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L343) |
-| <a id="body"></a>`body`                                     | [parameterDecorator.ts:361](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L361) |
-| <a id="parameterrequest"></a>`ParameterRequest`             | [parameterDecorator.ts:373](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L373) |
-| <a id="request"></a>`request`                               | [parameterDecorator.ts:393](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L393) |
-| <a id="attribute"></a>`attribute`                           | [parameterDecorator.ts:429](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L429) |
+| <a id="parametertype"></a>`ParameterType`                   | [parameterDecorator.ts:32](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L32)   |
+| <a id="parametermetadata"></a>`ParameterMetadata`           | [parameterDecorator.ts:149](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L149) |
+| <a id="parameter_metadata_key"></a>`PARAMETER_METADATA_KEY` | [parameterDecorator.ts:185](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L185) |
+| <a id="parameter"></a>`parameter`                           | [parameterDecorator.ts:225](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L225) |
+| <a id="path"></a>`path`                                     | [parameterDecorator.ts:292](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L292) |
+| <a id="query"></a>`query`                                   | [parameterDecorator.ts:324](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L324) |
+| <a id="header"></a>`header`                                 | [parameterDecorator.ts:356](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L356) |
+| <a id="body"></a>`body`                                     | [parameterDecorator.ts:374](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L374) |
+| <a id="parameterrequest"></a>`ParameterRequest`             | [parameterDecorator.ts:386](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L386) |
+| <a id="request"></a>`request`                               | [parameterDecorator.ts:406](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L406) |
+| <a id="attribute"></a>`attribute`                           | [parameterDecorator.ts:442](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L442) |
 | <a id="getparameternames"></a>`getParameterNames`           | [reflection.ts:55](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/reflection.ts#L55)                   |
 | <a id="getparametername"></a>`getParameterName`             | [reflection.ts:101](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/reflection.ts#L101)                 |
 

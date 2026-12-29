@@ -1,6 +1,6 @@
 ---
 title: 'Exchanges and result extraction'
-description: 'Exchanges and result extraction — @ahoo-wang/fetcher 8.0.0'
+description: 'Exchanges and result extraction — @ahoo-wang/fetcher 8.1.0'
 ---
 
 # Exchanges and result extraction
@@ -32,7 +32,7 @@ JSON types are compile-time promises, not runtime validation. The package augmen
 | `ensureRequestHeaders()`         | Returns existing headers or assigns/returns `{}`.                                                                                |
 | `ensureRequestUrlParams()`       | Ensures both `.path` and `.query` records and returns `Required<UrlParams>`.                                                     |
 | `hasError()`, `hasResponse()`    | `hasError()` is true unless `error` is `undefined` or `null`, so a thrown `0` or `''` counts; `hasResponse()` checks truthiness. |
-| `requiredResponse`               | Returns response; throws `ExchangeError` if absent.                                                                              |
+| `requiredResponse`               | Returns response; throws `ExchangeError` (with redacted URL — no query, fragment, or userinfo) if absent.                        |
 | `extractResult<R>(): Promise<R>` | Computes once and caches the value or promise; concurrent calls reuse it.                                                        |
 | `response = value`               | Replaces response and invalidates the cached result.                                                                             |
 
