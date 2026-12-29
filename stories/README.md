@@ -70,4 +70,4 @@ node scripts/verify-storybook-browser.mjs
 
 文档浏览器检查也可接收服务地址：`node scripts/verify-storybook-browser.mjs http://127.0.0.1:6006`。检查静态构建时先 `pnpm build-storybook`，再用 `python3 -m http.server 6017 --bind 127.0.0.1 --directory storybook-static` 提供服务并传入 `http://127.0.0.1:6017`。
 
-移动或重命名故事时同步更新首页、`scripts/verify-storybook-targets.mjs` 和测试中的地址；缺失的浏览器检查目标会让 `build-storybook` 失败并列出目标名。历史迁移记录见 `docs/superpowers/plans/2026-09-08-storybook-migration.md`。
+移动或重命名故事时同步更新首页、`scripts/verify-storybook-targets.mjs` 和测试中的地址；缺失的浏览器检查目标会让 `build-storybook` 失败并列出目标名。

@@ -37,7 +37,8 @@ export const identifier: Schema = {
 
 ## 文档
 
-- [生成客户端](https://fetcher.ahoo.me/zh/guides/services/generated-client)
 - [OpenAPI 参考](https://fetcher.ahoo.me/zh/reference/openapi)
+- [文档与操作](https://fetcher.ahoo.me/zh/reference/openapi/documents-and-operations)
+- [Wow 集成与客户端生成](https://fetcher.ahoo.me/zh/guides/integrations/wow)
 
 [English](./README.md) · [许可证](../../LICENSE)

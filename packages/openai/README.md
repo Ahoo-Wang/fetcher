@@ -40,7 +40,7 @@ Never embed an API key in a browser bundle or Storybook.
 
 - Conditional return types from the literal `stream` flag.
 - Non-streaming `ChatResponse` JSON extraction.
-- Typed SSE chunks with automatic `[DONE]` termination.
+- Typed SSE chunks with automatic `[DONE]` termination and `ChatStreamError` (with `ChatErrorDetail`) when a `200` SSE stream reports an error payload or `event: error` frame.
 - Public request, response, message, choice, usage, and delta types.
 - `ChatClient` for applications that already own a configured Fetcher.
 

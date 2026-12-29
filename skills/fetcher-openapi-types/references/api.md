@@ -86,7 +86,7 @@ const doc: OpenAPI = {
 - **Polymorphism:** `discriminator` (Discriminator)
 - **XML:** `xml` (XML)
 - **Docs:** `externalDocs` (ExternalDocumentation)
-- **JSON Schema 2020-12 (3.1, all optional):** `$id`, `$anchor`, `$dynamicAnchor`, `$comment`, `$defs` (`Record<string, Schema | Reference>`), `examples` (any[]); `contentMediaType`, `contentEncoding`, `contentSchema`; `prefixItems` (Array<Schema | Reference>), `contains`, `minContains`, `maxContains`, `unevaluatedItems`; `patternProperties`, `propertyNames`, `dependentRequired` (`Record<string, string[]>`), `dependentSchemas`, `unevaluatedProperties`; `if` / `then` / `else`. Applicators are `Schema | Reference`; `unevaluatedItems` / `unevaluatedProperties` (like `additionalProperties`) also accept a boolean.
+- **JSON Schema 2020-12 (3.1, all optional):** `$id`, `$anchor`, `$dynamicAnchor`, `$dynamicRef`, `$comment`, `$defs` (`Record<string, Schema | Reference>`), `examples` (any[]); `contentMediaType`, `contentEncoding`, `contentSchema`; `prefixItems` (Array<Schema | Reference>), `contains`, `minContains`, `maxContains`, `unevaluatedItems`; `patternProperties`, `propertyNames`, `dependentRequired` (`Record<string, string[]>`), `dependentSchemas`, `unevaluatedProperties`; `if` / `then` / `else`. Applicators are `Schema | Reference`; `unevaluatedItems` / `unevaluatedProperties` (like `additionalProperties`) also accept a boolean.
 - **No `$ref`:** `Schema` declares no sibling `$ref` (a 3.1 schema with `$ref` plus keywords is not representable), so `'$ref' in value` is how a `Schema | Reference` is told apart.
 
 ```typescript
@@ -123,14 +123,14 @@ const polymorphicSchema: Schema = {
 
 ### Operation Types
 
-| Type          | Description                                                                        |
-| ------------- | ---------------------------------------------------------------------------------- |
-| `Operation`   | Single API operation (GET, POST, PUT, DELETE, etc.)                                |
-| `PathItem`    | Operations and parameters for a single path                                        |
-| `RequestBody` | Request body definition with content types                                         |
-| `MediaType`   | Content type definition: `schema`, `example`, `examples`, `encoding`               |
-| `Encoding`    | Serialization rules: `contentType`, `headers`, `style`, `explode`, `allowReserved` |
-| `Callback`    | Map of runtime expressions (`CallbackExpression`) to PathItem objects, plus `x-*`  |
+| Type          | Description                                                                                                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Operation`   | Single API operation (GET, POST, PUT, DELETE, etc.)                                                                                                                     |
+| `PathItem`    | Operations and parameters for a single path                                                                                                                             |
+| `RequestBody` | Request body definition with content types                                                                                                                              |
+| `MediaType`   | Content type definition: `schema`, `example`, `examples`, `encoding`                                                                                                    |
+| `Encoding`    | Serialization rules: `contentType`, `headers`, `style`, `explode`, `allowReserved`                                                                                      |
+| `Callback`    | Map of runtime expressions or static callback URLs (`CallbackExpression`: `$...`, `...{$...`, `${string}://${string}`, or `/${string}`) to PathItem objects, plus `x-*` |
 
 **Operation properties:** `tags`, `summary`, `description`, `externalDocs`, `operationId`, `parameters`, `requestBody`, `responses` (required), `callbacks`, `deprecated`, `security`, `servers`
 
@@ -263,11 +263,11 @@ const securityReq: SecurityRequirement = {
 
 ### Reference & Utility Types
 
-| Type             | Description                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| `Reference`      | JSON Reference with `$ref: string`                                                  |
-| `IsReference<T>` | Utility type: `T extends { $ref: string } ? T : never`                              |
-| `HTTPMethod`     | `'get' \| 'put' \| 'post' \| 'delete' \| 'options' \| 'head' \| 'patch' \| 'trace'` |
+| Type             | Description                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `Reference`      | JSON Reference with `$ref: string` plus optional OpenAPI 3.1 `summary?: string` and `description?: string` |
+| `IsReference<T>` | Utility type: `T extends { $ref: string } ? T : never`                                                     |
+| `HTTPMethod`     | `'get' \| 'put' \| 'post' \| 'delete' \| 'options' \| 'head' \| 'patch' \| 'trace'`                        |
 
 ```typescript
 import type {

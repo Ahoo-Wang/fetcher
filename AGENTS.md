@@ -34,7 +34,7 @@ documentation example here may depend on `@ahoo-wang/wow-*`,
 `@ahoo-wang/cosec-*` or `@ahoo-wang/fetcher-cosec` (`.github/scripts/dependency-direction.mjs`,
 run in Engineering Quality). `downstream-wow.yml` runs Wow's TypeScript tests
 against changes to the core packages Wow consumes (`fetcher`, `decorator`,
-`eventstream`, `openapi`), and `downstream-cosec.yml` runs CoSec's against
+`eventstream`, `openapi`, `react`), and `downstream-cosec.yml` runs CoSec's against
 changes to its peers (`fetcher`, `eventbus`, `storage`); both are advisory.
 
 ## Commands and Verification
@@ -58,6 +58,7 @@ pnpm --filter @ahoo-wang/fetcher exec vitest run test/fetcher.test.ts
 ```
 
 - Run affected package tests and builds. **Before committing, `pnpm test:unit` must pass.** Report checks run and any blocked validation.
+- On Node >=25, if experimental Web Storage interferes with local storage/eventbus/react tests, run with `NODE_OPTIONS=--no-experimental-webstorage`.
 - Follow each package's Vitest configuration, test imports, and `test/` layout. React uses jsdom. Storybook browser tests run separately from `test:unit`.
 - `pnpm lint` runs ESLint with `--fix`; `pnpm format` rewrites the repository. Prefer file-scoped checks/formatting and inspect the diff.
 

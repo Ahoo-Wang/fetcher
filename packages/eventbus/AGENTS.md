@@ -36,10 +36,10 @@ src/
   abstractTypedEventBus.ts        — Abstract base for typed event buses
   serialTypedEventBus.ts          — Serial execution: handlers run one at a time
   parallelTypedEventBus.ts        — Parallel execution: handlers run concurrently
-  broadcastTypedEventBus.ts       — Broadcast: uses BroadcastChannel for cross-tab
+  broadcastTypedEventBus.ts       — Broadcast: cross-tab via BroadcastChannel/Storage in browsers/workers; local-only default on servers
   types.ts                        — Event type definitions
   nameGenerator.ts                — Unique name generation for channels
-  messengers/                     — Internal messenger implementations
+  messengers/                     — Cross-tab messenger implementations (crossTabMessenger, broadcastChannelMessenger, storageMessenger)
   index.ts                        — Barrel export
 ```
 
@@ -48,7 +48,7 @@ src/
 - **EventBus**: Core pub/sub interface for typed event dispatch
 - **SerialTypedEventBus**: Handlers execute sequentially (in order)
 - **ParallelTypedEventBus**: Handlers execute concurrently (Promise.all)
-- **BroadcastTypedEventBus**: Cross-tab communication via BroadcastChannel API
+- **BroadcastTypedEventBus**: Cross-tab communication via `BroadcastChannelMessenger` / `StorageMessenger` in browsers and workers; defaults to a local-only messenger on servers (when neither `document` nor `WorkerGlobalScope` is defined) unless an explicit `messenger` is passed
 - **TypedEventBus**: Generic typed wrapper that enforces event type safety
 
 ## Dependencies

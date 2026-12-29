@@ -41,8 +41,9 @@ preferences.destroy();
 ## Core capabilities
 
 - Browser `localStorage` with an in-memory fallback.
-- One cached, typed value per `KeyStorage` instance; `reload()` re-reads it
-  from storage.
+- One cached, typed value per `KeyStorage` instance; `reload()` re-reads from
+  storage (catching late cross-tab writes without re-broadcasting), and
+  cross-tab removals stay authoritative in `get()`.
 - JSON serialization by default and custom serializers when needed.
 - Typed `{ oldValue, newValue }` notifications.
 - Explicit listener removal and owner cleanup; `destroy()` closes the event

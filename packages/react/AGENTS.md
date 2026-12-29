@@ -43,6 +43,7 @@ src/
     debounced/                — Debounced variants of hooks
       useDebouncedCallback.ts
       useDebouncedValue.ts
+      useDebouncedSnapshot.ts — Internal: shared debounced value + companion autoExecute gate (not exported)
       useDebouncedExecutePromise.ts
       useDebouncedQuery.ts
   api/
@@ -70,9 +71,14 @@ src/
 - **`execute` never rejects**: it resolves to the state the execution ended in
   (`idle` when cancelled). `onSuccess`/`onError` run only for the current
   execution; `onAbort` runs synchronously on cancellation.
-- **Controlled queries**: the query lives in the caller's state and is passed
+- **Controlled queries & debounced gates**: the query lives in the caller's state and is passed
   as `query`; the hook executes when its content (deep-equal, `dequal`)
-  changes. `undefined` means not ready.
+  changes. `undefined` means not ready. `useDebouncedQuery` / `useDebouncedFetcherQuery`
+  debounce `autoExecute` together with the `query` (and `url`) it was derived from.
+- **Controlled text inputs in storage hooks**: `useKeyStorage` and `useImmerKeyStorage`
+  notify React synchronously on text-field edit writes (`input`/`change`/`compositionend`,
+  including shadow trees) to preserve caret position and IME composition, while keeping
+  non-edit writes on the event bus.
 - **React 19 + React Compiler**: the compiler compiles the hooks. It skips a
   hook whose body contains `try`/`catch`, so keep `try`/`catch` in plain
   functions outside the hook (see `settle` in `useExecutePromise.ts`).

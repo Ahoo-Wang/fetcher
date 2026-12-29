@@ -37,7 +37,8 @@ Validate untrusted documents before treating them as typed OpenAPI data.
 
 ## Documentation
 
-- [Generate a client](https://fetcher.ahoo.me/guides/services/generated-client)
 - [OpenAPI reference](https://fetcher.ahoo.me/reference/openapi)
+- [Documents and operations](https://fetcher.ahoo.me/reference/openapi/documents-and-operations)
+- [Wow integration and client generation](https://fetcher.ahoo.me/guides/integrations/wow)
 
 [中文](./README.zh-CN.md) · [License](../../LICENSE)

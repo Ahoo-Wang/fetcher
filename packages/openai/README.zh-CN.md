@@ -40,7 +40,7 @@ for await (const event of stream) {
 
 - 根据 `stream` 字面量标志推导条件返回类型。
 - 非流式 `ChatResponse` JSON 提取。
-- 类型化 SSE 分块，并在 `[DONE]` 自动结束。
+- 类型化 SSE 分块，在 `[DONE]` 自动结束；当 `200` SSE 流包含错误载荷或 `event: error` 帧时抛出类型化 `ChatStreamError`（附带 `ChatErrorDetail`）。
 - 公开请求、响应、消息、choice、usage 与 delta 类型。
 - 为已有配置 Fetcher 的应用提供 `ChatClient`。
 

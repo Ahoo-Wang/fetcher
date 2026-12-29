@@ -5,11 +5,11 @@ React hooks for Fetcher requests, query state, storage, and events. Use them whe
 ## Install
 
 ```bash
-pnpm add react react-dom @ahoo-wang/fetcher @ahoo-wang/fetcher-react
+pnpm add react @ahoo-wang/fetcher @ahoo-wang/fetcher-react
 ```
 
-Install the peer package for each integration you import: event bus or
-storage.
+Peer dependencies: `react` (`^19.0.0`), `@ahoo-wang/fetcher`, and (when you import
+their hooks) `@ahoo-wang/fetcher-eventbus` or `@ahoo-wang/fetcher-storage`.
 
 > **Security hooks have moved.** `SecurityProvider`, `useSecurity`,
 > `RouteGuard`, `RefreshableRouteGuard` and the rest moved to
@@ -94,10 +94,12 @@ export function SaveButton({ user }: { user: User }) {
 ## Hooks by job
 
 - Async core: promise state, cancellable execution, controlled queries,
-  debounced values and callbacks, latest refs.
+  debounced values, callbacks, and queries (debouncing `autoExecute` together
+  with `query`/`url`), latest refs.
 - Fetcher: request execution, JSON queries, debounced requests and queries.
 - API objects: derive execute/query hooks from promise-returning methods.
-- State: typed KeyStorage and event-bus subscriptions.
+- State: typed `KeyStorage` hooks (preserving caret/IME in controlled text
+  inputs) and event-bus subscriptions.
 
 ## Documentation
 
@@ -112,7 +114,7 @@ export function SaveButton({ user }: { user: User }) {
 The core hooks (`useExecutePromise`, `useQuery`, `useDebouncedQuery`, …) are
 also available from the ESM subpath `@ahoo-wang/fetcher-react/core`, and the
 fetcher hooks (`useFetcher`, `useFetcherQuery` and their debounced forms) from
-`@ahoo-wang/fetcher-react/fetcher`. Neither loads the security, storage or
-event-bus integration. The root entry shares their modules, so hooks from
-different entries can be mixed; `pnpm test:package` verifies this on the built
-artifacts and runs as part of `build`.
+`@ahoo-wang/fetcher-react/fetcher`. Neither loads the storage or event-bus
+integration. The root entry shares their modules, so hooks from different
+entries can be mixed; `pnpm test:package` verifies this on the built artifacts
+and runs as part of `build`.

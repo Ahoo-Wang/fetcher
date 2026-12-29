@@ -166,7 +166,8 @@ useQuery<Q, R, E = FetcherError>(options: {
 
 - Re-executes when the query content changes (compared with `dequal`) or
   `autoExecute` turns on. An inline object equal to the last one does not
-  re-run; the latest `execute` option is used without re-running.
+  re-run; the latest `execute` option is used without re-running. Changing
+  `query` to `undefined` aborts any execution already in flight.
 - First render is `loading` when it will execute on mount (unless
   `initialStatus` is given).
 - `execute()` resolves to `idle` while `query` is `undefined`.
@@ -289,8 +290,10 @@ Callbacks — debounce calls through `run`:
 - `useDebouncedExecutePromise({ ...useExecutePromise options, debounce })` →
   state + `run(supplier)`, `cancel()`, `isPending()`, `abort()`, `reset()`
 - `useDebouncedFetcher({ ...useFetcher options, debounce })` → state +
-  `exchange` + `run(request)`, `cancel()`, `isPending()`
+  `exchange` + `run(request)`, `cancel()`, `isPending()`, `abort()`, `reset()`
 
+On both `useDebouncedExecutePromise` and `useDebouncedFetcher`, `abort()` and
+`reset()` also call `cancel()` to clear any pending debounce timer.
 `isPending` is a function; `pending` (query hooks, `useDebouncedValue`) is a
 boolean.
 
@@ -326,9 +329,10 @@ const [theme2, setTheme2] = useKeyStorage(themeStorage, 'light'); // T
 
 ### useImmerKeyStorage
 
-Immer-powered updates for stored objects. Each updater reads the latest stored
-value, so consecutive updates in one batch accumulate. An updater returning
-`null` removes the key.
+Immer-powered updates for stored objects (built on `useKeyStorage`, sharing its
+SSR hydration and synchronous controlled text-field edit behavior). Each updater
+reads the latest stored value, so consecutive updates in one batch accumulate.
+An updater returning `null` removes the key.
 
 ```tsx
 const [prefs, updatePrefs, resetPrefs] = useImmerKeyStorage(

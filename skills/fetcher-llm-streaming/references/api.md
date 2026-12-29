@@ -42,7 +42,7 @@ After the side-effect import, Response objects gain these members:
 
 ## EventStreamConvertError
 
-Thrown by `requiredEventStream()` and `requiredJsonEventStream()` when the response is not an event stream, and by `toServerSentEventStream()` (so also by `eventStream()` / `jsonEventStream()` on an SSE response) when `response.body` is null or already used/locked (`'Response body is already used'`): a response converts to a stream once. Extends `FetcherError` from `@ahoo-wang/fetcher`; the constructor is `(response: Response, errorMsg?: string, cause?)` and the original response is `error.response`.
+Thrown by `requiredEventStream()` and `requiredJsonEventStream()` when the response is not an event stream, and by `toServerSentEventStream()` (so also by `eventStream()` / `jsonEventStream()` on an SSE response) when `response.body` is null or already used/locked (`'Response body is already used'`): a response converts to a stream once. Extends `FetcherError` from `@ahoo-wang/fetcher`; the constructor is `(response: Response, errorMsg?: string, cause?)` and the original response is readable at `error.response` (defined as non-enumerable so response URLs and headers stay out of logs and `JSON.stringify()`).
 
 ```typescript
 import { EventStreamConvertError } from '@ahoo-wang/fetcher-eventstream';

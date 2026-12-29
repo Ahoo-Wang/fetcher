@@ -36,7 +36,7 @@ for await (const event of events) {
 - 通过原生 `TransformStream` 阶段解析 SSE 行与事件。
 - 类型化 JSON 事件流与协议专用结束检测。
 - 面向原始与 JSON SSE 流的 Fetcher 结果提取器。
-- 保留源 `Response` 的转换错误。
+- 转换错误（`EventStreamConvertError`）以不可枚举属性保留源 `Response`，避免凭据泄露到日志中。
 
 ## 文档
 
