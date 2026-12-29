@@ -56,7 +56,7 @@ export function UserSearch() {
 
 挂载时空名称查询加载全部用户。输入 Ada 后检查网络请求：方法 POST、URL `/api/users/search`、body `{ "name": "Ada" }`。输出应包含 Ada。延迟第一个响应再修改名称，只有最新执行可以发布结果。
 
-查询是受控的：它保存在你的 `useState`（或 URL、父组件状态）中，内容变化时 Hook 重新执行。内容按深比较，因此每次渲染重建相等对象不会重新发送。`autoExecute` 默认 true。需要“应用”按钮时设置 `autoExecute: false`，更新查询后调用 `execute()` 发送当前查询。必需输入缺失时传入 `query: undefined`：定义之前不会发送。`undefined` 和 `autoExecute: false` 都不会取消已经运行的操作；需要时调用 `abort()`。`undefined` 是唯一的“未就绪”值；传入查询前仍要验证业务字段。
+查询是受控的：它保存在你的 `useState`（或 URL、父组件状态）中，内容变化时 Hook 重新执行。内容按深比较，因此每次渲染重建相等对象不会重新发送。`autoExecute` 默认 true。需要“应用”按钮时设置 `autoExecute: false`，更新查询后调用 `execute()` 发送当前查询。必需输入缺失时传入 `query: undefined`：定义之前不会发送，且切换为 `undefined` 时会中止正在进行中的执行。设置 `autoExecute: false` 不会取消已经运行的操作，需要时请调用 `abort()`。`undefined` 是唯一的“未就绪”值；传入查询前仍要验证业务字段。
 
 ## 失败与生命周期
 

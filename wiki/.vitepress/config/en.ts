@@ -5,7 +5,7 @@ export const en: LocaleConfig<DefaultTheme.Config>[string] = {
   label: 'English',
   lang: 'en',
   title: 'Fetcher',
-  description: 'Typed HTTP clients, streaming, React hooks, and data viewers',
+  description: 'Typed HTTP clients, streaming, and React hooks',
   themeConfig: {
     logo: { src: '/fetcher-logo.png', alt: 'Fetcher logo' },
     nav: [

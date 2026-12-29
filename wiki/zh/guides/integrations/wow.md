@@ -1,141 +1,49 @@
 ---
-title: 发送 Wow 命令并读取状态
-description: 配置应用聚合路由、检查命令结果，并查询或流式读取快照状态。
+title: 使用 Wow 生态包并从 Fetcher 5.x 迁移
+description: 用 Wow 仓库维护的包替换 fetcher-wow、fetcher-generator、fetcher-viewer 与 5.x 中的 Wow React Hook。
 ---
 
-# 发送 Wow 命令并读取状态
+# 使用 Wow 生态包并从 Fetcher 5.x 迁移
 
-::: warning 仅适用于 5.x
-本页只适用于 5.x 线（npm 5.1.x，分支 [`5.x`](https://github.com/Ahoo-Wang/fetcher/tree/5.x)）。从 6.0 起，`@ahoo-wang/fetcher-wow` 位于 Wow 仓库（[`typescript/`](https://github.com/Ahoo-Wang/Wow/tree/main/typescript)），文档见 [wow.ahoo.me](https://wow.ahoo.me)；后继包 `@ahoo-wang/wow-client` 自 Wow 9.2.0 起已发布到 npm（9.2.1 及以上兼容 fetcher 6）。
-:::
+Fetcher 8 不再包含任何 Wow 客户端、OpenAPI 代码生成器或数据 Viewer 代码。自 Fetcher 6.0 起，这些包位于 [Wow 仓库](https://github.com/Ahoo-Wang/Wow/tree/main/typescript)的 `typescript/` 目录下，随 Wow 发布，文档见 [wow.ahoo.me](https://wow.ahoo.me)。依赖方向严格单向：Wow 的包以 Fetcher 为对等依赖，Fetcher 中没有任何代码依赖它们。
 
-适用于实现 Wow 命令和快照查询的服务端。命令完成和查询结果是独立契约，应用应分别处理。
+| Fetcher 5.x                                                  | Wow 仓库（`typescript/`）    |
+| ------------------------------------------------------------ | ---------------------------- |
+| `@ahoo-wang/fetcher-wow`                                     | `@ahoo-wang/wow-client`      |
+| `@ahoo-wang/fetcher-react` 中的 Wow 查询 Hook                | `@ahoo-wang/wow-react`       |
+| `@ahoo-wang/fetcher-generator`                               | `@ahoo-wang/wow-generator`   |
+| `@ahoo-wang/fetcher-viewer` 与数据监控 Hook（已在 npm 弃用） | `@ahoo-wang/wow-view-engine` |
 
-安装时还需要解析该包声明的全部 peer 依赖；完整清单见[包接入前提](../../reference/wow/index.md)。以下服务路由和身份由应用提供，不由安装过程创建。
+`@ahoo-wang/fetcher-react` 的其余部分（通用请求、查询、防抖、存储与事件 Hook）保留在本仓库中。
 
-## 1. 确认聚合端点
+## 对等依赖兼容性与 `5.x` 分支
 
-安装 `@ahoo-wang/fetcher` 和 `@ahoo-wang/fetcher-wow`。本例假定应用在 `owner/{ownerId}/cart` 提供所有者范围购物车、`add_cart_item` POST 命令，以及该路径下的 Wow 快照端点。请从服务端 OpenAPI 确认路径，并独立配置认证。路由名称和状态模型都是应用示例。
+Wow 的 TypeScript 包将 `@ahoo-wang/fetcher`（以及按需使用的 `@ahoo-wang/fetcher-decorator`、`@ahoo-wang/fetcher-eventstream`、`@ahoo-wang/fetcher-openapi` 或 `@ahoo-wang/fetcher-react`）声明为对等依赖，搭配哪个 Fetcher 大版本以这些 `peerDependencies` 范围为准。安装前请核对目标版本：
 
-## 2. 创建命令与查询客户端
-
-```ts
-import { Fetcher, HttpMethod } from '@ahoo-wang/fetcher';
-import {
-  CommandClient,
-  CommandHeaders,
-  CommandStage,
-  SnapshotQueryClient,
-  filter,
-  pagedQuery,
-  listQuery,
-} from '@ahoo-wang/fetcher-wow';
-
-interface AddCartItem {
-  productId: string;
-  quantity: number;
-}
-interface CartState {
-  status: 'ACTIVE' | 'CHECKED_OUT';
-  items: Array<{ productId: string; quantity: number }>;
-}
-
-export function createCartClients(baseURL: string, ownerId: string) {
-  const metadata = {
-    fetcher: new Fetcher({ baseURL }),
-    basePath: 'owner/{ownerId}/cart',
-    urlParams: { path: { ownerId } },
-  };
-  const commands = new CommandClient<AddCartItem>(metadata);
-  const snapshots = new SnapshotQueryClient<CartState>(metadata);
-  const active = filter.and([
-    filter.ownerId(ownerId),
-    filter.eq('state.status', 'ACTIVE'),
-  ]);
-  return {
-    addItem: (body: AddCartItem) =>
-      commands.send({
-        path: 'add_cart_item',
-        method: HttpMethod.POST,
-        body,
-        headers: { [CommandHeaders.WAIT_STAGE]: CommandStage.SNAPSHOT },
-      }),
-    loadPage: (controller: AbortController) =>
-      snapshots.pagedState(
-        pagedQuery({ filter: active, pagination: { index: 1, size: 20 } }),
-        undefined,
-        controller,
-      ),
-    streamStates: (controller: AbortController) =>
-      snapshots.listStateStream(
-        listQuery({ filter: active, limit: 50 }),
-        undefined,
-        controller,
-      ),
-  };
-}
+```bash
+npm view @ahoo-wang/wow-client peerDependencies
+npm view @ahoo-wang/wow-react peerDependencies
 ```
 
-`createCartClients(apiOrigin, ownerId)` 返回添加条目、读取第一页、流式读取最多 50 个状态的函数。pagedState 返回包含 list、total 的 `PagedList<CartState>`；state 方法解开快照外壳，但过滤字段仍针对存储的快照，因此使用 `state.status`。
+| 应用现状            | 推荐方案                                                                                                                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fetcher 8           | 安装 `peerDependencies` 支持 Fetcher 8 的 Wow 发行版（`@ahoo-wang/wow-client`，按需加装 `@ahoo-wang/wow-react`、`@ahoo-wang/wow-generator` 或 `@ahoo-wang/wow-view-engine`）。           |
+| Fetcher 5.x（存量） | 在替换掉 `@ahoo-wang/fetcher-wow`、`@ahoo-wang/fetcher-generator` 与 `@ahoo-wang/fetcher-viewer` 之前，留在 [`5.x` 分支](https://github.com/Ahoo-Wang/fetcher/tree/5.x)（npm `5.1.x`）。 |
 
-## 3. 发送一次并检查结果
+## 从 Fetcher 5.x 迁移的步骤
 
-等待 `clients.addItem({ productId: 'book-1', quantity: 2 })`，按服务端命令契约检查返回的 stage、errorCode 和 errorMsg。HTTP 成功本身不等于业务成功。`WAIT_STAGE: SNAPSHOT` 请求等待该阶段，不保证所有投影已经可查询，也不会消除失败。重试结果不确定的命令时，遵循服务端的 request-ID 策略。
+1. 使用 `npm view` 确认目标 Wow 包的 `peerDependencies` 范围接受你准备升级到的 Fetcher 版本。
+2. 移除旧的 5.x 包，并安装对应的 Wow 后继包：
 
-决定如何处理命令结果后，再通过 `clients.loadPage(controller)` 加载页面。区分传输失败和返回的命令失败。每个独立所有者的查询使用新 AbortController，并在 UI/任务结束时调用 abort。
+   ```bash
+   pnpm remove @ahoo-wang/fetcher-wow @ahoo-wang/fetcher-generator @ahoo-wang/fetcher-viewer
+   pnpm add @ahoo-wang/wow-client
+   pnpm add @ahoo-wang/wow-react        # 使用 Wow Hook 的 React 应用
+   pnpm add -D @ahoo-wang/wow-generator # OpenAPI 客户端代码生成
+   pnpm add @ahoo-wang/wow-view-engine  # 替代 fetcher-viewer
+   ```
 
-## 4. 消费有界查询流
+3. 参照 [wow.ahoo.me](https://wow.ahoo.me) 与 [`$fetcher-v6-migration` skill](../../skills/openapi-and-migration.md) 更新导入路径、CLI 命令（`wow-generator`）以及数据视图定义。
+4. 将其余 `@ahoo-wang/fetcher*` 包升级到 `^8.1.0`。若应用同时使用了 `@ahoo-wang/fetcher-cosec`，请在升级到 Fetcher 8 前先完成 [CoSec 迁移指南](./cosec.md)。
 
-以下独立示例假定查询路径是无所有者范围的 cart，请改成实际聚合路径：
-
-```ts
-import { Fetcher } from '@ahoo-wang/fetcher';
-import { SnapshotQueryClient, filter, listQuery } from '@ahoo-wang/fetcher-wow';
-
-export async function printActiveStates(
-  baseURL: string,
-  controller: AbortController,
-) {
-  const snapshots = new SnapshotQueryClient<{ status: string }>({
-    fetcher: new Fetcher({ baseURL }),
-    basePath: 'cart',
-  });
-  const stream = await snapshots.listStateStream(
-    listQuery({ filter: filter.eq('state.status', 'ACTIVE'), limit: 50 }),
-    undefined,
-    controller,
-  );
-  const reader = stream.getReader();
-  let finished = false;
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) {
-        finished = true;
-        break;
-      }
-      console.log(value.data.status);
-    }
-  } finally {
-    try {
-      if (!finished) await reader.cancel();
-    } finally {
-      reader.releaseLock();
-    }
-  }
-}
-```
-
-方法第三个参数为 AbortController，第二个参数为可选 attributes。取消传入的控制器可以停止等待中的请求或活动流。发起请求和后续读取都可能拒绝，因此应由所有者捕获函数返回的 Promise。渲染或处理某行时抛错也会执行 reader 清理。
-
-## 5. 验证边界
-
-模拟 fetch，断言命令路径/请求体/WAIT_STAGE、查询 JSON、从 1 开始的分页，以及 SSE 请求的 Accept。分别返回符合契约的命令结果夹具和 `{list: [], total: 0}` 页面夹具。不要从 mock 推断一致性；在真实服务集成测试中确认命令阶段和快照可见性。
-
-数组优先的过滤构造器要求单个非空数组，空数组在执行前抛错。需要无过滤查询时显式使用 `filter.matchAll()`。大结果集可以选择[游标查询](../../reference/wow/cursor-queries)，服务端计算可以使用[聚合](../../reference/wow/aggregations)，读取第一页不需要它们。
-
-参见[命令](../../reference/wow/commands)、[快照查询](../../reference/wow/snapshot-queries)、[过滤器](../../reference/wow/filters)及[分页、投影和排序](../../reference/wow/query-options)。
-
-[snapshotQueryClient.ts:326](https://github.com/Ahoo-Wang/fetcher/blob/5.x/packages/wow/src/query/snapshot/snapshotQueryClient.ts#L326) 定义流方法参数。
-
-[评估集成边界](../../architecture/integration-decisions.md)；[返回本组任务](./index.md)。
+[返回本任务组](./index.md)；[查看集成边界](../../architecture/integration-decisions.md)。

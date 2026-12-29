@@ -19,7 +19,6 @@ import { readingGroups } from './pages.mjs';
 const labels: Record<string, [string, string]> = {
   'start/installation': ['Installation', '安装'],
   'start/first-request': ['First request', '第一个请求'],
-  'start/first-view': ['First data view', '第一个数据视图'],
   'start/next-steps': ['Next steps', '下一步'],
   'guides/http/shared-client': ['Shared client', '共享客户端'],
   'guides/http/requests': ['Request construction', '请求构造'],
@@ -28,41 +27,21 @@ const labels: Record<string, [string, string]> = {
   'guides/http/cancellation': ['Cancellation and timeouts', '取消与超时'],
   'guides/http/interceptors': ['Interceptors', '拦截器'],
   'guides/services/declarative-client': ['Declarative clients', '声明式客户端'],
-  'guides/services/generated-client': ['Generated clients', '生成客户端'],
   'guides/streaming/sse': ['SSE events', 'SSE 事件'],
   'guides/streaming/chat': ['Streaming chat', '流式对话'],
   'guides/react/requests': ['Request state', '请求状态'],
   'guides/react/queries': ['Queries', '查询'],
   'guides/react/debounce': ['Debouncing', '防抖'],
   'guides/react/cleanup': ['Cancellation and cleanup', '取消与清理'],
-  'guides/viewer/local-data': ['Local data', '本地数据'],
-  'guides/viewer/pagination-and-sorting': [
-    'Pagination and sorting',
-    '分页与排序',
-  ],
-  'guides/viewer/filters': ['Filtering', '过滤'],
-  'guides/viewer/saved-views': ['Saved views', '保存视图'],
-  'guides/viewer/remote-data': ['Remote data', '远端数据'],
-  'guides/integrations/wow': ['Wow commands and state', 'Wow 命令与状态'],
+  'guides/integrations/wow': ['Wow integration', 'Wow 集成'],
   'guides/integrations/storage-and-events': [
     'Storage and events',
     '存储与事件',
   ],
+  'skills/openapi-and-migration': ['OpenAPI and migration', 'OpenAPI 与迁移'],
   'reference/eventstream/json-and-results': [
     'JSON and extraction',
     'JSON 与结果提取',
-  ],
-  'reference/viewer/view-and-viewer': ['View and Viewer', 'View 与 Viewer'],
-  'reference/viewer/models-and-state': ['Models and state', '模型与状态'],
-  'reference/viewer/saved-views': ['Saved views', '保存视图'],
-  'reference/viewer/fetcher-viewer': ['FetcherViewer', 'FetcherViewer'],
-  'reference/viewer/registries-and-inputs': [
-    'Registries and inputs',
-    '注册表与输入',
-  ],
-  'reference/viewer/toolbar-and-locale': [
-    'Toolbar and locale',
-    '工具栏与本地化',
   ],
 };
 

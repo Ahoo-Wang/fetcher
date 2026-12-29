@@ -1,14 +1,14 @@
 ---
 prev: false
 title: Platform integrations
-description: Choose a concrete task for platform integrations.
+description: Choose storage and events or connect external Wow and CoSec packages built on Fetcher.
 ---
 
 # Platform integrations
 
-Wow requires compatible server protocols and application-specific routes. Storage and local events can be used without a platform server. Confirm the chosen package peers before installing.
+Storage and typed event buses run without any platform server. Wow and CoSec packages live in their own repositories and depend on Fetcher as peers. Confirm the chosen package peers before installing.
 
-- [Send commands and query state](./wow.md) (5.x only; from 6.0 see [wow.ahoo.me](https://wow.ahoo.me))
+- [Use Wow ecosystem packages and migrate from 5.x](./wow.md) (`@ahoo-wang/wow-client`, `@ahoo-wang/wow-react`, `@ahoo-wang/wow-generator`, `@ahoo-wang/wow-view-engine`)
 - [Share storage and events](./storage-and-events.md)
 - [Move CoSec authentication to the CoSec packages](./cosec.md) (`@ahoo-wang/cosec-fetcher` replaces `@ahoo-wang/fetcher-cosec`; `@ahoo-wang/cosec-react` replaces the security hooks of `@ahoo-wang/fetcher-react`)
 

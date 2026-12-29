@@ -56,7 +56,7 @@ export function DebouncedUserSearch() {
 }
 ```
 
-该 Hook 防抖的是查询值而不是调用：首个查询立即发送，之后的变化在查询停止变化 300 ms 后应用。有变化等待时 `pending` 为 true；`flush()` 立即应用它（上例中的回车）；`execute()` 重新发送已应用的查询。`leading` 默认 false，`trailing` 默认 true。这里显式设置延迟，应根据交互需求选择。
+该 Hook 防抖的是查询值而不是调用：首个查询立即发送，之后的变化在查询停止变化 300 ms 后应用。`autoExecute` 会与派生它的 `query`（以及 `useDebouncedFetcherQuery` 中的 `url`）一起防抖，因此为新查询打开执行开关时，不会误触发此前被阻止的旧查询。有变化等待时 `pending` 为 true；`flush()` 立即应用它（上例中的回车）；`execute()` 重新发送已应用的查询。`leading` 默认 false，`trailing` 默认 true。这里显式设置延迟，应根据交互需求选择。
 
 ## 验证请求减少与最终输入
 

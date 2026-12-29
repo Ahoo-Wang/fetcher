@@ -1,4 +1,5 @@
 ---
+next: false
 title: Create a Declarative Service
 description: Define, call, and verify a decorator service with explicit request bindings.
 ---

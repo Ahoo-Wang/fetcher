@@ -33,10 +33,10 @@ This is a consumer setup. Contributors to this repository instead need Node `>=2
 
 Continue with [Your first request](./first-request.md).
 
-## React and Viewer starting points
+## React starting point
 
-For an existing React application, follow the [React example peer installation and mounting steps](../examples/react.md). For a table on the 5.x line, use [your first data view](./first-view.md). These UI paths require additional peers beyond the core HTTP installation; [choose your starting point](./index.md) first.
+For an existing React application, follow the [React example peer installation and mounting steps](../examples/react.md). UI hooks require React peer dependencies beyond the core HTTP installation; [choose your starting point](./index.md) first.
 
-## Packages in the Wow repository
+## Ecosystem packages outside this repository
 
-The Wow client, the Wow React hooks, the generator and the data-view components moved to the [Wow repository](https://github.com/Ahoo-Wang/Wow/tree/main/typescript). Their successors are on npm from Wow 9.2.0 — `@ahoo-wang/wow-client`, `@ahoo-wang/wow-react`, `@ahoo-wang/wow-generator` and `@ahoo-wang/wow-view-engine` — and from Wow 9.2.1 they accept fetcher 6; see [wow.ahoo.me](https://wow.ahoo.me) and [packages that moved](../architecture/package-boundaries.md#packages-that-moved-to-the-wow-repository).
+Wow clients, OpenAPI client generation, and the data-view engine live in the [Wow repository](https://github.com/Ahoo-Wang/Wow/tree/main/typescript) (`@ahoo-wang/wow-client`, `@ahoo-wang/wow-react`, `@ahoo-wang/wow-generator`, `@ahoo-wang/wow-view-engine`); see the [Wow integration guide](../guides/integrations/wow.md). CoSec authentication lives in the [CoSec repository](https://github.com/Ahoo-Wang/CoSec) (`@ahoo-wang/cosec-fetcher`, `@ahoo-wang/cosec-react`); see the [CoSec migration guide](../guides/integrations/cosec.md).

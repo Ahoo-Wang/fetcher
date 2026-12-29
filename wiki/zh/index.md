@@ -22,20 +22,20 @@ features:
     link: /zh/guides/http/
     linkText: 了解更多
   - title: 服务客户端
-    details: 声明服务方法，或从 OpenAPI 文档生成 TypeScript 客户端。
+    details: 使用 TypeScript 装饰器在共享 Fetcher 客户端之上声明类型化服务方法。
     link: /zh/guides/services/
     linkText: 了解更多
   - title: 流式消费
-    details: 消费 SSE 事件，管理取消、连接生命周期与资源清理。
+    details: 消费 SSE 事件与 OpenAI 流式补全，统一管理取消与资源清理。
     link: /zh/guides/streaming/
     linkText: 了解更多
   - title: React 数据流
     details: 将请求执行、加载、错误与取消接入 React 组件。
     link: /zh/guides/react/
     linkText: 了解更多
-  - title: 数据视图
-    details: 用 Ant Design Viewer 接入表格、筛选和已保存视图；Viewer 已弃用并冻结在 5.x 线，由 `@ahoo-wang/wow-view-engine`（Wow 9.2+）替代。
-    link: /zh/start/first-view
+  - title: 存储与事件
+    details: 持久化类型化值，并在组件与浏览器标签页之间同步状态变更。
+    link: /zh/guides/integrations/storage-and-events
     linkText: 了解更多
   - title: 架构与选型
     details: 评估包边界、运行环境要求与集成责任，选择适合应用的能力。

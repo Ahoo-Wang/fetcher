@@ -1,4 +1,5 @@
 ---
+next: false
 title: 创建声明式服务
 description: 定义、调用并验证带显式请求绑定的装饰器服务。
 ---

@@ -26,7 +26,7 @@ const user = await api.get<{ id: number; name: string }>(
 console.log(user.name);
 ```
 
-最终路径是 `/users/1`，输出为 `Ada`。路径值填充 URI 模板占位符。对于支持资料展开的业务端点，在 `urlParams` 中与 `path` 并列添加 `query: { include: 'profile' }`，地址会成为 `/users/1?include=profile`。查询值编码为 URL 参数。该变体需要业务服务；精确匹配的教程夹具会为它返回 404。若服务要求在查询参数中传 JSON，请显式序列化嵌套业务对象。
+最终路径是 `/users/1`，输出为 `Ada`。路径值填充 URI 模板占位符。模板解析在发送请求前会校验路径参数：若参数值使整个路径段变为 `.` 或 `..`（含 `%2e`），或空的首段参数会导致下一段被解析为 URL 主机（例如 `/{org}/{repo}` 传入 `org: ''`），则会直接抛出 `Error('Invalid path parameter: <name> ...')`。对于支持资料展开的业务端点，在 `urlParams` 中与 `path` 并列添加 `query: { include: 'profile' }`，地址会成为 `/users/1?include=profile`。查询值编码为 URL 参数。该变体需要业务服务；精确匹配的教程夹具会为它返回 404。若服务要求在查询参数中传 JSON，请显式序列化嵌套业务对象。
 
 ## 发送请求体
 

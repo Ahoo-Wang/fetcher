@@ -26,7 +26,7 @@ const user = await api.get<{ id: number; name: string }>(
 console.log(user.name);
 ```
 
-The resulting path is `/users/1` and the output is `Ada`. Path values fill URI-template placeholders. For an application endpoint that supports profile expansion, add `query: { include: 'profile' }` beside `path` in `urlParams`; the result becomes `/users/1?include=profile`. Query values become encoded URL parameters. That variant requires your service: the exact-match tutorial fixture returns 404 for it. Serialize nested application objects explicitly if the server expects JSON within a query parameter.
+The resulting path is `/users/1` and the output is `Ada`. Path values fill URI-template placeholders. Template resolution validates path parameters before a request is sent and throws `Error('Invalid path parameter: <name> ...')` if a value resolves a whole segment to `.` or `..` (including `%2e`) or if an empty leading parameter would turn the next segment into a host (for example `/{org}/{repo}` with `org: ''`). For an application endpoint that supports profile expansion, add `query: { include: 'profile' }` beside `path` in `urlParams`; the result becomes `/users/1?include=profile`. Query values become encoded URL parameters. That variant requires your service: the exact-match tutorial fixture returns 404 for it. Serialize nested application objects explicitly if the server expects JSON within a query parameter.
 
 ## Send a body
 

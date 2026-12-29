@@ -12,7 +12,8 @@
  */
 
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { test } from 'node:test';
 import { createMarkdownRenderer, resolveConfig } from 'vitepress';
 import { fileURLToPath } from 'node:url';
@@ -225,7 +226,7 @@ test('missing Chinese page fails before either LLM artifact is written', async (
     }
     for (const path of pageSections.flatMap(section => section.pages))
       for (const prefix of ['', 'zh/']) {
-        if (`${prefix}${path}` === 'zh/reference/viewer/symbols.md') continue;
+        if (`${prefix}${path}` === 'zh/reference/react/symbols.md') continue;
         mkdirSync(dirname(join(wiki, prefix, path)), { recursive: true });
         writeFileSync(
           join(wiki, prefix, path),
@@ -240,7 +241,7 @@ test('missing Chinese page fails before either LLM artifact is written', async (
       { encoding: 'utf8' },
     );
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /zh\/reference\/viewer\/symbols.md/);
+    assert.match(result.stderr, /zh\/reference\/react\/symbols.md/);
     for (const path of ['llms.txt', 'llms-full.txt'])
       assert.equal(readFileSync(join(wiki, path), 'utf8'), 'unchanged');
   } finally {
@@ -281,7 +282,7 @@ test('every sidebar connects all sections with the current context expanded', as
       const links = linksOf(items);
       assert.equal(new Set(links).size, links.length, route);
       assert.ok(links.includes(`${prefix}/guides/http/shared-client`));
-      assert.ok(links.includes(`${prefix}/reference/viewer/symbols`));
+      assert.ok(links.includes(`${prefix}/reference/react/symbols`));
       for (const name of ['guides', 'reference']) {
         const groups = items[sections.indexOf(name)].items.slice(1);
         groups.forEach(group => {
@@ -341,4 +342,81 @@ test('repository and package README links target current documentation routes', 
       }
     }
   }
+});
+
+test('all canonical wiki links resolve to existing pages and avoid removed 5.x routes', () => {
+  const wikiRoot = fileURLToPath(new URL('../', import.meta.url));
+  const removedRoutePatterns = [
+    /(?:^|\/)start\/first-view(?:\.md)?(?:$|[#/])/,
+    /(?:^|\/)guides\/services\/generated-client(?:\.md)?(?:$|[#/])/,
+    /(?:^|\/)guides\/viewer(?:\/|$|\.md)/,
+    /(?:^|\/)examples\/viewer(?:\.md)?(?:$|[#/])/,
+    /(?:^|\/)skills\/openapi-and-generation(?:\.md)?(?:$|[#/])/,
+    /(?:^|\/)reference\/wow(?:\/|$|\.md)/,
+    /(?:^|\/)reference\/generator(?:\/|$|\.md)/,
+    /(?:^|\/)reference\/viewer(?:\/|$|\.md)/,
+  ];
+  const broken = [];
+  const removed = [];
+  for (const section of pageSections) {
+    for (const page of section.pages) {
+      for (const prefix of ['', 'zh/']) {
+        const relPath = `${prefix}${page}`;
+        const absPath = join(wikiRoot, relPath);
+        const source = readFileSync(absPath, 'utf8').replace(
+          /```[\s\S]*?```/g,
+          '',
+        );
+        for (const [, rawHref] of source.matchAll(/\]\(([^)]+)\)/g)) {
+          const href = rawHref.trim().split('#')[0];
+          if (
+            !href ||
+            href.startsWith('http://') ||
+            href.startsWith('https://') ||
+            href.startsWith('mailto:')
+          ) {
+            continue;
+          }
+          if (href.startsWith('/storybook')) continue;
+          const target = href.startsWith('/')
+            ? join(wikiRoot, href.slice(1))
+            : resolve(dirname(absPath), href);
+          const normalizedRel = relative(wikiRoot, target).replaceAll(
+            '\\',
+            '/',
+          );
+          if (
+            removedRoutePatterns.some(
+              pattern => pattern.test(href) || pattern.test(normalizedRel),
+            )
+          ) {
+            removed.push(`${relPath} -> ${rawHref}`);
+            continue;
+          }
+          const candidates = [
+            target,
+            `${target}.md`,
+            join(target, 'index.md'),
+            `${target.replace(/\/$/, '')}.md`,
+          ];
+          const found = candidates.some(
+            candidate => existsSync(candidate) && statSync(candidate).isFile(),
+          );
+          if (!found) {
+            broken.push(`${relPath} -> ${rawHref}`);
+          }
+        }
+      }
+    }
+  }
+  assert.deepEqual(
+    removed,
+    [],
+    `Found links to removed 5.x routes:\n${removed.join('\n')}`,
+  );
+  assert.deepEqual(
+    broken,
+    [],
+    `Found broken relative wiki links:\n${broken.join('\n')}`,
+  );
 });

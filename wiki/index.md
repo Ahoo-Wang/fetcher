@@ -22,20 +22,20 @@ features:
     link: /guides/http/
     linkText: Learn more
   - title: Service clients
-    details: Declare service methods or generate TypeScript clients from an OpenAPI document.
+    details: Declare typed service methods with TypeScript decorators on shared Fetcher clients.
     link: /guides/services/
     linkText: Learn more
   - title: Streaming
-    details: Consume SSE events and manage cancellation, connection lifetimes, and cleanup.
+    details: Consume SSE events and OpenAI streaming completions with cancellation and cleanup.
     link: /guides/streaming/
     linkText: Learn more
   - title: React data flow
     details: Connect request execution, loading, errors, and cancellation to React components.
     link: /guides/react/
     linkText: Learn more
-  - title: Data views
-    details: Tables, filters and saved views with the Ant Design Viewer, deprecated and frozen in the 5.x line; it is replaced by `@ahoo-wang/wow-view-engine` (Wow 9.2+).
-    link: /start/first-view
+  - title: Storage and events
+    details: Persist typed values and coordinate updates across components and browser tabs.
+    link: /guides/integrations/storage-and-events
     linkText: Learn more
   - title: Architecture and choices
     details: Evaluate package boundaries, runtime requirements, and integration responsibilities.

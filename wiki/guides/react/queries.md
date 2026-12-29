@@ -56,7 +56,7 @@ export function UserSearch() {
 
 On mount the empty-name query loads all users. Enter Ada and inspect the network request: method POST, URL `/api/users/search`, body `{ "name": "Ada" }`. The output should contain Ada. Delay the first response and change the name; only the latest execution may publish its result.
 
-The query is controlled: it lives in your `useState` (or a URL, or a parent's state) and the hook re-executes when its content changes. Content is compared deeply, so recreating an equal object on every render does not resend. `autoExecute` defaults to true. For an Apply button, set `autoExecute: false`, update the query, then call `execute()` to send the current query. Pass `query: undefined` while a required input is missing: nothing is sent until it is defined. Neither `undefined` nor `autoExecute: false` cancels work already running; call `abort()` for that. `undefined` is the only "not ready" value; validate business fields before passing a query.
+The query is controlled: it lives in your `useState` (or a URL, or a parent's state) and the hook re-executes when its content changes. Content is compared deeply, so recreating an equal object on every render does not resend. `autoExecute` defaults to true. For an Apply button, set `autoExecute: false`, update the query, then call `execute()` to send the current query. Pass `query: undefined` while a required input is missing: nothing is sent until it is defined, and transitioning to `undefined` aborts any execution in flight. Setting `autoExecute: false` does not cancel work already running; call `abort()` for that. `undefined` is the only "not ready" value; validate business fields before passing a query.
 
 ## Failure and lifetime
 

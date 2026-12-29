@@ -5,7 +5,7 @@ export const zh: LocaleConfig<DefaultTheme.Config>[string] = {
   label: '中文',
   lang: 'zh-CN',
   title: 'Fetcher',
-  description: '类型化 HTTP 客户端、流式响应、React Hooks 与数据 Viewer',
+  description: '类型化 HTTP 客户端、流式响应与 React Hooks',
   themeConfig: {
     sidebarMenuLabel: '目录',
     returnToTopLabel: '返回顶部',

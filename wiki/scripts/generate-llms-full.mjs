@@ -127,7 +127,7 @@ function generate() {
   const indexParts = [
     '# Fetcher',
     '',
-    '> Typed HTTP clients, streaming, React hooks, and data viewers.',
+    '> Typed HTTP clients, streaming, and React hooks.',
     '',
   ];
   const generatedDate = resolveGeneratedDate();

@@ -36,7 +36,7 @@ Import `useExecutePromise` from `@ahoo-wang/fetcher-react` and put these lines i
 | Debounced query: revert or `flush()` | Reverting your query drops the waiting change; `flush()` applies it now             | Discard or apply a typed change            |
 | Component unmount                    | Cleans up hook-owned execution and debounce timers                                  | End the component's work                   |
 
-Each execution is identified by its own `AbortController`: a new execution aborts its predecessor, and only the current controller may write state. A custom promise that ignores its controller may still finish externally, but its result is ignored. A Stop button for a debounced callback request needs both `cancel()` and `abort()`. Each `execute` creates a fresh controller for another attempt.
+Each execution is identified by its own `AbortController`: a new execution aborts its predecessor, and only the current controller may write state. A custom promise that ignores its controller may still finish externally, but its result is ignored. On `useDebouncedExecutePromise` and `useDebouncedFetcher`, `abort()` and `reset()` already clear any pending debounce timer via `cancel()`; if you compose a standalone `useDebouncedCallback` with a separate request, call both `cancel()` and `abort()`. Each `execute` creates a fresh controller for another attempt.
 
 ## Verify cancellation rather than just a cleared screen
 
