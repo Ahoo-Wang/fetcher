@@ -5,11 +5,14 @@ React hooks for Fetcher requests, query state, storage, and events. Use them whe
 ## Install
 
 ```bash
-pnpm add react @ahoo-wang/fetcher @ahoo-wang/fetcher-react
+pnpm add react @ahoo-wang/fetcher @ahoo-wang/fetcher-eventbus @ahoo-wang/fetcher-storage @ahoo-wang/fetcher-react
 ```
 
-Peer dependencies: `react` (`^19.0.0`), `@ahoo-wang/fetcher`, and (when you import
-their hooks) `@ahoo-wang/fetcher-eventbus` or `@ahoo-wang/fetcher-storage`.
+Declared peer dependencies: `react` (`^19.0.0`), `@ahoo-wang/fetcher`,
+`@ahoo-wang/fetcher-eventbus`, and `@ahoo-wang/fetcher-storage`. If your
+application only uses the core promise or HTTP hooks, importing from
+`@ahoo-wang/fetcher-react/core` or `@ahoo-wang/fetcher-react/fetcher` avoids
+loading the storage and eventbus modules at runtime.
 
 > **Security hooks have moved.** `SecurityProvider`, `useSecurity`,
 > `RouteGuard`, `RefreshableRouteGuard` and the rest moved to

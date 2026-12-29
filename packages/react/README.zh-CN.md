@@ -5,11 +5,13 @@
 ## 安装
 
 ```bash
-pnpm add react @ahoo-wang/fetcher @ahoo-wang/fetcher-react
+pnpm add react @ahoo-wang/fetcher @ahoo-wang/fetcher-eventbus @ahoo-wang/fetcher-storage @ahoo-wang/fetcher-react
 ```
 
-Peer 依赖：`react`（`^19.0.0`）、`@ahoo-wang/fetcher`，以及按导入的集成安装对应
-peer 包：`@ahoo-wang/fetcher-eventbus` 或 `@ahoo-wang/fetcher-storage`。
+声明的 Peer 依赖：`react`（`^19.0.0`）、`@ahoo-wang/fetcher`、
+`@ahoo-wang/fetcher-eventbus` 与 `@ahoo-wang/fetcher-storage`。若应用仅使用核心
+Promise 或 HTTP Hook，可从 `@ahoo-wang/fetcher-react/core` 或
+`@ahoo-wang/fetcher-react/fetcher` 子路径导入，以避免在运行时加载存储与事件总线模块。
 
 > **安全 Hook 已迁出。** `SecurityProvider`、`useSecurity`、`RouteGuard`、
 > `RefreshableRouteGuard` 等已迁到 CoSec 仓库的 `@ahoo-wang/cosec-react`。

@@ -31,10 +31,10 @@ Storybook fixture 会拦截发往 `https://api.example.test` 的 `fetch`：`/use
 显式安装 React 包及其声明的 peer 包图：
 
 ```bash
-pnpm add @ahoo-wang/fetcher@^8.0.0 \
-  @ahoo-wang/fetcher-react@^8.0.0 \
-  @ahoo-wang/fetcher-eventbus@^8.0.0 \
-  @ahoo-wang/fetcher-storage@^8.0.0 \
+pnpm add @ahoo-wang/fetcher@^8.1.0 \
+  @ahoo-wang/fetcher-react@^8.1.0 \
+  @ahoo-wang/fetcher-eventbus@^8.1.0 \
+  @ahoo-wang/fetcher-storage@^8.1.0 \
   react@^19.3.1 react-dom@^19.3.1
 ```
 

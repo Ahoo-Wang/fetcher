@@ -11,7 +11,7 @@ Use this guide for a stable HTTP contract with named operations. You will create
 ## 1. Prepare the compiler and server
 
 ```bash
-pnpm add @ahoo-wang/fetcher@^8.0.0 @ahoo-wang/fetcher-decorator@^8.0.0
+pnpm add @ahoo-wang/fetcher@^8.1.0 @ahoo-wang/fetcher-decorator@^8.1.0
 pnpm add -D typescript@6.0.3
 ```
 

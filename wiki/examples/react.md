@@ -31,10 +31,10 @@ The consumer setup below assumes an existing React + TypeScript Vite application
 Install the React package and its declared peer package graph explicitly:
 
 ```bash
-pnpm add @ahoo-wang/fetcher@^8.0.0 \
-  @ahoo-wang/fetcher-react@^8.0.0 \
-  @ahoo-wang/fetcher-eventbus@^8.0.0 \
-  @ahoo-wang/fetcher-storage@^8.0.0 \
+pnpm add @ahoo-wang/fetcher@^8.1.0 \
+  @ahoo-wang/fetcher-react@^8.1.0 \
+  @ahoo-wang/fetcher-eventbus@^8.1.0 \
+  @ahoo-wang/fetcher-storage@^8.1.0 \
   react@^19.3.1 react-dom@^19.3.1
 ```
 

@@ -346,6 +346,15 @@ test('repository and package README links target current documentation routes', 
 
 test('all canonical wiki links resolve to existing pages and avoid removed 5.x routes', () => {
   const wikiRoot = fileURLToPath(new URL('../', import.meta.url));
+  const normalize = path => path.replace(/\/$/, '') || '/';
+  const canonicalRoutes = new Set(
+    pageSections.flatMap(section =>
+      section.pages.flatMap(page => {
+        const route = page.replace(/index\.md$/, '').replace(/\.md$/, '');
+        return [normalize(`/${route}`), normalize(`/zh/${route}`)];
+      }),
+    ),
+  );
   const removedRoutePatterns = [
     /(?:^|\/)start\/first-view(?:\.md)?(?:$|[#/])/,
     /(?:^|\/)guides\/services\/generated-client(?:\.md)?(?:$|[#/])/,
@@ -358,53 +367,78 @@ test('all canonical wiki links resolve to existing pages and avoid removed 5.x r
   ];
   const broken = [];
   const removed = [];
+  const checkTarget = (relPath, absPath, rawHref) => {
+    const trimmed = rawHref.trim().replace(/^['"]|['"]$/g, '');
+    if (!trimmed) return;
+    if (trimmed.startsWith('https://fetcher.ahoo.me')) {
+      const path = new URL(trimmed).pathname;
+      if (path === '/storybook' || path.startsWith('/storybook/')) return;
+      if (removedRoutePatterns.some(pattern => pattern.test(path))) {
+        removed.push(`${relPath} -> ${rawHref}`);
+        return;
+      }
+      if (!canonicalRoutes.has(normalize(path))) {
+        broken.push(`${relPath} -> ${rawHref}`);
+      }
+      return;
+    }
+    const href = trimmed.split('#')[0];
+    if (
+      !href ||
+      href.startsWith('http://') ||
+      href.startsWith('https://') ||
+      href.startsWith('mailto:')
+    ) {
+      return;
+    }
+    if (href.startsWith('/storybook')) return;
+    const target = href.startsWith('/')
+      ? join(wikiRoot, href.slice(1))
+      : resolve(dirname(absPath), href);
+    const normalizedRel = relative(wikiRoot, target).replaceAll('\\', '/');
+    if (
+      removedRoutePatterns.some(
+        pattern => pattern.test(href) || pattern.test(normalizedRel),
+      )
+    ) {
+      removed.push(`${relPath} -> ${rawHref}`);
+      return;
+    }
+    const candidates = [
+      target,
+      `${target}.md`,
+      join(target, 'index.md'),
+      `${target.replace(/\/$/, '')}.md`,
+    ];
+    const found = candidates.some(
+      candidate => existsSync(candidate) && statSync(candidate).isFile(),
+    );
+    if (!found) {
+      broken.push(`${relPath} -> ${rawHref}`);
+    }
+  };
   for (const section of pageSections) {
     for (const page of section.pages) {
       for (const prefix of ['', 'zh/']) {
         const relPath = `${prefix}${page}`;
         const absPath = join(wikiRoot, relPath);
-        const source = readFileSync(absPath, 'utf8').replace(
-          /```[\s\S]*?```/g,
-          '',
-        );
+        const raw = readFileSync(absPath, 'utf8');
+        const frontmatterMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+        if (frontmatterMatch) {
+          for (const [, rawLink] of frontmatterMatch[1].matchAll(
+            /^\s*link:\s*(\S+)/gm,
+          )) {
+            checkTarget(relPath, absPath, rawLink);
+          }
+        }
+        const source = raw.replace(/```[\s\S]*?```/g, '');
         for (const [, rawHref] of source.matchAll(/\]\(([^)]+)\)/g)) {
-          const href = rawHref.trim().split('#')[0];
-          if (
-            !href ||
-            href.startsWith('http://') ||
-            href.startsWith('https://') ||
-            href.startsWith('mailto:')
-          ) {
-            continue;
-          }
-          if (href.startsWith('/storybook')) continue;
-          const target = href.startsWith('/')
-            ? join(wikiRoot, href.slice(1))
-            : resolve(dirname(absPath), href);
-          const normalizedRel = relative(wikiRoot, target).replaceAll(
-            '\\',
-            '/',
-          );
-          if (
-            removedRoutePatterns.some(
-              pattern => pattern.test(href) || pattern.test(normalizedRel),
-            )
-          ) {
-            removed.push(`${relPath} -> ${rawHref}`);
-            continue;
-          }
-          const candidates = [
-            target,
-            `${target}.md`,
-            join(target, 'index.md'),
-            `${target.replace(/\/$/, '')}.md`,
-          ];
-          const found = candidates.some(
-            candidate => existsSync(candidate) && statSync(candidate).isFile(),
-          );
-          if (!found) {
-            broken.push(`${relPath} -> ${rawHref}`);
-          }
+          checkTarget(relPath, absPath, rawHref);
+        }
+        for (const [siteLink] of source.matchAll(
+          /https:\/\/fetcher\.ahoo\.me[^\s)<>"']*/g,
+        )) {
+          checkTarget(relPath, absPath, siteLink);
         }
       }
     }
