@@ -181,8 +181,9 @@ handlers receive the original event. By default, serialization runs after local
 handlers, before posting to the messenger. With `serializeBeforeDispatch: true`,
 `serialize` runs at the start of each emission and its result belongs to that
 emission, so nested or overlapping emissions cannot overwrite its prepared message.
-The messenger post still occurs after local handlers. An early conversion error
-rejects before local dispatch. Each `emit()` captures its starting transformer and
+The messenger post still occurs after local handlers. An early conversion error is
+captured before dispatch, local handlers still run, and `emit()` rejects with that
+error afterward (unless `destroy()` closed the bus in the meantime). Each `emit()` captures its starting transformer and
 this option before awaiting local handlers, so changing or clearing them does not
 change an in-flight message's encoding. Incoming messages are deserialized before any delegate handlers
 run, including handlers registered before the transformer was configured. Without
@@ -233,6 +234,7 @@ type CrossTabMessageHandler = (message: any) => void;
 
 interface CrossTabMessenger {
   postMessage(message: any): void;
+  get onmessage(): CrossTabMessageHandler | null | undefined;
   set onmessage(handler: CrossTabMessageHandler);
   close(): void;
 }

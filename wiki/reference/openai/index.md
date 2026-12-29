@@ -1,7 +1,7 @@
 ---
 prev: false
 title: 'Openai reference'
-description: 'Openai reference — Fetcher 8.0.0'
+description: 'Openai reference — Fetcher 8.1.0'
 ---
 
 # Openai reference
@@ -16,7 +16,7 @@ pnpm add @ahoo-wang/fetcher-openai @ahoo-wang/fetcher @ahoo-wang/fetcher-eventst
 
 The command includes OpenAI → Decorator/EventStream → Fetcher. Prebuilt clients do not require decorator syntax in your application; custom decorated classes do. Streaming additionally needs the [EventStream runtime APIs](../eventstream/index.md).
 
-Version **8.0.0** declares Node **>=18.20.8** for consumers. Repository development requires Node **>=22.12.0** and pnpm **10.34.9**.
+Version **8.1.0** declares Node **>=18.20.8** for consumers. Repository development requires Node **>=22.12.0** and pnpm **10.34.9**.
 
 ## Minimal example
 

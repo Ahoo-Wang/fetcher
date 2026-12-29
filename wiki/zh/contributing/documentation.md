@@ -28,7 +28,7 @@ Reference 新专题加入 .vitepress/config/reference.mjs；该清单为导航�
 
 ## 验证示例和图表
 
-示例包含导入与必要上下文，明确标注应用接口和外部演示服务，不包含私密凭据。通过公开包入口检查类型；生成客户端需真实运行生成器并检查名称，不能编造示例导入。
+示例包含导入与必要上下文，明确标注应用接口和外部演示服务，不包含私密凭据。通过公开包入口检查类型，并对照 `packages/<package>/src/index.ts` 核实每个符号，不编造示例导入。
 
 Mermaid 节点填充使用 #2d333b、边框 #6d5dfc、文字 #e6edf3。sequenceDiagram 使用 autonumber，标签换行用 `<br>`。修改后执行：
 

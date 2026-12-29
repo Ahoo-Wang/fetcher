@@ -38,7 +38,7 @@ events.destroy();
 - 为彼此独立的处理器提供并行传递。
 - `once` 处理器和唯一处理器名称。
 - 通过 `EventBus<Events>` 管理命名事件映射。
-- 基于 BroadcastChannel 或 Storage 的跨标签页消息。
+- 在浏览器或 Worker 中提供基于 BroadcastChannel 或 Storage 的跨标签页消息（服务端默认仅本地派发，除非显式传入 `messenger`）。
 - 使用 `off()` 与 `destroy()` 显式清理生命周期。
 
 ## 文档

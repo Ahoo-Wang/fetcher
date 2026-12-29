@@ -187,6 +187,7 @@ interface ChatRequest {
   stream?: boolean;
   stream_options?: { include_usage?: boolean }; // include_usage: a final chunk carries usage
   temperature?: number;
+  max_completion_tokens?: number;
   max_tokens?: number;
   top_p?: number;
   frequency_penalty?: number;
@@ -205,6 +206,7 @@ interface ChatToolFunction {
   name: string;
   description?: string;
   parameters?: Record<string, unknown>; // JSON Schema object
+  strict?: boolean | null;
 }
 
 interface ChatTool {
@@ -213,7 +215,10 @@ interface ChatTool {
 }
 
 type ChatToolChoice =
-  'none' | 'auto' | { type: 'function'; function: { name: string } };
+  | 'none'
+  | 'auto'
+  | 'required'
+  | { type: 'function'; function: { name: string } };
 
 interface Message {
   content?: string | null;
@@ -242,6 +247,14 @@ interface Usage {
   completion_tokens: number;
   prompt_tokens: number;
   total_tokens: number;
+  [property: string]: any;
+}
+
+interface ChatErrorDetail {
+  message?: string;
+  type?: string | null;
+  code?: string | number | null;
+  param?: string | null;
   [property: string]: any;
 }
 ```
@@ -414,4 +427,5 @@ try {
 - [ChatClient](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/chatClient.ts) - Decorator-based chat client
 - [Chat Types](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts) - ChatRequest, ChatResponse, Message types
 - [CompletionStreamResultExtractor](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/completionStreamResultExtractor.ts) - DoneDetector and streaming extractor
+- [ChatStreamError](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/chatStreamError.ts) - ChatStreamError and ChatErrorDetail for 200 SSE stream errors
 - [Tests](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/test/openai.test.ts) - Usage examples

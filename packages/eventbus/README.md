@@ -39,7 +39,7 @@ events.destroy();
 - Parallel delivery for independent handlers.
 - `once` handlers and unique handler names.
 - Named event maps through `EventBus<Events>`.
-- BroadcastChannel or storage-backed cross-tab messaging.
+- BroadcastChannel or storage-backed cross-tab messaging in browsers/workers (defaults to local-only on servers unless an explicit `messenger` is passed).
 - Explicit `off()` and `destroy()` lifecycle cleanup.
 
 ## Documentation

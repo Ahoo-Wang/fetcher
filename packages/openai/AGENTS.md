@@ -31,15 +31,20 @@ pnpm --filter @ahoo-wang/fetcher-openai clean
 
 ```
 src/
-  openai.ts          — OpenAI API client (decorator-based service)
-  index.ts            — Barrel export
-  chat/               — Chat completion types and API
+  openai.ts                                 — OpenAI API client (OpenAI, OpenAIOptions)
+  index.ts                                  — Barrel export
+  chat/
+    chatClient.ts                           — Decorator-based ChatClient & ChatClientOptions
+    chatStreamError.ts                      — ChatStreamError & ChatErrorDetail for 200 SSE stream errors
+    completionStreamResultExtractor.ts      — DoneDetector & CompletionStreamResultExtractor
+    types.ts                                — ChatRequest, ChatResponse, Message, Choice, Usage, tool types
+    index.ts                                — Chat barrel export
 ```
 
 ### Key Concepts
 
 - **OpenAI Client**: Decorator-based API service for OpenAI's chat completion API
-- **Streaming**: Uses eventstream's `jsonEventStream()` for streaming chat responses
+- **Streaming & Error Detection**: Uses eventstream's `jsonEventStream()` via `CompletionStreamResultExtractor` (terminated by `DoneDetector`); errors the stream with `ChatStreamError` (`ChatErrorDetail`) when a `200` SSE frame contains a top-level `error` field or `event: error`
 - **Decorator Pattern**: Uses `@api`, `@post` decorators from fetcher-decorator
 
 ## Dependencies

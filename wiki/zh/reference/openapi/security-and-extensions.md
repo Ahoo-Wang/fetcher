@@ -1,6 +1,6 @@
 ---
 title: '安全与扩展'
-description: '安全与扩展 — Fetcher 8.0.0'
+description: '安全与扩展 — Fetcher 8.1.0'
 ---
 
 # 安全与扩展
@@ -20,7 +20,7 @@ description: '安全与扩展 — Fetcher 8.0.0'
 
 ## 扩展
 
-`Extensible` 允许模板键族 `x-${string}`，值为 any。多数文档对象继承它，`Reference` 与 `SecurityRequirement` 除外。`CommonExtensions` 单独命名 `x-internal`、`x-deprecated`（message/since/removedIn/replacement）、`x-tags`、`x-examples`、`x-order`、`x-group`。它不会自动合并到每个 Extensible 对象，也不实现生成器行为。生成器专用 Wow 扩展见[识别规则](../generator/wow-discovery)。
+`Extensible` 允许模板键族 `x-${string}`，值为 any。多数文档对象继承它，`Reference` 与 `SecurityRequirement` 除外。`CommonExtensions` 单独命名 `x-internal`、`x-deprecated`（message/since/removedIn/replacement）、`x-tags`、`x-examples`、`x-order`、`x-group`。它不会自动合并到每个 Extensible 对象，也不实现运行时或代码生成行为。
 
 ## 完整示例
 

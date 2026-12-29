@@ -43,10 +43,10 @@ const user = await api.get<User>(
 ## Core capabilities
 
 - Native `Response` by default; JSON, text, blob, bytes, or custom extraction.
-- URI-template and Express-style path parameters plus query parameters.
+- URI-template and Express-style path parameters (rejecting dot-segment traversal and empty leading segments) plus query parameters.
 - Ordered request, response, and error interceptors.
 - Client and request-level timeouts with abort support.
-- Custom status validation and typed Fetcher errors.
+- Custom status validation and typed Fetcher errors with credential-safe `toJSON()`, redacted URLs/headers, and non-enumerable `exchange`/`request` context.
 - Named Fetcher registration for multiple backends.
 - A `fetch` option for runtimes, frameworks, or tests that supply their own.
 

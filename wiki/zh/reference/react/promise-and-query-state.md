@@ -1,6 +1,6 @@
 ---
 title: 'Promise 与查询状态'
-description: 'Promise 与查询状态 — @ahoo-wang/fetcher-react 8.0.0'
+description: 'Promise 与查询状态 — @ahoo-wang/fetcher-react 8.1.0'
 ---
 
 # Promise 与查询状态
@@ -26,7 +26,7 @@ description: 'Promise 与查询状态 — @ahoo-wang/fetcher-react 8.0.0'
 
 supplier 必须把 signal 传给 I/O 才能停止实际工作；即使 supplier 忽略取消，Hook 也会忽略已取消执行的结果。卸载会取消当前执行；卸载后 `execute` 直接解析为 idle，不运行 supplier。
 
-执行从调用 `execute` 时起就是当前执行，早于被它替代的执行被取消。因此在 `onAbort` 或 abort 监听器中调用的 `execute` 会再替代它，并仍可被 `abort()`、`reset()` 和卸载取消。在 passive effect 之前重新连接的 layout effect（StrictMode 重放、`Activity` 再次显示）会等它们完成后才运行 supplier；在此期间更晚的 `execute` 或 `abort()` 会取消它，最后一次调用仍然胜出。
+执行从调用 `execute` 时起就是当前执行，早于被它替代的执行被取消。因此在 `onAbort` 或 abort 监听器中调用的 `execute` 会再替代它，并仍可被 `abort()`、`reset()` 和卸载取消。在 StrictMode 重放或 `Activity` 再次显示时，若子组件的 layout effect 早于父组件运行，它会等待一个微任务让本次提交的 layout effect 完成重新激活（即使 passive effect 被推迟到下一个宏任务）后再运行 supplier；在此期间更晚的 `execute` 或 `abort()` 会取消它，最后一次调用仍然胜出。
 
 根据解析出的状态分支，而不是捕获异常：
 
@@ -49,7 +49,7 @@ else if (status === 'error') toast(error!.message);
 | 首次渲染              | 挂载时将执行（query 已定义且 `autoExecute` 开启）则为 `loading`，除非指定了 `initialStatus`；否则为 `idle`。 |
 | `execute()` 返回值    | 立即执行当前查询并解析为最终状态，与 `useExecutePromise` 的 `execute` 相同。改变查询会取消在途查询。         |
 
-暂停自动执行可设置 `autoExecute: false` 或传入 `query: undefined`；两者都不会取消已经运行的操作。调用 `abort()` 取消它，或调用 `reset()` 同时清除已显示的结果。
+暂停自动执行且不取消已在运行的操作，请设置 `autoExecute: false`（需取消时调用 `abort()`，同时清除已显示结果请调用 `reset()`）。传入 `query: undefined` 既标记查询未就绪，也会中止任何在途执行。
 
 ## 选择状态、执行与查询所有权 {#ownership}
 
@@ -118,7 +118,7 @@ export function usePromiseState<R = unknown, E = FetcherError>(
 ): UsePromiseStateReturn<R, E>;
 ```
 
-[packages/react/src/core/usePromiseState.ts:119](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/usePromiseState.ts#L119)
+[packages/react/src/core/usePromiseState.ts:124](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/usePromiseState.ts#L124)
 
 ### PromiseStatus {#api-PromiseStatus}
 
@@ -158,7 +158,7 @@ export interface UsePromiseStateOptions {
 }
 ```
 
-[packages/react/src/core/usePromiseState.ts:96](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/usePromiseState.ts#L96)
+[packages/react/src/core/usePromiseState.ts:101](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/usePromiseState.ts#L101)
 
 ### UsePromiseStateReturn {#api-UsePromiseStateReturn}
 
@@ -174,7 +174,7 @@ export interface UsePromiseStateReturn<
 }
 ```
 
-[packages/react/src/core/usePromiseState.ts:105](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/usePromiseState.ts#L105)
+[packages/react/src/core/usePromiseState.ts:110](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/usePromiseState.ts#L110)
 
 ## 显式执行 {#execution-contracts}
 
@@ -186,7 +186,7 @@ export function useExecutePromise<R = unknown, E = FetcherError>(
 ): UseExecutePromiseReturn<R, E>;
 ```
 
-[packages/react/src/core/useExecutePromise.ts:116](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/useExecutePromise.ts#L116)
+[packages/react/src/core/useExecutePromise.ts:122](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/useExecutePromise.ts#L122)
 
 ### UseExecutePromiseOptions {#api-UseExecutePromiseOptions}
 

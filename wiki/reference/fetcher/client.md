@@ -1,6 +1,6 @@
 ---
 title: 'Client and registration'
-description: 'Client and registration — @ahoo-wang/fetcher 8.0.0'
+description: 'Client and registration — @ahoo-wang/fetcher 8.1.0'
 ---
 
 # Client and registration
@@ -9,11 +9,11 @@ Create a `Fetcher` for shared URL, headers, timeout, and interceptor policy. Req
 
 ## Construction and defaults {#construction}
 
-`new Fetcher(options?: FetcherOptions)` accepts the following options. Supplying an options object requires `baseURL`; omitting the object uses `DEFAULT_OPTIONS`.
+`new Fetcher(options?: FetcherOptions)` accepts the following options. All options are optional; omitted fields (or omitting the object) fall back to `DEFAULT_OPTIONS`.
 
 | Option                                                                                   | Default                           | Contract                                                                                                                                                                                                                                |
 | ---------------------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `baseURL: string`                                                                        | `''`                              | Used by the mutable `urlBuilder`; relative URLs still need a runtime that accepts them.                                                                                                                                                 |
+| `baseURL?: string`                                                                       | `''`                              | Used by the mutable `urlBuilder`; relative URLs still need a runtime that accepts them.                                                                                                                                                 |
 | `headers?: RequestHeaders`                                                               | `{}`                              | No `Content-Type` by default; the [body interceptor](./requests.md#body) sets it from the body. The client keeps its own copy of a supplied object. Each request gets a defensive, case-insensitive merge.                              |
 | `timeout?: number`                                                                       | `undefined`                       | Milliseconds; no timer until configured. Request `0` disables the inherited timeout.                                                                                                                                                    |
 | `urlTemplateStyle?`                                                                      | `UrlTemplateStyle.UriTemplate`    | `{id}` syntax; `Express` selects `:id`.                                                                                                                                                                                                 |

@@ -6,7 +6,7 @@ description: 选择满足当前需求的最小客户端层，并明确应用仍�
 
 # 架构与选型
 
-从解决当前问题的一层开始。`Fetcher` 发送 HTTP 请求，提供共享默认配置、拦截器和结果提取；它不要求 React、Wow 后端或认证服务。配置与请求管线见 [packages/fetcher/src/fetcher.ts:150](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L150)。
+从解决当前问题的一层开始。`Fetcher` 发送 HTTP 请求，提供共享默认配置、拦截器和结果提取；它不要求 React、Wow 后端或认证服务。配置与请求管线见 [packages/fetcher/src/fetcher.ts:140](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L140)。
 
 | 需要决定什么         | 阅读                                   | 决策结果                                   |
 | -------------------- | -------------------------------------- | ------------------------------------------ |
@@ -21,9 +21,9 @@ description: 选择满足当前需求的最小客户端层，并明确应用仍�
 
 普通端点从 [HTTP 指南](../guides/http/index.md) 开始；端点声明重复时阅读[服务指南](../guides/services/index.md)；组件需要请求状态时阅读 [React 指南](../guides/react/index.md)。
 
-每增加一层都会引入契约。SSE 需要可读事件流。安装客户端不会创造这些服务端能力。流提取对可读响应体的检查见 [packages/eventstream/src/eventStreamResultExtractor.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/eventStreamResultExtractor.ts#L41)。
+每增加一层都会引入契约。SSE 需要可读事件流。安装客户端不会创造这些服务端能力。流提取对可读响应体的检查见 [packages/eventstream/src/eventStreamResultExtractor.ts:49](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/eventStreamResultExtractor.ts#L49)。
 
-Wow 客户端、其 React Hook、生成器和数据视图组件已迁往 Wow 仓库，见[已迁出的包](./package-boundaries.md#packages-that-moved-to-the-wow-repository)。
+基于 Fetcher 构建的外部平台集成位于各自仓库：Wow 客户端、OpenAPI 代码生成与数据视图见 [Wow 集成指南](../guides/integrations/wow.md)，CoSec 认证见 [CoSec 迁移指南](../guides/integrations/cosec.md)，包拆分关系见[包边界](./package-boundaries.md#packages-that-moved-to-the-wow-repository)。
 
 ## 在边界内理解保证
 

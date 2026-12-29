@@ -6,7 +6,7 @@ description: Choose the smallest client layer and identify the responsibilities 
 
 # Architecture and choices
 
-Start with the layer that solves your current problem. `Fetcher` sends HTTP requests and provides shared defaults, interceptors, and result extraction. It does not require React, a Wow backend, or an authentication service. Its configuration and request pipeline live in [packages/fetcher/src/fetcher.ts:150](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L150).
+Start with the layer that solves your current problem. `Fetcher` sends HTTP requests and provides shared defaults, interceptors, and result extraction. It does not require React, a Wow backend, or an authentication service. Its configuration and request pipeline live in [packages/fetcher/src/fetcher.ts:140](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/fetcher.ts#L140).
 
 | Your decision                             | Read                                                | What you will decide                                                   |
 | ----------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -21,9 +21,9 @@ Start with the layer that solves your current problem. `Fetcher` sends HTTP requ
 
 Use the [HTTP guides](../guides/http/index.md) for ordinary endpoints, [service guides](../guides/services/index.md) when endpoint declarations repeat, and [React guides](../guides/react/index.md) when components need request state.
 
-Each added layer has a contract. SSE needs a readable event stream. Installing a client does not create those server capabilities. Stream extraction checks for a readable body in [packages/eventstream/src/eventStreamResultExtractor.ts:41](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/eventStreamResultExtractor.ts#L41).
+Each added layer has a contract. SSE needs a readable event stream. Installing a client does not create those server capabilities. Stream extraction checks for a readable body in [packages/eventstream/src/eventStreamResultExtractor.ts:49](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/eventstream/src/eventStreamResultExtractor.ts#L49).
 
-The Wow client, its React hooks, the generator and the data-view components moved to the Wow repository; see [packages that moved](./package-boundaries.md#packages-that-moved-to-the-wow-repository).
+External platform integrations built on Fetcher live in their own repositories: Wow clients, OpenAPI generation, and data views in the [Wow integration guide](../guides/integrations/wow.md), and CoSec authentication in the [CoSec migration guide](../guides/integrations/cosec.md). See [package boundaries](./package-boundaries.md#packages-that-moved-to-the-wow-repository) for the package split.
 
 ## Keep guarantees at their boundary
 

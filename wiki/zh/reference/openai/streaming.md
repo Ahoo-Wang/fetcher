@@ -1,6 +1,6 @@
 ---
 title: '流式聊天补全'
-description: '流式聊天补全 — Fetcher 8.0.0'
+description: '流式聊天补全 — Fetcher 8.1.0'
 ---
 
 # 流式聊天补全
@@ -9,11 +9,12 @@ description: '流式聊天补全 — Fetcher 8.0.0'
 
 ## 提取与终止
 
-| 导出                                            | 契约                                                                                                                                         |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DoneDetector(event: ServerSentEvent): boolean` | 原始 event.data 精确等于 `[DONE]` 才为 true，不 trim、不忽略大小写                                                                           |
-| `CompletionStreamResultExtractor(exchange)`     | 要求带可读 body 的 SSE 响应，接受任意 Response 实现；返回以 DoneDetector 结束的 JSON 事件流；遇到报告错误的事件时以 `ChatStreamError` 失败   |
-| `ChatStreamError`                               | 一种 `FetcherError`：`error` 是服务端发送的内容（`ChatErrorDetail` 或字符串，不做校验）；服务端的 message 是文本时直接采用，否则使用通用文案 |
+| 导出                                            | 契约                                                                                                                                                                                                 |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DoneDetector(event: ServerSentEvent): boolean` | 原始 event.data 精确等于 `[DONE]` 才为 true，不 trim、不忽略大小写                                                                                                                                   |
+| `CompletionStreamResultExtractor(exchange)`     | 要求带可读 body 的 SSE 响应，接受任意 Response 实现；返回以 DoneDetector 结束的 JSON 事件流；遇到报告错误的事件时以 `ChatStreamError` 失败                                                           |
+| `ChatStreamError`                               | 一种 `FetcherError`，通过 `readonly error: ChatErrorDetail \| string` 保存服务端发送的内容（不做校验）；服务端提供文本 message 时直接采用，否则使用 `'The chat completion stream reported an error'` |
+| `ChatErrorDetail`                               | 服务端流式错误的可扩展结构：可选 `message?: string`、`type?: string \| null`、`code?: string \| number \| null`、`param?: string \| null` 及任意附加属性                                             |
 
 终止标记在 JSON 解析前识别，不作为 ChatResponse 发出。其他无效 JSON 会使流消费失败。在 `data: [DONE]` 之前结束的流（连接中断或服务端提前停止）会在迭代时以 `@ahoo-wang/fetcher-eventstream` 的 `EventStreamIncompleteError` 失败，不会把不完整的回答当成完整回答。出于同样原因，带顶层 `error` 的事件会使流以 `ChatStreamError` 失败：服务端或网关在返回 200 之后失败时就在这里报告，有时夹在仍带 `choices` 的普通分片中。名为 `error` 的事件（`event: error`）也一样，此时其 data 就是错误本身。`error` 为 `null` 时按普通分片处理。请求 Promise 成功只表示拿到了流，读取时仍可能失败。提取器不拼接 choices、不执行工具调用、不估计 usage，也不重连。
 

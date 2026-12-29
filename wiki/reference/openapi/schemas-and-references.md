@@ -1,6 +1,6 @@
 ---
 title: 'Schemas and references'
-description: 'Schemas and references — Fetcher 8.0.0'
+description: 'Schemas and references — Fetcher 8.1.0'
 ---
 
 # Schemas and references
@@ -16,16 +16,16 @@ Use `Schema` for payload shape and `Components` to name reusable definitions. Op
 | Flags       | nullable, readOnly, writeOnly, deprecated are optional booleans                                                                                             |
 | Numbers     | minimum/maximum/multipleOf are numbers; exclusiveMinimum/exclusiveMaximum accept boolean or number                                                          |
 | Strings     | minLength/maxLength numbers, pattern string                                                                                                                 |
-| Arrays      | items is one Schema/Reference; minItems/maxItems numbers, uniqueItems boolean                                                                               |
+| Arrays      | `items` is `Schema \| Reference` (excluding boolean schemas); `minItems`/`maxItems` numbers, `uniqueItems` boolean                                          |
 | Objects     | properties maps names to Schema/Reference; required is string[]; minProperties/maxProperties numbers; additionalProperties accepts boolean/Schema/Reference |
 | Composition | allOf/anyOf/oneOf arrays, not one Schema/Reference                                                                                                          |
 | Metadata    | discriminator, xml and externalDocs                                                                                                                         |
 
-`SchemaType` includes string, number, integer, boolean, array, object, null. This supports 3.0 and 3.1 notation together (`nullable`, type arrays, `$schema`, const, numeric exclusive bounds) and, all optional, the JSON Schema 2020-12 keywords 3.1 schemas use: `$id`, `$anchor`, `$dynamicAnchor`, `$comment`, `$defs`, `examples`, `contentMediaType`/`contentEncoding`/`contentSchema`, `prefixItems`, `contains`/`minContains`/`maxContains`, `unevaluatedItems`, `patternProperties`, `propertyNames`, `dependentRequired`, `dependentSchemas`, `unevaluatedProperties` and `if`/`then`/`else`. It is still not a complete 2020-12 model: there is no boolean Schema alternative, and a sibling `$ref` is not declared on Schema, because `'$ref' in value` is how code tells a Reference from a Schema. `OpenAPI.paths` stays required, although 3.1 allows a document with only components or webhooks; pass `paths: {}` for one.
+`SchemaType` includes string, number, integer, boolean, array, object, null. This supports 3.0 and 3.1 notation together (`nullable`, type arrays, `$schema`, const, numeric exclusive bounds) and, all optional, the JSON Schema 2020-12 keywords 3.1 schemas use: `$id`, `$anchor`, `$dynamicAnchor`, `$dynamicRef`, `$comment`, `$defs`, `examples`, `contentMediaType`/`contentEncoding`/`contentSchema`, `prefixItems`, `contains`/`minContains`/`maxContains`, `unevaluatedItems`, `patternProperties`, `propertyNames`, `dependentRequired`, `dependentSchemas`, `unevaluatedProperties` and `if`/`then`/`else`. It is still not a complete 2020-12 model: `items` stays `Schema | Reference` (no boolean schema alternative), and a sibling `$ref` is not declared on Schema, because `'$ref' in value` is how code tells a Reference from a Schema. `OpenAPI.paths` stays required, although 3.1 allows a document with only components or webhooks; pass `paths: {}` for one.
 
 ## References and components
 
-`Reference` contains only `$ref: string`. It neither verifies target existence nor resolves local/remote pointers. `IsReference<T>` is a distributive conditional type selecting union members assignable to `{ $ref: string }`; it is not a runtime type guard.
+`Reference` requires `$ref: string` and accepts optional OpenAPI 3.1 override fields `summary?: string` and `description?: string`. It neither verifies target existence nor resolves local/remote pointers. `IsReference<T>` is a distributive conditional type selecting union members assignable to `{ $ref: string }`; it is not a runtime type guard.
 
 `Components` holds optional named maps of schemas, responses, parameters, examples, requestBodies, headers, securitySchemes, links, callbacks and pathItems (3.1). Each map value also accepts Reference. `ComponentTypeMap` maps those same keys to the corresponding non-reference object type for generic code.
 
@@ -149,22 +149,53 @@ export interface Schema extends Extensible {
 
   // External documentation
   externalDocs?: ExternalDocumentation;
+
+  // JSON Schema 2020-12 keywords (OpenAPI 3.1)
+  $id?: string;
+  $anchor?: string;
+  $dynamicAnchor?: string;
+  $dynamicRef?: string;
+  $comment?: string;
+  $defs?: Record<string, Schema | Reference>;
+  examples?: any[];
+
+  contentMediaType?: string;
+  contentEncoding?: string;
+  contentSchema?: Schema | Reference;
+
+  prefixItems?: Array<Schema | Reference>;
+  contains?: Schema | Reference;
+  minContains?: number;
+  maxContains?: number;
+  unevaluatedItems?: boolean | Schema | Reference;
+
+  patternProperties?: Record<string, Schema | Reference>;
+  propertyNames?: Schema | Reference;
+  dependentRequired?: Record<string, string[]>;
+  dependentSchemas?: Record<string, Schema | Reference>;
+  unevaluatedProperties?: boolean | Schema | Reference;
+
+  if?: Schema | Reference;
+  then?: Schema | Reference;
+  else?: Schema | Reference;
 }
 ```
 
 ### Reference {#reference}
 
-[packages/openapi/src/reference.ts:23](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/reference.ts#L23)
+[packages/openapi/src/reference.ts:25](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/reference.ts#L25)
 
 ```ts
 export interface Reference {
   $ref: string;
+  summary?: string;
+  description?: string;
 }
 ```
 
 ### IsReference {#isreference}
 
-[packages/openapi/src/reference.ts:30](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/reference.ts#L30)
+[packages/openapi/src/reference.ts:36](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/reference.ts#L36)
 
 ```ts
 export type IsReference<T> = T extends { $ref: string } ? T : never;

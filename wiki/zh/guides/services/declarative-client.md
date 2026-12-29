@@ -1,4 +1,5 @@
 ---
+next: false
 title: 创建声明式服务
 description: 定义、调用并验证带显式请求绑定的装饰器服务。
 ---
@@ -10,7 +11,7 @@ description: 定义、调用并验证带显式请求绑定的装饰器服务。
 ## 1. 准备编译器和服务端
 
 ```bash
-pnpm add @ahoo-wang/fetcher@^8.0.0 @ahoo-wang/fetcher-decorator@^8.0.0
+pnpm add @ahoo-wang/fetcher@^8.1.0 @ahoo-wang/fetcher-decorator@^8.1.0
 pnpm add -D typescript@6.0.3
 ```
 

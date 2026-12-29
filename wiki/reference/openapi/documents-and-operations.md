@@ -1,11 +1,11 @@
 ---
 title: 'Documents and operations'
-description: 'Documents and operations — Fetcher 8.0.0'
+description: 'Documents and operations — Fetcher 8.1.0'
 ---
 
 # Documents and operations
 
-Use these types to author an OpenAPI document or describe input to the [generator](../generator/). They describe data; they do not fetch a document, enforce the OpenAPI specification, or execute an operation.
+Use these types to author an OpenAPI document or describe input to OpenAPI tooling. They describe data; they do not fetch a document, enforce the OpenAPI specification, or execute an operation.
 
 ## Document contract
 
@@ -23,7 +23,7 @@ Use these types to author an OpenAPI document or describe input to the [generato
 
 `Parameter` requires `name` and `in` (`query`, `header`, `path`, `cookie`). All serialization hints (`style`, `explode`, `allowReserved`, `allowEmptyValue`) are optional; the package supplies no runtime defaults. It does not enforce path-parameter `required: true`, or mutual exclusion of schema/content and example/examples.
 
-`RequestBody` requires a media-type-to-`MediaType` content map. `MediaType` can contain a Schema/Reference, examples, and per-property `Encoding`. `Header` has parameter-like fields without name/in. `Responses` maps status codes and ranges (`HttpStatusCodeKey`, such as `200` or `2XX`) to `Response | Reference | undefined`, with optional default. A Response requires description. `Link` describes another operation by ID/ref; `Callback` maps runtime expressions (`CallbackExpression`: `$request.body#/url`, or a string embedding `{$...}`) to PathItem. Paths, Responses and Callback also accept `x-*` extensions with any value. Their keys are template literal types rather than `string`, because a `string` index signature would require every extension value to be a PathItem or Response; index them with such a key (a plain `string` key does not compile under `noImplicitAny`), or iterate with `Object.entries`, which also yields the extensions. None follows links, sends callbacks, negotiates content, or validates response status.
+`RequestBody` requires a media-type-to-`MediaType` content map. `MediaType` can contain a Schema/Reference, examples, and per-property `Encoding`. `Header` has parameter-like fields without name/in. `Responses` maps status codes and ranges (`HttpStatusCodeKey`, such as `200` or `2XX`) to `Response | Reference | undefined`, with optional default. A Response requires description. `Link` describes another operation by ID/ref; `Callback` maps runtime expressions or static callback URLs (`CallbackExpression`: `$request.body#/url`, a string embedding `{$...}`, `https://...`, or `/...`) to PathItem. Paths, Responses and Callback also accept `x-*` extensions with any value. Their keys are template literal types rather than `string`, because a `string` index signature would require every extension value to be a PathItem or Response; index them with such a key (a plain `string` key does not compile under `noImplicitAny`), or iterate with `Object.entries`, which also yields the extensions. None follows links, sends callbacks, negotiates content, or validates response status.
 
 ## Complete document
 
@@ -325,7 +325,7 @@ export type HttpStatusCodeKey = `${1 | 2 | 3 | 4 | 5}${string}`;
 
 ### Callback {#callback}
 
-[packages/openapi/src/responses.ts:93](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/responses.ts#L93)
+[packages/openapi/src/responses.ts:99](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/responses.ts#L99)
 
 ```ts
 export interface Callback extends Extensible {
@@ -335,10 +335,14 @@ export interface Callback extends Extensible {
 
 ### CallbackExpression {#callbackexpression}
 
-[packages/openapi/src/responses.ts:84](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/responses.ts#L84)
+[packages/openapi/src/responses.ts:86](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openapi/src/responses.ts#L86)
 
 ```ts
-export type CallbackExpression = `$${string}` | `${string}{$${string}`;
+export type CallbackExpression =
+  | `$${string}`
+  | `${string}{$${string}`
+  | `${string}://${string}`
+  | `/${string}`;
 ```
 
 ### Tag {#tag}

@@ -19,6 +19,7 @@ Install `@ahoo-wang/fetcher`, `@ahoo-wang/fetcher-openai` and `@ahoo-wang/fetche
 ```ts
 import { Fetcher, ExchangeError } from '@ahoo-wang/fetcher';
 import {
+  ChatStreamError,
   CompletionStreamResultExtractor,
   type ChatResponse,
 } from '@ahoo-wang/fetcher-openai';
@@ -65,7 +66,9 @@ export async function streamAnswer(
     }
   } catch (error) {
     if (signal.aborted) return;
-    if (error instanceof ExchangeError) {
+    if (error instanceof ChatStreamError) {
+      console.error('Stream error:', error.error);
+    } else if (error instanceof ExchangeError) {
       console.error('HTTP status:', error.exchange.response?.status);
     }
     throw error;
@@ -85,7 +88,7 @@ The reader lock is released after success or failure. If the consumer fails befo
 
 Mock fetch with a `Response` whose content type is `text/event-stream` and body is `data: {"choices":[{"delta":{"content":"Hello"}}]}\n\ndata: [DONE]\n\n`. Assert that `onText` receives `Hello`. Also test malformed JSON, a body that ends before `[DONE]`, and an aborted request. Restore fetch after the isolated test. This checks the client without spending provider quota.
 
-Network/status errors reject the initial request; malformed SSE/JSON, transport failure, an error the server reports inside the stream (`ChatStreamError`), or a stream that ends before `[DONE]` (`EventStreamIncompleteError`) can reject a later read. Handle both. Avoid automatically replaying a partially displayed answer: retry starts a new completion.
+Network/status errors reject the initial request; malformed SSE/JSON, transport failure, an error the server reports inside a `200` stream (`ChatStreamError`, triggered by a top-level `error` field—even alongside `choices`—or an `event: error` frame, exposing `error: ChatErrorDetail | string`), or a stream that ends before `[DONE]` (`EventStreamIncompleteError`) can reject a later read. Handle both. Avoid automatically replaying a partially displayed answer: retry starts a new completion.
 
 ## When you do not need caller-owned cancellation
 

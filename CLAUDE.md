@@ -77,7 +77,7 @@ The Wow-coupled packages live in [Ahoo-Wang/Wow](https://github.com/Ahoo-Wang/Wo
 
 CoSec authentication lives in the CoSec repository under `typescript/`, versioned with CoSec: `@ahoo-wang/cosec-fetcher` (was `fetcher-cosec`) and `@ahoo-wang/cosec-react` (the security hooks from `fetcher-react`). Docs: https://cosec.ahoo.me/integration/clients; migration page: `wiki/guides/integrations/cosec.md`. Fetcher 6.x (`6.x` branch) is the last line that carries `@ahoo-wang/fetcher-cosec`, for applications whose server runs CoSec 7.x; fetcher 8 carries none.
 
-Dependencies run one way, **Wow → fetcher** and **CoSec → fetcher**: no package, integration test or documentation example here may depend on `@ahoo-wang/wow-*`, `@ahoo-wang/cosec-*` or `@ahoo-wang/fetcher-cosec` (checked by `.github/scripts/dependency-direction.mjs` in Engineering Quality). `downstream-wow.yml` runs Wow's TypeScript tests against changes to the core packages Wow uses: `fetcher`, `decorator`, `eventstream` and `openapi` (advisory). `downstream-cosec.yml` does the same for CoSec's TypeScript against its peers `fetcher`, `eventbus` and `storage`, on CoSec's own Node and pnpm (advisory).
+Dependencies run one way, **Wow → fetcher** and **CoSec → fetcher**: no package, integration test or documentation example here may depend on `@ahoo-wang/wow-*`, `@ahoo-wang/cosec-*` or `@ahoo-wang/fetcher-cosec` (checked by `.github/scripts/dependency-direction.mjs` in Engineering Quality). `downstream-wow.yml` runs Wow's TypeScript tests against changes to the core packages Wow uses: `fetcher`, `decorator`, `eventstream`, `openapi`, and `react` (advisory). `downstream-cosec.yml` does the same for CoSec's TypeScript against its peers `fetcher`, `eventbus` and `storage`, on CoSec's own Node and pnpm (advisory).
 
 ### Package Build Config
 
@@ -98,6 +98,7 @@ The React package also uses `@vitejs/plugin-react` with React Compiler.
 - **MSW**: Used for HTTP mocking in unit tests (fetcher package)
 - **Vitest globals**: `globals: true` — use `describe`, `it`, `expect`, `vi` without imports
 - **React tests**: Run in `jsdom` environment
+- **Node >=25 local hint**: Pass `NODE_OPTIONS=--no-experimental-webstorage` when running local tests if Node's experimental Web Storage global interferes with browser-vs-server storage detection
 - Test files live in each package's `test/` directory and follow the `*.test.ts` / `*.test.tsx` naming convention
 - ESLint: 7 of 8 packages lint test files (ignoring only `['dist', 'coverage', 'node_modules']`); `packages/react` ignores `*.test.ts`, `*.test.tsx`, and `*.stories.tsx`, and root `eslint.config.js` ignores `**/dist/**`, `**/coverage/**`, `**/**.test.ts`, and `**/node_modules/**`
 

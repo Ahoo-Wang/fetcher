@@ -36,7 +36,7 @@ const load = () =>
 | 防抖查询：改回查询或 `flush()` | 改回查询会丢弃等待中的变化；`flush()` 立即应用它    | 丢弃或应用输入的变化     |
 | 组件卸载                       | 清理 Hook 拥有的执行与防抖计时器                    | 结束组件工作             |
 
-每次执行以自己的 `AbortController` 标识：新执行会中止前一个，只有当前 controller 可以写入状态。忽略控制器的自定义 Promise 仍可能在外部完成，但其结果会被忽略。防抖回调请求的 Stop 按钮需要同时调用 `cancel()` 与 `abort()`。每次 `execute` 都会为新的尝试创建新的 controller。
+每次执行以自己的 `AbortController` 标识：新执行会中止前一个，只有当前 controller 可以写入状态。忽略控制器的自定义 Promise 仍可能在外部完成，但其结果会被忽略。在 `useDebouncedExecutePromise` 与 `useDebouncedFetcher` 上，`abort()` 与 `reset()` 已经会先通过 `cancel()` 清除等待中的防抖计时器；只有将独立的 `useDebouncedCallback` 与外部请求组合时，才需要同时调用 `cancel()` 与 `abort()`。每次 `execute` 都会为新的尝试创建新的 controller。
 
 ## 验证取消，不只是屏幕已清空
 

@@ -31,7 +31,7 @@ pnpm --filter @ahoo-wang/fetcher-storage clean
 
 ```
 src/
-  keyStorage.ts          — KeyStorage interface and implementations (localStorage, sessionStorage)
+  keyStorage.ts          — KeyStorage class (cached typed storage, reload() late-write re-read, authoritative cross-tab removal)
   storageEventCodec.ts   — Internal cross-tab wire codec for KeyStorage events (not exported)
   storageEventOrder.ts   — Internal order stamps that keep caches from going back to older changes (not exported)
   sharedState.ts         — Internal state shared by the package's ESM and CJS copies (not exported)
@@ -43,7 +43,7 @@ src/
 
 ### Key Concepts
 
-- **KeyStorage**: Typed key-value storage with localStorage/sessionStorage backends
+- **KeyStorage**: Typed key-value storage with `localStorage`/custom `Storage` backends, `reload()` late-write re-read without re-broadcasting, and authoritative cross-tab removal in `get()`
 - **InMemoryStorage**: Fallback for environments without DOM storage (SSR, Node.js)
 - **Serializer**: Handles JSON serialization/deserialization of stored values
 - **Environment detection**: Gracefully handles browser vs. non-browser contexts

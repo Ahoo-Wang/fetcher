@@ -1,6 +1,6 @@
 ---
 title: '错误、超时与取消'
-description: '错误、超时与取消 — @ahoo-wang/fetcher 8.0.0'
+description: '错误、超时与取消 — @ahoo-wang/fetcher 8.1.0'
 ---
 
 # 错误、超时与取消
@@ -11,19 +11,19 @@ Fetcher 默认管线拒绝 200–299 之外的 HTTP 状态。原生 fetch 本身
 
 ## 错误类型与状态策略 {#errors}
 
-| API                                             | 契约                                                                                                                                                                                      |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FetcherError(message?, cause?)`                | 消息回退到 Error cause 的消息，再回退到通用消息；保存 cause。保留自身 stack（失败浮现之处），原始失败及其 stack 留在 `cause` 上。子类无需 `Object.setPrototypeOf` 即可通过 `instanceof`。 |
-| `ExchangeError(exchange, message?)`             | 保存 exchange，cause 取自 `exchange.error`；消息依次回退到错误消息、响应 statusText、请求 URL。记录它时会显示什么，见下文。                                                               |
-| `HttpStatusValidationError(exchange, problem?)` | 状态校验创建，包含状态码与 URL；exchange 以它本身拒绝（不包装），`.exchange.error` 是同一个错误。响应为 `application/problem+json` 时，`problem` 保存其[问题详情](#problem-details)。     |
-| `FetchTimeoutError(request)`                    | 保存超时请求（与 `exchange` 一样不可枚举），消息包含超时、方法（默认 GET）和 URL。                                                                                                        |
-| `ValidateStatus`                                | `(status: number) => boolean`，用于构造选项或 `new ValidateStatusInterceptor(predicate, options?)`。                                                                                      |
-| `ValidateStatusOptions`                         | `{ problemDetails?: boolean }`，默认 `true`：被拒绝的问题响应是否把详情读到错误上。                                                                                                       |
-| `IGNORE_VALIDATE_STATUS`                        | 属性键 `'__ignoreValidateStatus__'`，仅字面量 `true` 绕过校验。                                                                                                                           |
+| API                                             | 契约                                                                                                                                                                                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FetcherError(message?, cause?)`                | 消息回退到 Error cause 的消息，再回退到通用消息；保存 cause。保留自身 stack（失败浮现之处），原始失败及其 stack 留在 `cause` 上。子类无需 `Object.setPrototypeOf` 即可通过 `instanceof`。提供凭据安全的 `toJSON()` 序列化。 |
+| `ExchangeError(exchange, message?)`             | 将 `exchange` 保存为不可枚举属性，cause 取自 `exchange.error`；消息依次回退到脱敏后的错误消息、响应 statusText、脱敏后的请求 URL。重写 `toJSON()`，详见下文。                                                               |
+| `HttpStatusValidationError(exchange, problem?)` | 状态校验创建，包含状态码与脱敏后的 URL；exchange 以它本身拒绝（不包装），`.exchange.error` 是同一个错误。响应为 `application/problem+json` 时，`problem` 保存其[问题详情](#problem-details)。                               |
+| `FetchTimeoutError(request)`                    | 将超时请求 `request` 保存为不可枚举属性（`toJSON()` 重写会将其排除，与 `exchange` 一样），消息包含超时、方法（默认 `GET`）和脱敏后的 URL。                                                                                  |
+| `ValidateStatus`                                | `(status: number) => boolean`，用于构造选项或 `new ValidateStatusInterceptor(predicate, options?)`。                                                                                                                        |
+| `ValidateStatusOptions`                         | `{ problemDetails?: boolean }`，默认 `true`：被拒绝的问题响应是否把详情读到错误上。                                                                                                                                         |
+| `IGNORE_VALIDATE_STATUS`                        | 属性键 `'__ignoreValidateStatus__'`，仅字面量 `true` 绕过校验。                                                                                                                                                             |
 
 没有响应时状态校验直接跳过。管线失败通常为 `ExchangeError`：状态失败就是 `HttpStatusValidationError` 本身，其他错误（超时、网络、abort reason、请求/响应/错误拦截器抛错）被包装，原错误作为 `cause`。只有后续提取器失败可以不经过此包装。不要假定每个失败都有响应，也不要假定所有拒绝值都是 Error。
 
-`error.exchange` 含有请求头和请求体，包括凭据，供处理代码使用。记录错误时不会输出它：`exchange` 和 `FetchTimeoutError.request` 不可枚举，因此 `console.error(error)`、`{ ...error }` 以及逐键拷贝错误的日志库都不会带上。`JSON.stringify(error)` 输出 `name`、`message`、请求的 `method` 和 `url`、响应的 `status`、`problem`、`cause` 的 `name` 和 `message`，以及子类自己的字段；不输出堆栈，需要时请记录 `error.stack`。消息和 JSON 中的 URL 不含查询串、片段和 `user:password@`，平台引用的请求头值也会被隐藏。
+`error.exchange` 含有请求头和请求体，包括凭据，供处理代码使用。记录错误时不会输出它：`ExchangeError.exchange` 和 `FetchTimeoutError.request` 均定义为不可枚举属性，因此 `console.error(error)`、`{ ...error }` 以及逐键拷贝错误的日志库都不会带上。`FetcherError.prototype.toJSON()`（以及 `ExchangeError` 和 `FetchTimeoutError` 上的重写）使 `JSON.stringify(error)` 输出结构化元数据而不泄露请求头、请求体或凭据：包括 `name`、`message`、请求的 `method` 和脱敏后的 `url`、响应的 `status`、`problem`、`cause` 的 `name` 和脱敏后的 `message`，以及子类自身的可枚举字段（`stack` 保留为不可枚举属性，因此 `JSON.stringify()` 不会输出堆栈，但按名读取 `.stack` 的日志库仍可访问）。在错误消息（`ExchangeError`、`FetchExchange.requiredResponse`、`HttpStatusValidationError`、`FetchTimeoutError`）和 `toJSON()` 输出中，URL 会去除查询串、片段和 `user:password@` 凭据信息；`ExchangeError` 包装的平台 `fetch` 错误消息也会对完整 URL 脱敏，并将被引用的请求头值替换为 `"[hidden]"`。
 
 有两处仍会显示请求内容：`error.exchange` 本身，以及 `cause`。`cause` 是平台自己的错误，不做改动。请求因 URL 无效（例如在 Node 中漏配 `baseURL`）或请求头值无效而无法发出时，平台的消息会引用它们，而 `console.error(error)` 也会打印 cause。在意这一点时，请记录 `error.message` 或 `JSON.stringify(error)`。
 
@@ -102,8 +102,8 @@ try {
 | <a id="httpstatusvalidationerror"></a>`HttpStatusValidationError`                 | [validateStatusInterceptor.ts:36](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L36)   |
 | <a id="validatestatus"></a>`ValidateStatus`                                       | [validateStatusInterceptor.ts:88](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L88)   |
 | <a id="validate_status_interceptor_name"></a>`VALIDATE_STATUS_INTERCEPTOR_NAME`   | [validateStatusInterceptor.ts:96](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L96)   |
-| <a id="validate_status_interceptor_order"></a>`VALIDATE_STATUS_INTERCEPTOR_ORDER` | [validateStatusInterceptor.ts:103](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L103) |
-| <a id="ignore_validate_status"></a>`IGNORE_VALIDATE_STATUS`                       | [validateStatusInterceptor.ts:123](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L123) |
+| <a id="validate_status_interceptor_order"></a>`VALIDATE_STATUS_INTERCEPTOR_ORDER` | [validateStatusInterceptor.ts:104](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L104) |
+| <a id="ignore_validate_status"></a>`IGNORE_VALIDATE_STATUS`                       | [validateStatusInterceptor.ts:124](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L124) |
 | <a id="validatestatusinterceptor"></a>`ValidateStatusInterceptor`                 | [validateStatusInterceptor.ts:152](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L152) |
 | <a id="validatestatusoptions"></a>`ValidateStatusOptions`                         | [validateStatusInterceptor.ts:54](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/validateStatusInterceptor.ts#L54)   |
 | <a id="problemdetails"></a>`ProblemDetails`                                       | [problemDetails.ts:37](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/problemDetails.ts#L37)                         |

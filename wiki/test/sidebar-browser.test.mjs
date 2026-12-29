@@ -29,7 +29,7 @@ test('current sidebar link is revealed without reordering or interrupting manual
         : { width: 1280, height: 720 },
     });
     await page.goto(
-      `${process.env.WIKI_TEST_URL ?? 'http://127.0.0.1:5173'}/zh/reference/viewer/fetcher-viewer`,
+      `${process.env.WIKI_TEST_URL ?? 'http://127.0.0.1:5173'}/zh/reference/react/utilities`,
     );
     if (mobile)
       await page.getByRole('button', { name: '目录', exact: true }).click();

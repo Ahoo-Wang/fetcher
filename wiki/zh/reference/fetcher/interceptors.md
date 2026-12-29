@@ -1,6 +1,6 @@
 ---
 title: '拦截器管线'
-description: '拦截器管线 — @ahoo-wang/fetcher 8.0.0'
+description: '拦截器管线 — @ahoo-wang/fetcher 8.1.0'
 ---
 
 # 拦截器管线
@@ -62,13 +62,13 @@ console.assert(client.interceptors.request.eject('trace'));
 | <a id="responseinterceptor"></a>`ResponseInterceptor`                         | [interceptor.ts:135](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptor.ts#L135)                     |
 | <a id="errorinterceptor"></a>`ErrorInterceptor`                               | [interceptor.ts:164](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptor.ts#L164)                     |
 | <a id="interceptorregistry"></a>`InterceptorRegistry`                         | [interceptor.ts:189](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptor.ts#L189)                     |
-| <a id="interceptormanager"></a>`InterceptorManager`                           | [interceptorManager.ts:62](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L62)         |
+| <a id="interceptormanager"></a>`InterceptorManager`                           | [interceptorManager.ts:75](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/interceptorManager.ts#L75)         |
 | <a id="orderedcapable"></a>`OrderedCapable`                                   | [orderedCapable.ts:29](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/orderedCapable.ts#L29)                 |
 | <a id="sortorder"></a>`sortOrder`                                             | [orderedCapable.ts:53](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/orderedCapable.ts#L53)                 |
 | <a id="tosorted"></a>`toSorted`                                               | [orderedCapable.ts:87](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/orderedCapable.ts#L87)                 |
 | <a id="request_body_interceptor_name"></a>`REQUEST_BODY_INTERCEPTOR_NAME`     | [requestBodyInterceptor.ts:32](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/requestBodyInterceptor.ts#L32) |
 | <a id="request_body_interceptor_order"></a>`REQUEST_BODY_INTERCEPTOR_ORDER`   | [requestBodyInterceptor.ts:37](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/requestBodyInterceptor.ts#L37) |
-| <a id="requestbodyinterceptor"></a>`RequestBodyInterceptor`                   | [requestBodyInterceptor.ts:55](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/requestBodyInterceptor.ts#L55) |
+| <a id="requestbodyinterceptor"></a>`RequestBodyInterceptor`                   | [requestBodyInterceptor.ts:56](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/requestBodyInterceptor.ts#L56) |
 | <a id="url_resolve_interceptor_name"></a>`URL_RESOLVE_INTERCEPTOR_NAME`       | [urlResolveInterceptor.ts:25](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlResolveInterceptor.ts#L25)   |
 | <a id="url_resolve_interceptor_order"></a>`URL_RESOLVE_INTERCEPTOR_ORDER`     | [urlResolveInterceptor.ts:30](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlResolveInterceptor.ts#L30)   |
 | <a id="urlresolveinterceptor"></a>`UrlResolveInterceptor`                     | [urlResolveInterceptor.ts:57](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/fetcher/src/urlResolveInterceptor.ts#L57)   |

@@ -1,6 +1,6 @@
 ---
 title: '客户端与聊天补全'
-description: '客户端与聊天补全 — Fetcher 8.0.0'
+description: '客户端与聊天补全 — Fetcher 8.1.0'
 ---
 
 # 客户端与聊天补全
@@ -24,9 +24,9 @@ description: '客户端与聊天补全 — Fetcher 8.0.0'
 
 ## 请求与结果类型
 
-`ChatRequest` 必填 model:string、messages:Message[]。可选字段 frequency_penalty、presence_penalty、temperature、top_p、max_tokens、n、seed 为数字；logit_bias 为 Record&lt;string, number&gt; 或 null；response_format 为 Record&lt;string, unknown&gt;；stop 为 string/string[]/null；stream 为 boolean；stream_options 为 `{ include_usage?: boolean }`；user 为 string；tools 和 tool_choice 见下文。这些字段直接转发，SDK 不设置供应商默认值，不校验范围或模型能力。
+`ChatRequest` 必填 model:string、messages:Message[]。可选字段 frequency_penalty、presence_penalty、temperature、top_p、max_completion_tokens、max_tokens、n、seed 为数字；logit_bias 为 Record&lt;string, number&gt; 或 null；response_format 为 Record&lt;string, unknown&gt;；stop 为 string/string[]/null；stream 为 boolean；stream_options 为 `{ include_usage?: boolean }`；user 为 string；tools 和 tool_choice 见下文。这些字段直接转发，SDK 不设置供应商默认值，不校验范围或模型能力。
 
-`Message` 有可选 content（string 或 null：只发起工具调用的 assistant 消息 `content: null`，响应中以及回传到 `messages` 时皆然）、可选 string role，并允许任意属性。`ChatToolFunction` 必填 name，可选 description、parameters:Record&lt;string, unknown&gt;。`ChatTool` 必填 type:'function' 和 function。`ChatToolChoice` 允许 'none'、'auto' 或 `{ type: 'function', function: { name } }`，此版本没有声明 'required' 字面量。
+`Message` 有可选 content（string 或 null：只发起工具调用的 assistant 消息 `content: null`，响应中以及回传到 `messages` 时皆然）、可选 string role，并允许任意属性。`ChatToolFunction` 必填 name，可选 description、parameters:Record&lt;string, unknown&gt; 和 strict:boolean | null。`ChatTool` 必填 type:'function' 和 function。`ChatToolChoice` 允许 `'none'`、`'auto'`、`'required'` 或 `{ type: 'function', function: { name } }`。
 
 `ChatResponse` 必填 choices:Choice[]、created:number、id:string、object:string；usage?:Usage | null 可选。`Choice` 含可选 finish_reason（string 或 null）、index、message、delta。`Usage` 声明 completion_tokens、prompt_tokens、total_tokens。Response、Choice、Usage、Message 均允许附加属性。这些是 TypeScript 声明，不是 JSON 校验；流式 chunk 不带 usage；请求设置 `stream_options: { include_usage: true }` 时，除最后一个 chunk 外 usage 均为 null，最后一个 chunk 带总计。流式 chunk 的 finish_reason 与 delta content 在确定前为 null。读取这些字段前应同时排除 null 和 undefined（`usage?.total_tokens`、`content ?? ''`）。
 
@@ -77,28 +77,28 @@ export async function answer(options: OpenAIOptions, model: string) {
 
 <span id="chattoolfunction"></span>
 
-**`ChatToolFunction`** — [packages/openai/src/chat/types.ts:104](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L104)
+**`ChatToolFunction`** — [packages/openai/src/chat/types.ts:111](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L111)
 
 <span id="chattool"></span>
 
-**`ChatTool`** — [packages/openai/src/chat/types.ts:121](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L121)
+**`ChatTool`** — [packages/openai/src/chat/types.ts:132](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L132)
 
 <span id="chattoolchoice"></span>
 
-**`ChatToolChoice`** — [packages/openai/src/chat/types.ts:136](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L136)
+**`ChatToolChoice`** — [packages/openai/src/chat/types.ts:148](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L148)
 
 <span id="message"></span>
 
-**`Message`** — [packages/openai/src/chat/types.ts:139](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L139)
+**`Message`** — [packages/openai/src/chat/types.ts:154](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L154)
 
 <span id="chatresponse"></span>
 
-**`ChatResponse`** — [packages/openai/src/chat/types.ts:151](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L151)
+**`ChatResponse`** — [packages/openai/src/chat/types.ts:166](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L166)
 
 <span id="choice"></span>
 
-**`Choice`** — [packages/openai/src/chat/types.ts:166](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L166)
+**`Choice`** — [packages/openai/src/chat/types.ts:181](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L181)
 
 <span id="usage"></span>
 
-**`Usage`** — [packages/openai/src/chat/types.ts:183](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L183)
+**`Usage`** — [packages/openai/src/chat/types.ts:198](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/openai/src/chat/types.ts#L198)

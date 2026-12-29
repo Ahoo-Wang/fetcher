@@ -8,7 +8,7 @@ description: >
 
 ## Decisions
 
-- **Backend**: `KeyStorage` uses `getStorage()` by default — `localStorage` when `window` exists, otherwise a fresh, unshared `InMemoryStorage` per call. It does **not** fall back when `localStorage` exists but is blocked. Pass `storage: new InMemoryStorage()` in tests and SSR for determinism.
+- **Backend**: `KeyStorage` uses `getStorage()` by default — `window.localStorage` when `isBrowser()` is true and `window.localStorage` is an accessible `Storage` object, otherwise a fresh, unshared `InMemoryStorage` per call (including Node/SSR or restricted contexts where reading `localStorage` throws; writes that throw later on an accessible `localStorage`, such as quota errors, still throw). Pass `storage: new InMemoryStorage()` in tests and SSR for determinism.
 - **Serializer**: the default is `jsonSerializer`; leave it unless values need a custom format (`Serializer<string, T>`). `typedIdentitySerializer<T>()` only makes sense for `KeyStorage<string>`, since `Storage` holds strings.
 - **Cross-tab sync is opt-in**: the default `eventBus` is a local `SerialTypedEventBus('KeyStorage:{key}')`. Pass `eventBus: new BroadcastTypedEventBus({ delegate: new SerialTypedEventBus('app:theme') })` to sync; native `window` `storage` events are never used. One broadcast bus serves one key (and one serializer instance); reusing it for another key throws.
 - **One instance per key**: share a single `KeyStorage` (export it from a module). Instances only see each other's writes through a shared `eventBus`.

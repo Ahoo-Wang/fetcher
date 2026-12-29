@@ -2,7 +2,7 @@
 prev: false
 next: false
 title: Build your application
-description: Choose HTTP, service, stream, React, data-view, or integration tasks.
+description: Choose HTTP, service, stream, React, or integration tasks.
 ---
 
 # Build your application
@@ -10,10 +10,9 @@ description: Choose HTTP, service, stream, React, data-view, or integration task
 Choose the task you need to complete. New to Fetcher? [Start with a runnable result](../start/index.md) first.
 
 - [HTTP requests](./http/index.md): A Fetch-capable runtime and the core package. Run the local HTTP example before connecting an application API.
-- [Service clients](./services/index.md): Use direct Fetcher calls for a few endpoints. Decorators require a compatible TypeScript compiler; generation requires a complete OpenAPI document and a compile step. Neither creates backend routes.
+- [Service clients](./services/index.md): Use direct Fetcher calls for a few endpoints, or declare typed service methods with TypeScript decorators. OpenAPI client generation lives in the [Wow ecosystem](./integrations/wow.md).
 - [Streaming data](./streaming/index.md): Your runtime needs Fetch, Response bodies, and ReadableStream. The server must emit SSE frames; a normal JSON response is not an event stream. Keep a caller-owned cancellation signal for long-lived reads.
 - [React data flow](./react/index.md): Start in an existing React application with the declared peer dependencies. The runnable React example supplies a deterministic backend fixture; production routes remain application-owned.
-- [Ant Design Viewer (deprecated, 5.x only)](./viewer/index.md): Start with local data in a React application with Viewer peers. View displays one view; Viewer also manages a view collection. Your data adapter applies queries and owns persistence.
-- [Platform integrations](./integrations/index.md): Wow (5.x only) requires compatible server protocols and application-specific routes; CoSec authentication lives at [cosec.ahoo.me](https://cosec.ahoo.me/integration/clients). Storage and local events can be used without a platform server. Confirm the chosen package peers before installing.
+- [Platform integrations](./integrations/index.md): Combine local storage and typed event buses without a platform server, or integrate external [Wow](./integrations/wow.md) and [CoSec](./integrations/cosec.md) packages built on Fetcher. Confirm the chosen package peers before installing.
 
 For a working baseline use [complete examples](../examples/index.md). For ownership and adoption tradeoffs use [architecture](../architecture/index.md).

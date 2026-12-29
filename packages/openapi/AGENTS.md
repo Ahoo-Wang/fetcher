@@ -35,7 +35,7 @@ src/
   info.ts            — OpenAPI Info object types
   server.ts          — Server variable types
   paths.ts           — Path item and operation types
-  schema.ts          — JSON Schema types (SchemaObject, ReferenceObject)
+  schema.ts          — JSON Schema types (Schema, SchemaType, Discriminator, XML)
   parameters.ts      — Parameter types (query, path, header, cookie)
   responses.ts       — Response types
   security.ts        — Security scheme types
@@ -50,7 +50,7 @@ src/
 ### Key Concepts
 
 - **Pure Type Definitions**: This package contains only TypeScript type definitions — no runtime code
-- **OpenAPI 3.x**: Types model the OpenAPI 3.0+ specification
+- **OpenAPI 3.0 & 3.1**: Types model the OpenAPI 3.0 and 3.1 specifications (including JSON Schema 2020-12 keywords)
 - **No Dependencies**: Standalone package with no internal or external dependencies
 - **Consumed by**: `@ahoo-wang/wow-generator` (Wow repository) for code generation, and any package needing OpenAPI type safety
 
@@ -78,4 +78,4 @@ src/
 - ⚠️ Changing existing type names — affects generator and other consumers
 - 🚫 Adding runtime code — this is a types-only package
 - 🚫 Removing existing type exports without migration plan
-- 🚫 Breaking compatibility with OpenAPI 3.0 specification
+- 🚫 Breaking compatibility with OpenAPI 3.0 / 3.1 specifications

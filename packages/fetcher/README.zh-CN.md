@@ -40,10 +40,10 @@ const user = await api.get<User>(
 ## 核心能力
 
 - 默认返回原生 `Response`；支持 JSON、文本、Blob、字节或自定义提取。
-- URI Template 与 Express 风格路径参数，以及查询参数。
+- URI Template 与 Express 风格路径参数（拒绝点段路径穿越与会导致主机劫持的空首段）以及查询参数。
 - 有序的请求、响应与错误拦截器。
 - 客户端和单次请求超时，并支持 Abort。
-- 自定义状态校验和类型化 Fetcher 错误。
+- 自定义状态校验和类型化 Fetcher 错误，提供不含凭据的 `toJSON()`、脱敏 URL/请求头以及不可枚举的 `exchange`/`request` 上下文。
 - 多后端场景下的命名 Fetcher 注册。
 - `fetch` 选项，供自带 `fetch` 的运行时、框架或测试使用。
 

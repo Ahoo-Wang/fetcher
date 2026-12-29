@@ -17,13 +17,7 @@ import { referencePackages } from './reference.mjs';
 export const readingGroups = [
   {
     directory: 'start',
-    topics: [
-      'index',
-      'installation',
-      'first-request',
-      'first-view',
-      'next-steps',
-    ],
+    topics: ['index', 'installation', 'first-request', 'next-steps'],
   },
   {
     directory: 'guides',
@@ -43,7 +37,7 @@ export const readingGroups = [
   },
   {
     directory: 'guides/services',
-    topics: ['index', 'declarative-client', 'generated-client'],
+    topics: ['index', 'declarative-client'],
   },
   {
     directory: 'guides/streaming',
@@ -52,17 +46,6 @@ export const readingGroups = [
   {
     directory: 'guides/react',
     topics: ['index', 'requests', 'queries', 'debounce', 'cleanup'],
-  },
-  {
-    directory: 'guides/viewer',
-    topics: [
-      'index',
-      'local-data',
-      'pagination-and-sorting',
-      'filters',
-      'saved-views',
-      'remote-data',
-    ],
   },
   {
     directory: 'guides/integrations',
@@ -82,7 +65,7 @@ export const readingGroups = [
   },
   {
     directory: 'examples',
-    topics: ['index', 'http', 'react', 'viewer'],
+    topics: ['index', 'http', 'react'],
   },
   {
     directory: 'skills',
@@ -90,7 +73,7 @@ export const readingGroups = [
       'index',
       'http-and-services',
       'streaming-and-openai',
-      'openapi-and-generation',
+      'openapi-and-migration',
       'react-and-integrations',
     ],
   },

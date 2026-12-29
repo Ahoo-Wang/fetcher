@@ -1,6 +1,6 @@
 ---
 title: 'Debounced execution'
-description: 'Debounced execution — @ahoo-wang/fetcher-react 8.0.0'
+description: 'Debounced execution — @ahoo-wang/fetcher-react 8.1.0'
 ---
 
 # Debounced execution
@@ -16,19 +16,20 @@ Two kinds of debounce exist, and they expose different controls. Callback deboun
 | `useDebouncedValue(value, options)`                  | Returns `{ value, pending, flush }`. The first render returns `value` itself; later changes (compared deeply) are applied after the delay.                                                                                                                                     |
 | `useDebouncedQuery` / `useDebouncedFetcherQuery`     | A [controlled query](./promise-and-query-state#controlled-queries) whose `query` (and `url` in `useDebouncedFetcherQuery`) is debounced: the first query executes at once, later changes after the delay. Adds `pending` and `flush()`; `execute()` re-runs the applied query. |
 
-A burst is a run of calls less than `delay` apart; it ends once `delay` passes without a call. `leading` invokes the first call of a burst at once, `trailing` the last one when the burst ends. With both enabled, a lone leading call does not also get a trailing invocation, and calls that keep coming inside the delay never start a second leading invocation. `cancel()` removes scheduled work but not the burst, so a call right after it is not a new leading call. Unmounting, and the effect cleanup of a StrictMode replay or a hidden `Activity`, ends the burst: the replayed mount effect's first call runs at once again. It does not abort an already running request. Conversely, request `abort()` does not clear a pending debounce timer; call both when cancelling the entire user action. Unmount clears timers and request hooks also abort active execution.
+A burst is a run of calls less than `delay` apart; it ends once `delay` passes without a call. `leading` invokes the first call of a burst at once, `trailing` the last one when the burst ends. With both enabled, a lone leading call does not also get a trailing invocation, and calls that keep coming inside the delay never start a second leading invocation. `cancel()` removes scheduled work but not the burst, so a call right after it is not a new leading call; it does not abort an already running request. On callback-debounced request variants (`useDebouncedExecutePromise`, `useDebouncedFetcher`), `abort()` and `reset()` call `cancel()` and clear the pending debounce timer as well as cancelling active execution. On query-debounced variants (`useDebouncedQuery`, `useDebouncedFetcherQuery`), `abort()` and `reset()` cancel active execution without dropping a waiting debounced query change. Unmounting, and the effect cleanup of a StrictMode replay or a hidden `Activity`, clears timers, ends the burst (so the replayed mount effect's first call runs at once again), and aborts active execution in request hooks.
 
-Query variants keep the query in your state like `useQuery`. `pending` is true while the query you pass differs from the applied one; `flush()` applies it now (for an Apply button or Enter). Reverting your query to the applied value drops the waiting change. Applying a new query cancels the request in flight when the new execution starts, not on each keystroke. A debounced `undefined` makes the query not ready; it does not cancel work already running. Callback exceptions and rejected promises in callback variants need their own handling; a timer does not expose a rejection to the caller of `run`. The executor's error state covers the request hooks.
+Query variants keep the query in your state like `useQuery`. `pending` is true while the query you pass differs from the applied one; `flush()` applies it now (for an Apply button or Enter). Reverting your query to the applied value drops the waiting change. Applying a new query cancels the request in flight when the new execution starts, not on each keystroke. A debounced `undefined` makes the query not ready and aborts any execution already in flight. Callback exceptions and rejected promises in callback variants need their own handling; a timer does not expose a rejection to the caller of `run`. The executor's error state covers the request hooks.
 
 ## Timer and request controls {#cancellation-controls}
 
-| Control                           | Pending timer / waiting query | Running operation             | Result state                    |
-| --------------------------------- | ----------------------------- | ----------------------------- | ------------------------------- |
-| `cancel()` on callback variants   | Removes it                    | Keeps running                 | Retained                        |
-| `flush()` on value/query variants | Applies the waiting value now | Replaced by the new execution | Follows the new execution       |
-| `abort()` on request variants     | Retained                      | Cancelled                     | Idle if something was in flight |
-| `reset()` on request variants     | Retained                      | Cancelled                     | Idle, result and error cleared  |
-| Unmount                           | Cleared                       | Request variants abort        | No further mounted-state commit |
+| Control                                           | Pending timer / waiting query | Running operation             | Result state                         |
+| ------------------------------------------------- | ----------------------------- | ----------------------------- | ------------------------------------ |
+| `cancel()` on callback variants                   | Removes it                    | Keeps running                 | Retained                             |
+| `flush()` on value/query variants                 | Applies the waiting value now | Replaced by the new execution | Follows the new execution            |
+| `abort()` on callback-debounced request variants  | Removed                       | Cancelled                     | Idle if something was in flight      |
+| `reset()` on callback-debounced request variants  | Removed                       | Cancelled                     | Idle, result and error cleared       |
+| `abort()` / `reset()` on query-debounced variants | Retained                      | Cancelled                     | Idle (`reset()` clears result/error) |
+| Unmount                                           | Cleared                       | Request variants abort        | No further mounted-state commit      |
 
 There is no default `delay`. Set `debounce: { delay: 300 }` for a 300 ms quiet period. Debounced queries execute automatically like `useQuery` (`autoExecute` defaults to true). An `autoExecute` that changes together with the query (`autoExecute: keyword.length >= 2`) applies together with it, so opening the gate for the next query does not execute the one it was closed for. A change of `autoExecute` alone applies at once, or with the query change that is waiting, if any. With `trailing: false`, a query change dropped within a burst leaves `autoExecute` as it was too, until the next query change is applied or `flush()` is called. Neither `isPending()` nor `pending` proves a server-side write was cancelled; `loading` describes an already started supplier.
 
@@ -160,7 +161,7 @@ export function useDebouncedExecutePromise<R = unknown, E = FetcherError>(
 ): UseDebouncedExecutePromiseReturn<R, E>;
 ```
 
-[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:39](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L39)
+[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:40](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L40)
 
 ### DebounceCapable {#api-DebounceCapable}
 
@@ -170,7 +171,7 @@ export interface DebounceCapable {
 }
 ```
 
-[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:26](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L26)
+[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:27](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L27)
 
 ### UseDebouncedExecutePromiseOptions {#api-UseDebouncedExecutePromiseOptions}
 
@@ -179,7 +180,7 @@ export interface UseDebouncedExecutePromiseOptions<R, E = FetcherError>
   extends UseExecutePromiseOptions<R, E>, DebounceCapable {}
 ```
 
-[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:30](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L30)
+[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L31)
 
 ### UseDebouncedExecutePromiseReturn {#api-UseDebouncedExecutePromiseReturn}
 
@@ -190,7 +191,7 @@ export interface UseDebouncedExecutePromiseReturn<R, E = FetcherError>
     UseDebouncedCallbackReturn<UseExecutePromiseReturn<R, E>['execute']> {}
 ```
 
-[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:33](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L33)
+[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:34](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L34)
 
 ### useDebouncedQuery {#api-useDebouncedQuery}
 
@@ -233,7 +234,7 @@ export function useDebouncedFetcher<R, E = FetcherError>(
 ): UseDebouncedFetcherReturn<R, E>;
 ```
 
-[packages/react/src/fetcher/debounced/useDebouncedFetcher.ts:32](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcher.ts#L32)
+[packages/react/src/fetcher/debounced/useDebouncedFetcher.ts:33](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcher.ts#L33)
 
 ### UseDebouncedFetcherOptions {#api-UseDebouncedFetcherOptions}
 
@@ -242,7 +243,7 @@ export interface UseDebouncedFetcherOptions<R, E = FetcherError>
   extends UseFetcherOptions<R, E>, DebounceCapable {}
 ```
 
-[packages/react/src/fetcher/debounced/useDebouncedFetcher.ts:23](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcher.ts#L23)
+[packages/react/src/fetcher/debounced/useDebouncedFetcher.ts:24](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcher.ts#L24)
 
 ### UseDebouncedFetcherReturn {#api-UseDebouncedFetcherReturn}
 
@@ -253,7 +254,7 @@ export interface UseDebouncedFetcherReturn<R, E = FetcherError>
     UseDebouncedCallbackReturn<UseFetcherReturn<R, E>['execute']> {}
 ```
 
-[packages/react/src/fetcher/debounced/useDebouncedFetcher.ts:26](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcher.ts#L26)
+[packages/react/src/fetcher/debounced/useDebouncedFetcher.ts:27](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcher.ts#L27)
 
 ### useDebouncedFetcherQuery {#api-useDebouncedFetcherQuery}
 

@@ -1,6 +1,6 @@
 ---
 title: 'Serialization and runtime storage'
-description: 'Serialization and runtime storage — @ahoo-wang/fetcher-storage 8.0.0'
+description: 'Serialization and runtime storage — @ahoo-wang/fetcher-storage 8.1.0'
 ---
 
 # Serialization and runtime storage

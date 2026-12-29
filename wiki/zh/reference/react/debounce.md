@@ -1,6 +1,6 @@
 ---
 title: '防抖执行'
-description: '防抖执行 — @ahoo-wang/fetcher-react 8.0.0'
+description: '防抖执行 — @ahoo-wang/fetcher-react 8.1.0'
 ---
 
 # 防抖执行
@@ -16,19 +16,20 @@ description: '防抖执行 — @ahoo-wang/fetcher-react 8.0.0'
 | `useDebouncedValue(value, options)`                  | 返回 `{ value, pending, flush }`。首次渲染直接返回 `value`；之后的变化（按深比较）在延迟后应用。                                                                                                                                      |
 | `useDebouncedQuery` / `useDebouncedFetcherQuery`     | 对 `query`（在 `useDebouncedFetcherQuery` 中同时包含 `url`）防抖的[受控查询](./promise-and-query-state#controlled-queries)：首个查询立即执行，之后的变化在延迟后执行。增加 `pending` 和 `flush()`；`execute()` 重新执行已应用的查询。 |
 
-一轮连续调用（burst）指相邻间隔都小于 `delay` 的一串调用，在 `delay` 内没有新调用时结束。`leading` 立即执行这一轮的首个调用，`trailing` 在这一轮结束时执行最后一个调用。两者都开启时，孤立的 leading 调用不会额外执行一次 trailing，持续落在延迟内的调用也不会再次触发 leading。`cancel()` 删除计划任务但不结束这一轮，紧接着的调用不算新的 leading 调用；它也不取消已运行请求；反之，请求 `abort()` 不清除等待中的定时器，要取消整个用户操作应两者都调用。卸载清除定时器，请求 Hook 还会取消当前执行。卸载以及 StrictMode 重放、`Activity` 隐藏时的 effect 清理都会结束这一轮：重放后挂载 effect 的首个调用会再次立即执行。
+一轮连续调用（burst）指相邻间隔都小于 `delay` 的一串调用，在 `delay` 内没有新调用时结束。`leading` 立即执行这一轮的首个调用，`trailing` 在这一轮结束时执行最后一个调用。两者都开启时，孤立的 leading 调用不会额外执行一次 trailing，持续落在延迟内的调用也不会再次触发 leading。`cancel()` 删除计划任务但不结束这一轮，紧接着的调用不算新的 leading 调用；它也不取消已运行请求。在回调防抖请求变体（`useDebouncedExecutePromise`、`useDebouncedFetcher`）中，`abort()` 与 `reset()` 会同时调用 `cancel()` 清除待触发定时器并取消当前在途执行。在查询防抖变体（`useDebouncedQuery`、`useDebouncedFetcherQuery`）中，`abort()` 与 `reset()` 只取消在途执行，不丢弃等待中的查询变化。卸载以及 StrictMode 重放、`Activity` 隐藏时的 effect 清理会清除定时器、结束这一轮（重放后挂载 effect 的首个调用会再次立即执行），请求 Hook 还会中止当前在途执行。
 
-查询变体与 `useQuery` 一样把查询保存在你的状态中。传入的查询与已应用的查询不同时 `pending` 为 true；`flush()` 立即应用它（用于“应用”按钮或回车）。把查询改回已应用的值会丢弃等待中的变化。应用新查询时，在途请求在新执行开始时被取消，而不是每次按键时。防抖后的 `undefined` 使查询未就绪，但不会取消已经运行的工作。回调变体中的回调异常和 rejected promise 需要自行处理；定时器不会把拒绝交给 `run` 调用者。请求 Hook 由执行器的错误状态覆盖。
+查询变体与 `useQuery` 一样把查询保存在你的状态中。传入的查询与已应用的查询不同时 `pending` 为 true；`flush()` 立即应用它（用于“应用”按钮或回车）。把查询改回已应用的值会丢弃等待中的变化。应用新查询时，在途请求在新执行开始时被取消，而不是每次按键时。防抖后的 `undefined` 使查询未就绪，并中止任何在途执行。回调变体中的回调异常和 rejected promise 需要自行处理；定时器不会把拒绝交给 `run` 调用者。请求 Hook 由执行器的错误状态覆盖。
 
 ## 定时器与请求控制 {#cancellation-controls}
 
-| 控制                    | 待触发定时器 / 等待中的查询 | 正在运行的操作 | 结果状态             |
-| ----------------------- | --------------------------- | -------------- | -------------------- |
-| 回调变体的 `cancel()`   | 移除                        | 继续运行       | 保留                 |
-| 值/查询变体的 `flush()` | 立即应用等待中的值          | 被新执行替换   | 跟随新执行           |
-| 请求变体的 `abort()`    | 保留                        | 取消           | 有在途执行时为 idle  |
-| 请求变体的 `reset()`    | 保留                        | 取消           | idle，清除结果和错误 |
-| 卸载                    | 清除                        | 请求变体 abort | 不再提交挂载状态     |
+| 控制                                 | 待触发定时器 / 等待中的查询 | 正在运行的操作 | 结果状态                         |
+| ------------------------------------ | --------------------------- | -------------- | -------------------------------- |
+| 回调变体的 `cancel()`                | 移除                        | 继续运行       | 保留                             |
+| 值/查询变体的 `flush()`              | 立即应用等待中的值          | 被新执行替换   | 跟随新执行                       |
+| 回调防抖请求变体的 `abort()`         | 移除                        | 取消           | 有在途执行时为 idle              |
+| 回调防抖请求变体的 `reset()`         | 移除                        | 取消           | idle，清除结果和错误             |
+| 查询防抖变体的 `abort()` / `reset()` | 保留                        | 取消           | idle（`reset()` 清除结果和错误） |
+| 卸载                                 | 清除                        | 请求变体 abort | 不再提交挂载状态                 |
 
 `delay` 无默认值。设置 `debounce: { delay: 300 }` 表示 300 毫秒静默间隔。防抖查询与 `useQuery` 一样自动执行（`autoExecute` 默认 true）。与查询一起变化的 `autoExecute`（如 `autoExecute: keyword.length >= 2`）随该查询一起生效，因此为下一个查询打开门控时，不会执行先前被拦下的查询。只有 `autoExecute` 变化时立即生效；如有查询变化正在等待，则随该查询一起生效。设置 `trailing: false` 时，突发期内被丢弃的查询变化也不会带来 `autoExecute` 的变化，直到下一次查询变化生效或调用 `flush()`。`isPending()` 和 `pending` 都不证明服务端写入被撤销；`loading` 表示已启动的 supplier。
 
@@ -160,7 +161,7 @@ export function useDebouncedExecutePromise<R = unknown, E = FetcherError>(
 ): UseDebouncedExecutePromiseReturn<R, E>;
 ```
 
-[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:39](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L39)
+[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:40](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L40)
 
 ### DebounceCapable {#api-DebounceCapable}
 
@@ -170,7 +171,7 @@ export interface DebounceCapable {
 }
 ```
 
-[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:26](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L26)
+[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:27](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L27)
 
 ### UseDebouncedExecutePromiseOptions {#api-UseDebouncedExecutePromiseOptions}
 
@@ -179,7 +180,7 @@ export interface UseDebouncedExecutePromiseOptions<R, E = FetcherError>
   extends UseExecutePromiseOptions<R, E>, DebounceCapable {}
 ```
 
-[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:30](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L30)
+[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:31](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L31)
 
 ### UseDebouncedExecutePromiseReturn {#api-UseDebouncedExecutePromiseReturn}
 
@@ -190,7 +191,7 @@ export interface UseDebouncedExecutePromiseReturn<R, E = FetcherError>
     UseDebouncedCallbackReturn<UseExecutePromiseReturn<R, E>['execute']> {}
 ```
 
-[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:33](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L33)
+[packages/react/src/core/debounced/useDebouncedExecutePromise.ts:34](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/core/debounced/useDebouncedExecutePromise.ts#L34)
 
 ### useDebouncedQuery {#api-useDebouncedQuery}
 
@@ -233,7 +234,7 @@ export function useDebouncedFetcher<R, E = FetcherError>(
 ): UseDebouncedFetcherReturn<R, E>;
 ```
 
-[packages/react/src/fetcher/debounced/useDebouncedFetcher.ts:32](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcher.ts#L32)
+[packages/react/src/fetcher/debounced/useDebouncedFetcher.ts:33](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcher.ts#L33)
 
 ### UseDebouncedFetcherOptions {#api-UseDebouncedFetcherOptions}
 
@@ -242,7 +243,7 @@ export interface UseDebouncedFetcherOptions<R, E = FetcherError>
   extends UseFetcherOptions<R, E>, DebounceCapable {}
 ```
 
-[packages/react/src/fetcher/debounced/useDebouncedFetcher.ts:23](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcher.ts#L23)
+[packages/react/src/fetcher/debounced/useDebouncedFetcher.ts:24](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcher.ts#L24)
 
 ### UseDebouncedFetcherReturn {#api-UseDebouncedFetcherReturn}
 
@@ -253,7 +254,7 @@ export interface UseDebouncedFetcherReturn<R, E = FetcherError>
     UseDebouncedCallbackReturn<UseFetcherReturn<R, E>['execute']> {}
 ```
 
-[packages/react/src/fetcher/debounced/useDebouncedFetcher.ts:26](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcher.ts#L26)
+[packages/react/src/fetcher/debounced/useDebouncedFetcher.ts:27](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/react/src/fetcher/debounced/useDebouncedFetcher.ts#L27)
 
 ### useDebouncedFetcherQuery {#api-useDebouncedFetcherQuery}
 

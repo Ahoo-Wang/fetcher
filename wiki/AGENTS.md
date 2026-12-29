@@ -15,11 +15,11 @@ pnpm fix:mermaid          # Validate/fix Mermaid (needs mmdc; exit 2 = validator
 ```
 wiki/
   index.md                — Homepage (VitePress home layout)
-  start/                  — First HTTP / React / Viewer integration
-  guides/                 — HTTP, services, streaming, React, Viewer, integrations
+  start/                  — First HTTP / React integration
+  guides/                 — HTTP, services, streaming, React, integrations
   architecture/           — Boundaries, runtime, lifecycle, failures and ownership
   reference/              — Package overview, contract topics, final symbols index
-  examples/               — Runnable HTTP source and shared React / Viewer recipes
+  examples/               — Runnable HTTP source and shared React recipes
   skills/                 — Agent workflow entry points
   contributing/           — Development, tests and documentation maintenance
   zh/                     — Chinese translations (mirrors root structure)

@@ -28,7 +28,7 @@ Add a Reference topic to `.vitepress/config/reference.mjs`; it supplies order to
 
 ## Validate examples and diagrams
 
-Examples must include imports and necessary context. Label application endpoints and external demonstration services honestly; never include private credentials. Type-check examples through public package imports. For generated clients, run the generator and inspect actual names instead of inventing a sample import.
+Examples must include imports and necessary context. Label application endpoints and external demonstration services honestly; never include private credentials. Type-check examples through public package imports and verify every symbol against `packages/<package>/src/index.ts` instead of inventing sample imports.
 
 Mermaid uses node fill `#2d333b`, border `#6d5dfc`, text `#e6edf3`. Use autonumber in sequenceDiagram and `<br>` in labels. After diagram edits run:
 

@@ -25,7 +25,7 @@ One model runs through every hook: a request is identified by its `AbortControll
 
 | Entry                              | Exports                                                                                                   | Loads                                         |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `@ahoo-wang/fetcher-react`         | Every hook and component on these pages                                                                   | All declared peers below                      |
+| `@ahoo-wang/fetcher-react`         | Every hook, factory, and type on these pages                                                              | All declared peers below                      |
 | `@ahoo-wang/fetcher-react/core`    | Promise and query state, debounced callbacks, values and queries, `useLatest`, `useStableValue`           | React only; no `@ahoo-wang/*` package         |
 | `@ahoo-wang/fetcher-react/fetcher` | `useFetcher`, `useFetcherQuery`, `useDebouncedFetcher`, `useDebouncedFetcherQuery` and their option types | `@ahoo-wang/fetcher`; no storage or event bus |
 
@@ -37,18 +37,18 @@ The subpaths are ESM-only; the root entry also ships a UMD build. They share one
 pnpm add @ahoo-wang/fetcher @ahoo-wang/fetcher-eventbus @ahoo-wang/fetcher-react @ahoo-wang/fetcher-storage react react-dom
 ```
 
-The library package declares Node >=18.20.8; repository development requires Node >=22.12.0 and pnpm 10.34.9. The command includes all transitive internal peers (React → storage → event bus). Direct runtime dependencies (`dequal`, `immer`) are installed automatically. The external peer is React ^19.0.0; install the renderer your app uses (`react-dom` in the browser). Peers are installation requirements even when a particular feature is unused. Consumers do not need to duplicate the repository React Compiler toolchain.
+Version 8.1.0 declares Node >=18.20.8 for consumers; repository development requires Node >=22.12.0 and pnpm 10.34.9. The command includes all transitive internal peers (React → storage → event bus). Direct runtime dependencies (`dequal`, `immer`) are installed automatically. The external peer is React ^19.0.0; install the renderer your app uses (`react-dom` in the browser). Peers are installation requirements even when a particular feature is unused. Consumers do not need to duplicate the repository React Compiler toolchain.
 
 ::: info Changed in 6.0
 The hooks were reworked around the model above (breaking). Removed: the fullscreen hooks, `useRefs`, `useForceUpdate`, `useMounted`, `useRequestId`, `useQueryState`, the `propagateError` option, `initialQuery`/`setQuery`/`getQuery` and `onBeforeExecute`. Each topic page notes what changed for its hooks; [Latest and stable values](./utilities#removed-in-6-0) lists what to use instead of the removed utilities.
 :::
 
-::: info Security hooks moved to CoSec
-`SecurityProvider`, `useSecurity`, `RouteGuard`, `RefreshableRouteGuard` and the rest of the security hooks moved to `@ahoo-wang/cosec-react` in the CoSec repository. See [the CoSec migration guide](../../guides/integrations/cosec.md).
+::: info Authentication and CoSec
+Authentication and route-guard hooks are maintained in the CoSec repository rather than `@ahoo-wang/fetcher-react`. See [the CoSec integration guide](../../guides/integrations/cosec.md).
 :::
 
-::: info Wow query hooks and data monitoring
-The Wow query hooks (`useListQuery`, `usePagedQuery`, `useFetcherListQuery` and the rest) and the data-monitor hooks (`useDataMonitor`, `DataMonitorService`) remain only in the 5.x line (npm 5.1.x, branch [`5.x`](https://github.com/Ahoo-Wang/fetcher/tree/5.x/packages/react)). From 6.0 the Wow hooks live in `@ahoo-wang/wow-react` in the Wow repository ([`typescript/`](https://github.com/Ahoo-Wang/Wow/tree/main/typescript), [documentation](https://wow.ahoo.me)); it is on npm from Wow 9.2.0, and 9.2.1 or later accepts fetcher 6. The data-monitor hooks were retired together with `@ahoo-wang/fetcher-viewer`.
+::: info Wow query hooks and legacy data monitoring
+Wow query hooks live in the Wow repository ([`typescript/`](https://github.com/Ahoo-Wang/Wow/tree/main/typescript), [documentation](https://wow.ahoo.me)). Legacy 5.x Wow and viewer data-monitor hooks remain only on the [`5.x`](https://github.com/Ahoo-Wang/fetcher/tree/5.x/packages/react) branch.
 :::
 
 ## Runnable core example

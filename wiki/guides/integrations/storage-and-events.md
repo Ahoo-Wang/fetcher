@@ -117,6 +117,8 @@ In each tab call `const theme = watchTheme(renderTheme)`, where `renderTheme` up
 
 Use the same key and channel in both tabs. The storage adapter installs a serialization bridge for broadcast values; a shared bus must represent one key and a compatible serializer. Messages are notifications, not a durable queue or conflict-resolution protocol. There is no delivery acknowledgement from all remote tabs.
 
+Without an explicit `messenger`, `BroadcastTypedEventBus` defaults to a local-only messenger on servers where neither `document` nor `WorkerGlobalScope` is defined, preventing process-wide `BroadcastChannel` cross-talk between unrelated server requests; pass an explicit `BroadcastChannelMessenger` if you intentionally want cross-thread delivery on a server. For `KeyStorage`, `reload()` briefly re-reads the backend so late cross-tab writes are not dropped (notifying local listeners without re-broadcasting), and cross-tab removals received over the event bus remain authoritative for `get()` until a newer value is written. In React controlled text inputs, `useKeyStorage` and `useImmerKeyStorage` notify React synchronously on text-field edits (`input`, `change`, and `compositionend`) so caret position and IME composition stay intact.
+
 ## Failure and cleanup checklist
 
 Handler names are unique; a second registration with the same name returns false. Handler errors are logged and do not stop other handlers. Use `ParallelTypedEventBus` only for independent consumers; its emit waits for local handlers, not remote acknowledgements. `destroy()` on KeyStorage removes its internal listener and closes the bus it created itself; remove application listeners, and close a bus you passed in `eventBus`, separately. It does not delete stored values.

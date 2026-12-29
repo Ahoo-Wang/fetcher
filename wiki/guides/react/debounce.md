@@ -56,7 +56,7 @@ export function DebouncedUserSearch() {
 }
 ```
 
-The hook debounces the query value, not calls: the first query is sent at once, and a later change is applied once the query has stopped changing for 300 ms. `pending` is true while a change waits; `flush()` applies it now (Enter above); `execute()` re-sends the applied query. `leading` defaults to false and `trailing` to true. The delay is explicit; choose it based on interaction requirements.
+The hook debounces the query value, not calls: the first query is sent at once, and a later change is applied once the query has stopped changing for 300 ms. `autoExecute` is debounced alongside the `query` (and `url` in `useDebouncedFetcherQuery`) it was derived from, so opening the gate for a new query does not execute the previous query it was closed for. `pending` is true while a change waits; `flush()` applies it now (Enter above); `execute()` re-sends the applied query. `leading` defaults to false and `trailing` to true. The delay is explicit; choose it based on interaction requirements.
 
 ## Verify fewer requests and the final value
 

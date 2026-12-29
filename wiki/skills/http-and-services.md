@@ -21,6 +21,6 @@ Base URL, existing named/direct Fetcher, request and response shapes, header own
 
 ## Review the result
 
-Check public imports, complete examples, failures and cleanup. Run package tests or actual generation for the affected behavior; inspect component interactions in a browser. Type-checking does not prove server protocol compatibility.
+Check public imports, complete examples, failures and cleanup. Run package tests for the affected behavior; inspect component interactions in a browser. Type-checking does not prove server protocol compatibility.
 
 [Installation and full catalog](./index.md)

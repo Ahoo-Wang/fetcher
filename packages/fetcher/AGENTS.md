@@ -32,10 +32,11 @@ pnpm --filter @ahoo-wang/fetcher clean
 
 ```
 src/
+  errorDetails.ts             — Internal URL/header redaction and non-enumerable error property helpers (not exported)
   fetcher.ts                  — Main Fetcher class (wraps native Fetch)
   fetchExchange.ts            — Request/response exchange type
   fetchRequest.ts             — FetchRequest builder
-  fetcherError.ts             — FetcherError class
+  fetcherError.ts             — FetcherError, ExchangeError, and credential-safe toJSON() serialization
   fetcherRegistrar.ts         — FetcherRegistrar registry for named instances
   namedFetcher.ts             — NamedFetcher pattern
   fetcherCapable.ts           — FetcherCapable interface
@@ -56,7 +57,7 @@ src/
   types.ts                    — Shared type definitions
   urlBuilder.ts               — URL builder with path/query params
   urlResolveInterceptor.ts    — URL resolution interceptor
-  urlTemplateResolver.ts      — URL template parameter resolution ({id} / :id)
+  urlTemplateResolver.ts      — URL template parameter resolution ({id} / :id) with dot-segment and empty-leading-segment validation
   urls.ts                     — URL utility functions
   utils.ts                    — General utilities
   validateStatusInterceptor.ts — HTTP status validation interceptor

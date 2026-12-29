@@ -37,7 +37,7 @@ for await (const event of events) {
 - SSE line and event parsing through native `TransformStream` stages.
 - Typed JSON event streams and protocol-specific termination detection.
 - Fetcher result extractors for raw and JSON SSE streams.
-- Conversion errors that retain the source `Response`.
+- Conversion errors (`EventStreamConvertError`) that retain the source `Response` as a non-enumerable property so credentials stay out of logs.
 
 ## Documentation
 

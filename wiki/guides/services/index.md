@@ -1,14 +1,15 @@
 ---
 prev: false
 title: Service clients
-description: Choose a concrete task for service clients.
+description: Choose a concrete task for declarative service clients.
 ---
 
 # Service clients
 
-Use direct Fetcher calls for a few endpoints. Decorators require a compatible TypeScript compiler; generation requires a complete OpenAPI document and a compile step. Neither creates backend routes.
+Use direct Fetcher calls for a few endpoints. When stable endpoints repeat across an application, declare typed service classes with `@ahoo-wang/fetcher-decorator` (requiring a TypeScript compiler with `experimentalDecorators: true`). Neither creates backend routes.
 
 - [Declare service methods](./declarative-client.md)
-- [Generate an OpenAPI client](./generated-client.md) (5.x only; from 6.0 the generator lives in the [Wow repository](https://github.com/Ahoo-Wang/Wow/tree/main/typescript))
+
+For OpenAPI 3 TypeScript type definitions, see the [OpenAPI reference](../../reference/openapi/index.md). If you want to generate TypeScript clients from an OpenAPI document, use `@ahoo-wang/wow-generator` in the [Wow ecosystem](../integrations/wow.md).
 
 [All guides](../index.md) · [Integration decisions](../../architecture/integration-decisions.md)

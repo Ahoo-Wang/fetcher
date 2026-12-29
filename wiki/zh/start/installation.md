@@ -33,10 +33,10 @@ pnpm add -D typescript
 
 安装后继续[第一个请求](./first-request.md)。
 
-## React 与 Viewer 起点
+## React 起点
 
-已有 React 应用请使用 [React 示例的完整 peer 安装与挂载步骤](../examples/react.md)。需要在 5.x 线上使用表格时见[第一张数据表](./first-view.md)。这两条路径的 UI 依赖与核心 HTTP 安装不同；先按[起点选择](./index.md)确定任务。
+已有 React 应用请使用 [React 示例的完整 peer 安装与挂载步骤](../examples/react.md)。UI Hook 需要在核心 HTTP 包之外安装 React peer 依赖；先按[起点选择](./index.md)确定任务。
 
-## Wow 仓库中的包
+## 仓库外的生态包
 
-Wow 客户端、Wow React Hook、生成器和数据视图组件已迁往 [Wow 仓库](https://github.com/Ahoo-Wang/Wow/tree/main/typescript)。后继包 `@ahoo-wang/wow-client`、`@ahoo-wang/wow-react`、`@ahoo-wang/wow-generator` 与 `@ahoo-wang/wow-view-engine` 自 Wow 9.2.0 起已发布到 npm，9.2.1 及以上兼容 fetcher 6；见 [wow.ahoo.me](https://wow.ahoo.me) 与[已迁出的包](../architecture/package-boundaries.md#packages-that-moved-to-the-wow-repository)。
+Wow 客户端、OpenAPI 客户端生成器与数据视图引擎位于 [Wow 仓库](https://github.com/Ahoo-Wang/Wow/tree/main/typescript)（`@ahoo-wang/wow-client`、`@ahoo-wang/wow-react`、`@ahoo-wang/wow-generator`、`@ahoo-wang/wow-view-engine`），见 [Wow 集成指南](../guides/integrations/wow.md)。CoSec 认证位于 [CoSec 仓库](https://github.com/Ahoo-Wang/CoSec)（`@ahoo-wang/cosec-fetcher`、`@ahoo-wang/cosec-react`），见 [CoSec 迁移指南](../guides/integrations/cosec.md)。

@@ -5,10 +5,13 @@
 ## 安装
 
 ```bash
-pnpm add react react-dom @ahoo-wang/fetcher @ahoo-wang/fetcher-react
+pnpm add react @ahoo-wang/fetcher @ahoo-wang/fetcher-eventbus @ahoo-wang/fetcher-storage @ahoo-wang/fetcher-react
 ```
 
-按导入的集成安装对应 peer 包：EventBus 或 Storage。
+声明的 Peer 依赖：`react`（`^19.0.0`）、`@ahoo-wang/fetcher`、
+`@ahoo-wang/fetcher-eventbus` 与 `@ahoo-wang/fetcher-storage`。若应用仅使用核心
+Promise 或 HTTP Hook，可从 `@ahoo-wang/fetcher-react/core` 或
+`@ahoo-wang/fetcher-react/fetcher` 子路径导入，以避免在运行时加载存储与事件总线模块。
 
 > **安全 Hook 已迁出。** `SecurityProvider`、`useSecurity`、`RouteGuard`、
 > `RefreshableRouteGuard` 等已迁到 CoSec 仓库的 `@ahoo-wang/cosec-react`。
@@ -89,10 +92,10 @@ export function SaveButton({ user }: { user: User }) {
 
 ## 按任务选择 Hook
 
-- 异步核心：Promise 状态、可取消的执行、受控查询、防抖值与防抖回调、最新引用。
+- 异步核心：Promise 状态、可取消的执行、受控查询、防抖值、防抖回调与防抖查询（与 `query`/`url` 一起防抖 `autoExecute`）、最新引用。
 - Fetcher：请求执行、JSON 查询、防抖请求与防抖查询。
 - API 对象：从返回 Promise 的方法派生 execute/query Hooks。
-- 状态：类型化 KeyStorage 与事件总线订阅。
+- 状态：类型化 `KeyStorage` Hooks（在受控文本输入中保持光标位置与 IME 组合输入）与事件总线订阅。
 
 ## 文档
 
@@ -107,5 +110,5 @@ export function SaveButton({ user }: { user: User }) {
 核心 Hook（`useExecutePromise`、`useQuery`、`useDebouncedQuery` 等）也可从 ESM
 子路径 `@ahoo-wang/fetcher-react/core` 导入，Fetcher Hook（`useFetcher`、
 `useFetcherQuery` 及其防抖版本）也可从 `@ahoo-wang/fetcher-react/fetcher` 导入。
-两者都不加载安全、存储与事件总线集成。根入口与它们共用模块，不同入口的 Hook 可以
-混用；`pnpm test:package` 在构建产物上验证这一点，并包含在 `build` 中。
+两者都不加载存储或事件总线集成。根入口与它们共用模块，不同入口的 Hook 可以混用；
+`pnpm test:package` 在构建产物上验证这一点，并包含在 `build` 中。

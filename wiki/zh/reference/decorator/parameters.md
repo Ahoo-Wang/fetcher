@@ -1,6 +1,6 @@
 ---
 title: '参数绑定'
-description: '参数绑定 — @ahoo-wang/fetcher-decorator 8.0.0'
+description: '参数绑定 — @ahoo-wang/fetcher-decorator 8.1.0'
 ---
 
 # 参数绑定
@@ -13,20 +13,20 @@ description: '参数绑定 — @ahoo-wang/fetcher-decorator 8.0.0'
 
 参数按形状绑定。只有普通对象（对象字面量、解析得到的 JSON 或 `Object.create(null)`，来自任意 realm，包括同源 iframe；见 fetcher 的 [`isPlainObject`](../fetcher/requests.md#realm)）会展开为键，每个键都设为自有字段，因此 `__proto__` 键或名称与其他名称一样发送；其他值，包括数组、`Date` 和类实例，都绑定到参数名（显式名称，否则推断名称，否则 `param${index}`），由 fetcher 序列化。
 
-| 工厂 / ParameterType               | 其他参数（标量、数组、`Date`、实例）                                 | 普通对象参数                               | Nullish 行为                                                                            |
-| ---------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `path(name = '')` / PATH           | 绑定到参数名                                                         | 展开条目，忽略显式 name                    | 跳过 null/undefined 参数或条目                                                          |
-| `query(name = '')` / QUERY         | 绑定到参数名；数组重复该键（`ids=1&ids=2`），`Date` 以 ISO 8601 发送 | 展开条目                                   | 跳过 null/undefined 参数或条目                                                          |
-| `header(name = '')` / HEADER       | 设置以参数名命名的请求头；数组以 `, ` 连接，`Date` 以 ISO 8601 发送  | 每个条目设置一个请求头，大小写不敏感       | 整个参数 null/undefined 时跳过，条目为 null/undefined 时删除该头，包括 Fetcher 的默认头 |
-| `body()` / BODY                    | 整个请求正文                                                         | 整个请求正文                               | 按原值赋值，再参与 request 合并                                                         |
-| `request()` / REQUEST              | 应为 `ParameterRequest`                                              | 最后合并到已解析请求                       | 假值变为空请求                                                                          |
-| `attribute(name = '')` / ATTRIBUTE | 存入参数名下                                                         | 显式名称：整体存入该名下；未命名：合并条目 | 跳过 undefined；null 与其他值一样存入                                                   |
+| 工厂 / ParameterType               | 其他参数（标量、数组、`Date`、实例）                                                                                        | 普通对象参数                               | Nullish 行为                                                                            |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `path(name = '')` / PATH           | 绑定到参数名                                                                                                                | 展开条目，忽略显式 name                    | 跳过 null/undefined 参数或条目                                                          |
+| `query(name = '')` / QUERY         | 绑定到参数名；数组重复该键（`ids=1&ids=2`），`Date` 以 ISO 8601 发送；`URLSearchParams`（任意 realm）通过 `mergeQuery` 合并 | 展开条目                                   | 跳过 null/undefined 参数或条目                                                          |
+| `header(name = '')` / HEADER       | 设置以参数名命名的请求头；数组以 `, ` 连接，`Date` 以 ISO 8601 发送                                                         | 每个条目设置一个请求头，大小写不敏感       | 整个参数 null/undefined 时跳过，条目为 null/undefined 时删除该头，包括 Fetcher 的默认头 |
+| `body()` / BODY                    | 整个请求正文                                                                                                                | 整个请求正文                               | 按原值赋值，再参与 request 合并                                                         |
+| `request()` / REQUEST              | 应为 `ParameterRequest`                                                                                                     | 最后合并到已解析请求                       | 假值变为空请求                                                                          |
+| `attribute(name = '')` / ATTRIBUTE | 存入参数名下                                                                                                                | 显式名称：整体存入该名下；未命名：合并条目 | 跳过 undefined；null 与其他值一样存入                                                   |
 
 显式命名的 `@attribute('user')` 无论值是什么都存入 `user` 名下。未命名的 `@attribute()` 逐条合并 `Map` 或普通对象，其他值存入推断名称下。
 
 参数从左到右处理，后绑定优先。body/request 每种只选择一个值，因此最后一个此类参数获胜，并非合并多个 request 参数。普通未注解参数被忽略。
 
-`ParameterRequest<BODY>` 扩展 `FetchRequestInit<BODY>` 与 `PathCapable`。其 `path` 改变端点路径，替换值应放在 `urlParams.path`。它可覆盖 method、headers、body、timeout、signal 和原生 Fetch 字段，遵循 [mergeRequest](../fetcher/requests.md#merge) 规则（含 nullish 回退）。空字符串参数路径不会覆盖非空端点路径。
+`ParameterRequest<BODY>` 扩展 `FetchRequestInit<BODY>` 与 `PathCapable`。其 `path` 改变端点路径，替换值应放在 `urlParams.path`。它可覆盖 method、headers、body、timeout、signal 和原生 Fetch 字段，遵循 [mergeRequest](../fetcher/requests.md#merge) 规则（含 nullish 回退）。由于 `resolvePath` 使用空值合并（`??`），空字符串 `path`（`''`）会覆盖非空端点路径（仅 `undefined` 回退到端点路径）。
 
 替换后的方法只接收实际参数列表，原占位方法的默认参数表达式不会执行。请显式传入默认值，或在 `urlParams` 元数据中配置。
 
@@ -88,17 +88,17 @@ void updateUser;
 
 | 符号                                                        | 实现                                                                                                                          |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| <a id="parametertype"></a>`ParameterType`                   | [parameterDecorator.ts:19](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L19)   |
-| <a id="parametermetadata"></a>`ParameterMetadata`           | [parameterDecorator.ts:136](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L136) |
-| <a id="parameter_metadata_key"></a>`PARAMETER_METADATA_KEY` | [parameterDecorator.ts:172](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L172) |
-| <a id="parameter"></a>`parameter`                           | [parameterDecorator.ts:212](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L212) |
-| <a id="path"></a>`path`                                     | [parameterDecorator.ts:279](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L279) |
-| <a id="query"></a>`query`                                   | [parameterDecorator.ts:311](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L311) |
-| <a id="header"></a>`header`                                 | [parameterDecorator.ts:343](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L343) |
-| <a id="body"></a>`body`                                     | [parameterDecorator.ts:361](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L361) |
-| <a id="parameterrequest"></a>`ParameterRequest`             | [parameterDecorator.ts:373](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L373) |
-| <a id="request"></a>`request`                               | [parameterDecorator.ts:393](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L393) |
-| <a id="attribute"></a>`attribute`                           | [parameterDecorator.ts:429](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L429) |
+| <a id="parametertype"></a>`ParameterType`                   | [parameterDecorator.ts:32](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L32)   |
+| <a id="parametermetadata"></a>`ParameterMetadata`           | [parameterDecorator.ts:149](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L149) |
+| <a id="parameter_metadata_key"></a>`PARAMETER_METADATA_KEY` | [parameterDecorator.ts:185](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L185) |
+| <a id="parameter"></a>`parameter`                           | [parameterDecorator.ts:225](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L225) |
+| <a id="path"></a>`path`                                     | [parameterDecorator.ts:292](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L292) |
+| <a id="query"></a>`query`                                   | [parameterDecorator.ts:324](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L324) |
+| <a id="header"></a>`header`                                 | [parameterDecorator.ts:356](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L356) |
+| <a id="body"></a>`body`                                     | [parameterDecorator.ts:374](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L374) |
+| <a id="parameterrequest"></a>`ParameterRequest`             | [parameterDecorator.ts:386](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L386) |
+| <a id="request"></a>`request`                               | [parameterDecorator.ts:406](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L406) |
+| <a id="attribute"></a>`attribute`                           | [parameterDecorator.ts:442](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/parameterDecorator.ts#L442) |
 | <a id="getparameternames"></a>`getParameterNames`           | [reflection.ts:55](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/reflection.ts#L55)                   |
 | <a id="getparametername"></a>`getParameterName`             | [reflection.ts:101](https://github.com/Ahoo-Wang/fetcher/blob/main/packages/decorator/src/reflection.ts#L101)                 |
 
